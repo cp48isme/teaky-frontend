@@ -34,7 +34,7 @@ describe('Sidebar: live sections only for a print shop', () => {
     vi.mocked(getMe).mockResolvedValue(me(['printer_admin'], true));
     render(<MemoryRouter><Sidebar /></MemoryRouter>);
     await waitFor(() => expect(getMe).toHaveBeenCalled());
-    await waitFor(() => expect(labels()).toEqual(['Dashboard', 'Production', 'Portals', 'Orders', 'Settings']));
+    await waitFor(() => expect(labels()).toEqual(['Dashboard', 'Production', 'Portals', 'All Channel Orders', 'Settings']));
   });
 
   for (const role of ['sales_rep', 'sales_team_lead', 'store_creator', 'billing_contact']) {
@@ -52,6 +52,6 @@ describe('Sidebar: live sections only for a print shop', () => {
     vi.mocked(getMe).mockResolvedValue(me(['super_admin'], true));
     render(<MemoryRouter><Sidebar /></MemoryRouter>);
     await waitFor(() => expect(getMe).toHaveBeenCalled());
-    await waitFor(() => expect(labels()).toEqual(['Dashboard', 'Production', 'Portals', 'Orders', 'Quotes', 'Analytics', 'Agents', 'Messages', 'Settings']));
+    await waitFor(() => expect(labels()).toEqual(['Dashboard', 'Production', 'Portals', 'All Channel Orders', 'Quotes', 'Analytics', 'Agents', 'Messages', 'Settings']));
   });
 });
