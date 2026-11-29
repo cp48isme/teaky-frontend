@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getPushOutPreview, pushOut } from '../../api/production';
+import { getBatchPage, getPushOutPreview, pushOut } from '../../api/production';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import type { PushOutPreview, PushOutResult } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
+import GoesWithIt from '../../components/production/GoesWithIt';
+import type { BatchPage as BatchPageFacts } from '../../types/batchPage';
 
 /** Push-out, one decision (ruling 26 Nov 2026; overnight dispatch item 2).
  * Board 2's rule stands: never push out without a confirmation that shows the
@@ -11,13 +13,19 @@ import ActionResult from '../../components/production/ActionResult';
  * off until the payload has rendered. The page reads top to bottom as the
  * decision does: the batch's facts → the switch, above the fold, saying
  * whether this push-out is recorded or sent → what goes with it → the Docket
- * order in one line, its XML behind "Show the Docket XML" → Confirm / Not
- * now. After Confirm the result replaces the buttons. */
+ * order in one line, its XML behind "Show the Docket XML" → Push out / Not
+ * now. After the push-out the result replaces the buttons. "What goes with it"
+ * is the batch page's block, read from the same route (word 28 Nov 2026). */
 
 export function switchText(preview: Pick<PushOutPreview, 'docket_send_enabled' | 'docket_host'>): string {
   return preview.docket_send_enabled
     ? `Docket send is ON for this shop — confirming sends this order to DocketManager at ${preview.docket_host ?? 'the configured site'} and records its number on the batch.`
-    : 'Docket send is OFF for this shop. OFF — the payload is recorded, nothing is sent: confirming records this push-out on the batch, not in DocketManager.';
+    : 'Docket send is OFF for this shop: confirming records this push-out on the batch; nothing is sent to DocketManager.';
+}
+
+/** What pressing the button does, as small text beneath it (word 28 Nov 2026). */
+export function confirmLeads(preview: Pick<PushOutPreview, 'docket_send_enabled'>): string {
+  return preview.docket_send_enabled ? 'Sends the Docket order and records its number on the batch' : 'Records this push-out on the batch; nothing is sent';
 }
 
 export function orderLine(preview: PushOutPreview): string {
@@ -36,17 +44,20 @@ export default function PushOutConfirmPage() {
   const { unitId = '' } = useParams();
   const navigate = useNavigate();
   const [preview, setPreview] = useState<PushOutPreview | null>(null);
+  const [facts, setFacts] = useState<BatchPageFacts | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [payloadRendered, setPayloadRendered] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PushOutResult | null>(null);
 
+  const loadFacts = useCallback(() => getBatchPage(unitId).then(setFacts).catch(() => setFacts(null)), [unitId]);
   useEffect(() => {
     setPayloadRendered(false);
     getPushOutPreview(unitId)
       .then(setPreview)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load the push-out preview'));
-  }, [unitId]);
+    void loadFacts();
+  }, [unitId, loadFacts]);
 
   // The payload is "rendered" once its XML is in the document — the ref
   // callback fires only when the <pre> holding it has mounted with content.
@@ -102,20 +113,7 @@ export default function PushOutConfirmPage() {
           >
             {switchText(preview)}
           </div>
-          <div style={card} data-testid="goes-with-it">
-            <div style={{ fontWeight: 500 }}>What goes with it</div>
-            {preview.files.length === 0 ? <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>No files on this batch yet — the job ticket is generated on push-out; art comes with the lines.</div> : null}
-            {preview.files.map((f) => (
-              <div key={f.sha256 + f.filename} style={{ display: 'flex', gap: 12, fontSize: 14, alignItems: 'baseline' }}>
-                <span style={{ ...lbl, width: 80 }}>{f.kind === 'job_ticket' ? 'job ticket' : f.kind}</span>
-                <span style={mono}>{f.filename}</span>
-                <span style={{ color: 'var(--sg-muted)' }}>{(f.size_bytes / 1024).toFixed(1)} KB</span>
-                <span style={{ ...mono, color: 'var(--sg-muted)' }} title={f.sha256}>
-                  {f.sha256.slice(0, 12)}…
-                </span>
-              </div>
-            ))}
-          </div>
+          <GoesWithIt unitId={unitId} facts={facts} onChanged={loadFacts} heading={false} />
           <div style={card} data-testid="docket-order">
             {preview.payload_problem ? (
               <div role="alert" style={{ color: 'var(--sg-danger)' }}>
@@ -157,14 +155,17 @@ export default function PushOutConfirmPage() {
               </div>
             </ActionResult>
           ) : (
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }} data-testid="decision">
-              <button type="button" onClick={confirm} disabled={!canConfirm} aria-disabled={!canConfirm} style={{ ...btn, ...(canConfirm ? btnPrimary : { opacity: 0.5, cursor: 'not-allowed' }) }}>
-                {busy ? 'Pushing out…' : `Confirm — push out ${preview.batch_number}`}
-              </button>
-              <button type="button" onClick={() => navigate(batchHref)} style={btn}>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }} data-testid="decision">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <button type="button" onClick={confirm} disabled={!canConfirm} aria-disabled={!canConfirm} style={{ ...btn, ...(canConfirm ? btnPrimary : { opacity: 0.5, cursor: 'not-allowed' }) }}>
+                  {busy ? 'Pushing out…' : `Push out ${preview.batch_number}`}
+                </button>
+                <span style={{ fontSize: 12, color: 'var(--sg-muted)' }} data-testid="confirm-leads">{confirmLeads(preview)}</span>
+              </div>
+              <button type="button" onClick={() => navigate(batchHref)} style={{ ...btn, alignSelf: 'flex-start' }}>
                 Not now
               </button>
-              <span style={{ fontSize: 13, color: 'var(--sg-muted)' }}>{canConfirm ? 'Nothing moves until you press confirm.' : 'The confirm button stays off until the Docket order above has rendered.'}</span>
+              <span style={{ fontSize: 13, color: 'var(--sg-muted)', alignSelf: 'flex-start' }}>{canConfirm ? 'Nothing moves until you press the button.' : 'The button stays off until the Docket order above has rendered.'}</span>
             </div>
           )}
           {/* One home (overnight dispatch item 3; word 27 Nov 2026): proposals live on the batch page and the Batches page, not here. */}

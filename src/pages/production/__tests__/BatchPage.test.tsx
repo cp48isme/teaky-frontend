@@ -90,8 +90,13 @@ describe('the batch page', () => {
   it('each action says what it does and where it leads; Push out opens the confirm page; Mark done runs its two-step dialog and shows the result here', async () => {
     mount();
     const actions = await screen.findByTestId('batch-actions');
-    expect(within(actions).getByTestId('push-out')).toHaveTextContent('Push out → confirm page');
-    expect(within(actions).getByTestId('mark-done')).toHaveTextContent('Mark done… → its confirmation');
+    // The verb on the button; where it leads is small text beneath (word 28 Nov 2026).
+    expect(within(actions).getByTestId('push-out')).toHaveTextContent(/^Push out$/);
+    expect(within(actions).getByTestId('push-out-leads')).toHaveTextContent('Opens the confirmation');
+    expect(within(actions).getByTestId('mark-done')).toHaveTextContent(/^Mark done…$/);
+    expect(within(actions).getByTestId('mark-done-leads')).toHaveTextContent('Asks you to confirm');
+    expect(within(actions).getByTestId('propose-short-run')).toHaveTextContent(/^Propose a short run$/);
+    expect(within(actions).getByTestId('propose-short-run-leads')).toHaveTextContent('Opens the form below');
     expect(within(actions).getByTestId('propose-short-run')).toHaveAttribute('href', '#proposals');
     await userEvent.click(within(actions).getByTestId('mark-done'));
     const dialog = screen.getByRole('dialog', { name: 'Mark Batch 101 done' });
