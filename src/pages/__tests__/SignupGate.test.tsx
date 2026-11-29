@@ -7,8 +7,9 @@ import { resetSignupAvailability } from '../../hooks/useSignupAvailability';
 
 /** The signup gate (t04, 18 Nov 2026): the root page and /login share one
  * sign-in form with the same "Forgot your password?" link; every "Create a
- * free account" / "Start Free Trial" offer is shown only when the server says
- * public sign-up is on, and never before it has said so. */
+ * free account" offer is shown only when the server says public sign-up is
+ * on, and never before it has said so. The landing page offers none at all
+ * while sign-up is closed (fe #130, word 28 Nov 2026). */
 
 let enabled = false;
 const getSignupAvailability = vi.fn(() => Promise.resolve({ public_signup_enabled: enabled }));
@@ -40,8 +41,8 @@ describe('the signup gate', () => {
   it('off: /login keeps the sign-in form and forgot-password link; the root page offers no sign-up and links to /login', async () => {
     enabled = false;
     const landing = mount('/', 'landing');
-    await waitFor(() => expect(getSignupAvailability).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 0));
+    expect(getSignupAvailability).not.toHaveBeenCalled(); // the page asks nothing: it has no door to gate (fe #130)
     expect(screen.queryByTestId('sign-in-form')).toBeNull();
     const signInLinks = screen.getAllByRole('link', { name: /^sign in$/i });
     expect(signInLinks.length).toBeGreaterThanOrEqual(1);
@@ -69,14 +70,25 @@ describe('the signup gate', () => {
     expect(offers()).toEqual([]);
   });
 
-  it('on: both pages show the offers, once the server has said so', async () => {
+  // fe #130 (word 28 Nov 2026): the landing page offers no sign-up door whatever
+  // the server says — Sign in and Request access only; the gate's "on" offers
+  // are /login's alone.
+  it('on: the landing page still offers no sign-up, only Sign in and Request access; /login shows the offers once the server has said so', async () => {
     enabled = true;
-    mount('/', 'landing');
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Create a free account' })).toHaveAttribute('href', '/register'));
-    expect(screen.getAllByRole('button', { name: /Start Free|Get Started Free/ }).length).toBeGreaterThanOrEqual(2);
+    const landing = mount('/', 'landing');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(getSignupAvailability).not.toHaveBeenCalled();
+    expect(offers()).toEqual([]);
+    expect(screen.queryAllByRole('link', { name: /Create a free account/ })).toEqual([]);
+    const access = screen.getAllByRole('link', { name: 'Request access' });
+    expect(access.length).toBeGreaterThanOrEqual(2);
+    for (const link of access) expect(link).toHaveAttribute('href', '/contact');
+    for (const link of screen.getAllByRole('link', { name: /^sign in$/i })) expect(link).toHaveAttribute('href', '/login');
+    landing.unmount();
     resetSignupAvailability();
     mount('/login', 'login');
-    await waitFor(() => expect(screen.getAllByRole('link', { name: 'Create a free account' }).length).toBe(2));
+    // /login alone: one offer (the old count of 2 included the landing page's own, which is gone).
+    await waitFor(() => expect(screen.getAllByRole('link', { name: 'Create a free account' }).length).toBe(1));
   });
 
   it('the forgot link carries the typed email and the next on /login', async () => {
