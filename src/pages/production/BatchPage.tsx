@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getBatchPage, openJobTicket } from '../../api/production';
+import { getBatchPage } from '../../api/production';
 import { listShopTags } from '../../api/orders';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import ProposalsPanel from '../../components/production/ProposalsPanel';
@@ -11,16 +11,20 @@ import { stateText } from '../../lib/batchesList';
 import { ageText } from '../../lib/production';
 import { isShadowReader } from '../../lib/roles';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
-import type { BatchPage as BatchPageFacts, BatchPageAuditEntry, BatchPageFile } from '../../types/batchPage';
+import type { BatchPage as BatchPageFacts, BatchPageAuditEntry } from '../../types/batchPage';
 import type { BatchSummary } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
+import GoesWithIt, { artText } from '../../components/production/GoesWithIt';
+
+export { artText };
 
 /** The batch page (overnight dispatch, 26 Nov 2026, item 1): the one place a
  * batch is understood. Top: the row's facts. Then the lines, each linking to
  * its order. Then what goes with it — the job ticket, the imposed sheet, the
  * art — never a sentence about absence with no action. Then the actions,
  * each saying what it does and where it leads. Then this batch's proposals,
- * waiting first. Then the audit trail, newest first. */
+ * waiting first. Then the audit trail, newest first. Each action button
+ * carries its verb; where it leads is small text beneath (word 28 Nov 2026). */
 
 export const PUSH_OUT_BLOCKED_STATES = new Set(['releasing', 'released']);
 
@@ -31,13 +35,6 @@ export function pushable(b: BatchSummary): boolean {
 export function laneText(lane: string | null): string {
   if (!lane) return '—';
   return lane === 'stocked_goods' ? 'Stocked goods' : lane === 'press_run' ? 'Press run' : lane;
-}
-
-export function artText(withArt: number, lines: number): string {
-  if (lines === 0) return 'No lines in this batch yet.';
-  const verb = withArt === 1 || lines === 1 ? 'has' : 'have';
-  const noun = `line${lines === 1 ? '' : 's'}`;
-  return withArt === lines ? `${withArt} of ${lines} ${noun} ${verb} art` : `${withArt} of ${lines} ${noun} ${verb} art — ${lines - withArt} without; art comes with the line from its channel, or is held on All Channel Orders`;
 }
 
 /** The batch's name: its number, or — for a unit that has none yet (a per-order unit) — its scan code. */
@@ -67,7 +64,6 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
   const [notice, setNotice] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [markingDone, setMarkingDone] = useState(false);
-  const [ticketBusy, setTicketBusy] = useState(false);
 
   const load = useCallback(() => {
     return getBatchPage(unitId)
@@ -87,19 +83,6 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
   const b = facts?.summary ?? null;
   const title = b ? batchName(b) : 'Batch';
   const waiting = useMemo(() => (facts ? facts.audit : []), [facts]);
-
-  async function showTicket() {
-    setTicketBusy(true);
-    setRefusal(null);
-    try {
-      await openJobTicket(unitId);
-      await load();
-    } catch (e: unknown) {
-      setRefusal(e instanceof Error ? e.message : 'The job ticket could not be fetched');
-    } finally {
-      setTicketBusy(false);
-    }
-  }
 
   return (
     <ProductionLayout readOnly={readOnly}>
@@ -166,60 +149,32 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
             </div>
           </section>
 
-          <section style={card} aria-labelledby="with-heading" data-testid="goes-with-it">
-            <h2 id="with-heading" style={h2}>What goes with it</h2>
-            <div style={{ display: 'grid', gap: 10, fontSize: 14 }}>
-              <Row label="Job ticket">
-                {facts.job_ticket ? (
-                  <>
-                    <FileText file={facts.job_ticket} />
-                    {readOnly ? null : (
-                      <button type="button" onClick={showTicket} disabled={ticketBusy} style={btnSmall} data-testid="open-ticket">
-                        Open the ticket (PDF, new tab)
-                      </button>
-                    )}
-                  </>
-                ) : readOnly ? (
-                  <span>Generated on push-out.</span>
-                ) : (
-                  <>
-                    <span>Not generated yet — it is generated on push-out, or now:</span>
-                    <button type="button" onClick={showTicket} disabled={ticketBusy} style={btnSmall} data-testid="open-ticket">
-                      Generate and open the ticket (PDF, new tab)
-                    </button>
-                  </>
-                )}
-              </Row>
-              <Row label="Imposed sheet">{facts.sheet ? <FileText file={facts.sheet} /> : <span>Imposed on push-out.</span>}</Row>
-              <Row label="Art">
-                <span data-testid="art-summary">{artText(facts.lines_with_art, facts.lines.length)}</span>
-                {facts.lines_with_art < facts.lines.length ? (
-                  <Link to="/production/orders" style={{ color: colors.stem }}>
-                    Open All Channel Orders →
-                  </Link>
-                ) : null}
-              </Row>
-            </div>
-          </section>
+          <GoesWithIt unitId={unitId} facts={facts} readOnly={readOnly} onChanged={load} />
 
           {readOnly ? null : (
             <section style={card} aria-labelledby="actions-heading" data-testid="batch-actions">
               <h2 id="actions-heading" style={h2}>Actions</h2>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                 {pushable(b) ? (
-                  <button type="button" onClick={() => navigate(`/production/batches/${unitId}/push-out`)} style={{ ...btn, ...(b.full ? btnPrimary : {}) }} data-testid="push-out">
-                    Push out → confirm page
-                  </button>
+                  <Action leads="Opens the confirmation" testId="push-out-leads">
+                    <button type="button" onClick={() => navigate(`/production/batches/${unitId}/push-out`)} style={{ ...btn, ...(b.full ? btnPrimary : {}) }} data-testid="push-out">
+                      Push out
+                    </button>
+                  </Action>
                 ) : null}
                 {!b.cancelled && !b.marked_done_at ? (
-                  <button type="button" onClick={() => setMarkingDone(true)} style={btn} data-testid="mark-done">
-                    Mark done… → its confirmation
-                  </button>
+                  <Action leads="Asks you to confirm" testId="mark-done-leads">
+                    <button type="button" onClick={() => setMarkingDone(true)} style={btn} data-testid="mark-done">
+                      Mark done…
+                    </button>
+                  </Action>
                 ) : null}
                 {pushable(b) && !b.half ? (
-                  <a href="#proposals" style={{ ...btn, textDecoration: 'none', color: 'inherit', display: 'inline-flex', alignItems: 'center' }} data-testid="propose-short-run">
-                    Propose a short run → the proposal form, below
-                  </a>
+                  <Action leads="Opens the form below" testId="propose-short-run-leads">
+                    <a href="#proposals" style={{ ...btn, textDecoration: 'none', color: 'inherit', display: 'inline-flex', alignItems: 'center' }} data-testid="propose-short-run">
+                      Propose a short run
+                    </a>
+                  </Action>
                 ) : null}
               </div>
               {notice ? <ActionResult kind="done" testId="action-result">{notice}</ActionResult> : null}
@@ -277,20 +232,13 @@ function Fact({ label, value, mono: isMono = false, color, testId }: { label: st
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+/** A button with its verb, and where it leads as small text beneath. */
+function Action({ leads, testId, children }: { leads: string; testId: string; children: React.ReactNode }) {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-      <span style={{ ...lbl, width: 110 }}>{label}</span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       {children}
+      <span style={{ fontSize: 12, color: 'var(--sg-muted)' }} data-testid={testId}>{leads}</span>
     </div>
-  );
-}
-
-function FileText({ file }: { file: BatchPageFile }) {
-  return (
-    <span>
-      <span style={mono}>{file.filename}</span> <span style={{ color: 'var(--sg-muted)' }}>· {(file.size_bytes / 1024).toFixed(1)} KB · {new Date(file.generated_at).toLocaleString('en-US')}</span>
-    </span>
   );
 }
 
@@ -301,5 +249,4 @@ const mono: React.CSSProperties = { fontFamily: "'IBM Plex Mono', ui-monospace, 
 const th: React.CSSProperties = { textAlign: 'left', fontSize: 12, color: 'var(--sg-muted)', padding: '8px 10px', borderBottom: '1px solid var(--sg-line-3)', textTransform: 'uppercase', letterSpacing: '.02em', whiteSpace: 'nowrap' };
 const td: React.CSSProperties = { padding: '10px 10px', borderBottom: '1px solid var(--sg-line)', fontSize: 14, verticalAlign: 'top' };
 const btn: React.CSSProperties = { padding: '9px 14px', borderRadius: 6, border: '1px solid var(--sg-line-2)', background: 'var(--sg-surface)', fontWeight: 500, minHeight: 44, font: 'inherit', cursor: 'pointer' };
-const btnSmall: React.CSSProperties = { ...btn, minHeight: 36, padding: '6px 12px', fontSize: 13 };
 const btnPrimary: React.CSSProperties = { background: colors.vein, color: 'var(--sg-surface)', borderColor: colors.vein };

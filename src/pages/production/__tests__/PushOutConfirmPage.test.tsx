@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import PushOutConfirmPage from '../PushOutConfirmPage';
 import type { PushOutPreview } from '../../../types/production';
+import type { BatchPage as BatchPageFacts } from '../../../types/batchPage';
 
 const preview: PushOutPreview = {
   unit_id: 'u-139', batch_number: 139, stock: '120#', used: 24, capacity: 24, blanks: 0, orders: 7, lines: 9,
@@ -19,8 +20,21 @@ const pushOut = vi.fn(() => Promise.resolve({ unit_id: 'u-139', attempted_at: 'n
 // t10 c (23 Nov 2026): the page mounts the proposals panel for its batch.
 vi.mock('../../../api/proposals', () => ({ listProposals: vi.fn(() => Promise.resolve([])), proposeAction: vi.fn(), approveProposal: vi.fn(), declineProposal: vi.fn() }));
 vi.mock('../../../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([])) }));
+// "What goes with it" is the batch page's block (word 28 Nov 2026): the same job ticket, read from the batch page.
+const batchPage: BatchPageFacts = {
+  summary: { unit_id: 'u-139', batch_number: 139, scan_code: 'TK-139', business_entities: ['SSUS'], tags: [], stock: '120#', channel: 'press_run', used: 24, capacity: 24, blanks: 0, half: false, full: true, orders: 7, lines: 9, channels: ['taylor'], oldest_line_ref: 'W1', oldest_line_age_seconds: 3600, release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false, marked_done_at: null, marked_done_by_id: null, fill_candidates: [], fillable_slots: 0, line_item_ids: [] },
+  lines: [],
+  job_ticket: { kind: 'job_ticket', filename: 'job-ticket-139.pdf', sha256: 'deadbeef', size_bytes: 38599, generated_at: '2026-11-28T09:00:00Z' },
+  sheet: null,
+  lines_with_art: 0,
+  docket_send_enabled: false,
+  docket_host: null,
+  audit: [],
+};
 vi.mock('../../../api/production', () => ({
   getPushOutPreview: vi.fn(() => new Promise<PushOutPreview>((resolve) => { resolvePreview = resolve; })),
+  getBatchPage: vi.fn(() => Promise.resolve(batchPage)),
+  openJobTicket: vi.fn(() => Promise.resolve()),
   pushOut: (...args: unknown[]) => pushOut(...(args as [])),
 }));
 
@@ -38,15 +52,16 @@ describe('the push-out confirmation', () => {
   it('cannot be pressed before the Docket payload has rendered, and can after', async () => {
     renderPage();
     // Before the preview arrives there is no confirm button to press at all.
-    expect(screen.queryByRole('button', { name: /Confirm — push out/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Push out/ })).toBeNull();
     resolvePreview(preview);
-    const button = await screen.findByRole('button', { name: /Confirm — push out 139/ });
+    const button = await screen.findByRole('button', { name: /Push out 139/ });
     // The payload is on screen, so the button is enabled; the files and blanks are shown.
     await waitFor(() => expect(button).not.toBeDisabled());
     expect(screen.getByTestId('docket-payload').textContent).toContain('BC Batch120# 139');
     expect(screen.getByText('job-ticket-139.pdf')).toBeInTheDocument();
     expect(screen.getByText('Blanks').nextSibling?.textContent).toBe('0');
-    expect(screen.getByText(/OFF — the payload is recorded, nothing is sent/)).toBeInTheDocument();
+    expect(screen.getByText('Docket send is OFF for this shop: confirming records this push-out on the batch; nothing is sent to DocketManager.')).toBeInTheDocument();
+    expect(screen.getByTestId('confirm-leads')).toHaveTextContent('Records this push-out on the batch; nothing is sent');
     await userEvent.setup().click(button);
     expect(pushOut).toHaveBeenCalledTimes(1);
     expect(await screen.findByText(/Not sent: docket_send_enabled is false/)).toBeInTheDocument();
@@ -55,7 +70,7 @@ describe('the push-out confirmation', () => {
   it('stays disabled when the payload cannot be built', async () => {
     renderPage();
     resolvePreview({ ...preview, payload: null, payload_xml: null, payload_sha256: null, payload_problem: 'docket customer not configured: no customer for hotel_portal' });
-    const button = await screen.findByRole('button', { name: /Confirm — push out 139/ });
+    const button = await screen.findByRole('button', { name: /Push out 139/ });
     expect(button).toBeDisabled();
     expect(screen.getByRole('alert').textContent).toContain('docket customer not configured');
     await userEvent.setup().click(button);

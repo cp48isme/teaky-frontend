@@ -38,10 +38,10 @@ For the person at a press, a cutter or the bench, and for whoever runs the Batch
 ## Pushing a batch out
 
 1. On a full batch press **Push out 12 →** (the batch number). On a batch with blanks the button reads **Push out with 6 blanks…**.
-2. The screen is headed **Push out 12 — confirm**. Check **Batch**, **Stock**, **Slots**, **Sheets per run**, **Blanks**, **Orders · lines** and **Docket send** ("ON → …" or "OFF — the payload is recorded, nothing is sent").
-3. **Files that go with it** lists each file with its size. With none: "No files on this batch yet — the job ticket is generated on the batch's ticket route; art comes with the lines."
-4. **The Docket order that would be sent** shows **Order**, **Customer**, **Item**, **POs**, **Cards** and the order text itself. Until the text has appeared the note reads "The confirm button stays off until the Docket order above has rendered."
-5. Press **Confirm — push out 12**. "Nothing moves until you press confirm." **Not now** returns to Batches.
+2. The screen is headed **Push out 12 — confirm**. Check **Batch**, **Stock**, **Slots**, **Sheets per run**, **Blanks**, **Orders · lines** and **Docket send** ("Docket send is ON for this shop — …" or "Docket send is OFF for this shop: confirming records this push-out on the batch; nothing is sent to DocketManager.").
+3. **What goes with it** is the batch page's block: the job ticket with its button (**Open the ticket** or **Generate and open the ticket**), the imposed sheet, and how many lines have art.
+4. **The Docket order that would be sent** shows **Order**, **Customer**, **Item**, **POs**, **Cards** and the order text itself. Until the text has appeared the note reads "The button stays off until the Docket order above has rendered."
+5. Press **Push out 12**; beneath it, what pressing does: "Sends the Docket order and records its number on the batch" or "Records this push-out on the batch; nothing is sent". "Nothing moves until you press the button." **Not now** returns to the batch.
 6. On success: "Pushed out. Docket order 85954 recorded on batch 12." If Docket's answer could not be read: "Sent, but DocketManager's answer needs a person: …". If nothing was sent: "Not sent: …".
 7. A batch already in Docket says "Already in DocketManager as order #…; it will not be sent again." and cannot be confirmed.
 8. **← Batches** at the top right goes back.
