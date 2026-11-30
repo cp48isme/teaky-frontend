@@ -28,8 +28,8 @@ export default function PathStrip({ path, compact = false, testId = 'path-strip'
   if (path.step === 'cancelled') {
     return (
       <div data-testid={testId} data-step="cancelled" aria-label={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: compact ? 12 : 13 }}>
-        <span style={{ display: 'inline-block', padding: '1px 8px', borderRadius: 999, background: 'var(--sg-pill)', color: 'var(--sg-muted-2)', fontWeight: 500 }}>Cancelled</span>
-        {sinceText ? <span style={{ color: 'var(--sg-muted)' }}>{sinceText}</span> : null}
+        <span style={{ display: 'inline-block', padding: '1px 8px', borderRadius: 999, background: 'var(--sg-pill, #e5e7eb)', color: 'var(--sg-muted-2, #4b5563)', fontWeight: 500 }}>Cancelled</span>
+        {sinceText ? <span style={{ color: 'var(--sg-muted, #6b7280)' }}>{sinceText}</span> : null}
       </div>
     );
   }
@@ -52,25 +52,25 @@ export default function PathStrip({ path, compact = false, testId = 'path-strip'
                   padding: compact ? 0 : '2px 8px',
                   borderRadius: 999,
                   background: current ? 'var(--sg-stem, #2f6f4e)' : 'transparent',
-                  color: current ? 'var(--sg-surface, #fff)' : done ? 'var(--sg-ink)' : 'var(--sg-muted)',
+                  color: current ? 'var(--sg-surface, #fff)' : done ? 'var(--sg-ink, #1f2937)' : 'var(--sg-muted, #6b7280)',
                   fontWeight: current ? 600 : 400,
                   whiteSpace: 'nowrap',
                 }}
               >
-                <span style={{ display: 'inline-block', width: compact ? 8 : 7, height: compact ? 8 : 7, borderRadius: 999, background: current ? 'var(--sg-surface, #fff)' : done ? 'var(--sg-stem, #2f6f4e)' : 'var(--sg-line-2)', flex: 'none' }} />
+                <span style={{ display: 'inline-block', width: compact ? 8 : 7, height: compact ? 8 : 7, borderRadius: 999, background: current ? 'var(--sg-surface, #fff)' : done ? 'var(--sg-stem, #2f6f4e)' : 'var(--sg-line-2, #d4d4d8)', flex: 'none' }} />
                 {compact ? null : s.label}
               </span>
-              {i < PATH_STEPS.length - 1 && !compact ? <span style={{ display: 'inline-block', width: 14, height: 1, background: i < lit ? 'var(--sg-stem, #2f6f4e)' : 'var(--sg-line-2)' }} /> : null}
+              {i < PATH_STEPS.length - 1 && !compact ? <span style={{ display: 'inline-block', width: 14, height: 1, background: i < lit ? 'var(--sg-stem, #2f6f4e)' : 'var(--sg-line-2, #d4d4d8)' }} /> : null}
             </li>
           );
         })}
       </ol>
       <span data-testid={`${testId}-current`} style={{ fontWeight: 500 }}>
         {pathStepLabel(path.step)}
-        {sinceText ? <span style={{ color: 'var(--sg-muted)', fontWeight: 400 }}> · {sinceText}</span> : null}
+        {sinceText ? <span style={{ color: 'var(--sg-muted, #6b7280)', fontWeight: 400 }}> · {sinceText}</span> : null}
       </span>
       {waiting ? (
-        <span data-testid={`${testId}-waiting`} style={{ color: 'var(--sg-muted)' }}>
+        <span data-testid={`${testId}-waiting`} style={{ color: 'var(--sg-muted, #6b7280)' }}>
           {waiting}
         </span>
       ) : null}

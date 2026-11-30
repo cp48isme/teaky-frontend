@@ -152,6 +152,7 @@ function DecisionCard({
           <WaitingPill on={row.waitingOn} />
         </span>
       </div>
+      <PathStrip path={row.path} compact testId="held-decision-path" />
       {row.reason === 'stock_unknown' ? (
         <>
           <div style={{ fontSize: 14 }}>
