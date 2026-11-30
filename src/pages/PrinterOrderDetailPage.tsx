@@ -2,6 +2,7 @@ import { useParams } from "react-router-dom";
 import { describeRelease } from "../lib/releaseCopy";
 import Spinner from "../components/ui/Spinner";
 import OrderFilesSection from "../components/orders/OrderFilesSection";
+import OrderTrailPanel from "../components/orders/OrderTrailPanel";
 import OrderCostsPanel from "../components/orders/OrderCostsPanel";
 import OrderHeader, { OrderStatusActions } from "../components/orders/OrderHeader";
 import OrderReleasePanel from "../components/orders/OrderReleasePanel";
@@ -109,6 +110,9 @@ export default function PrinterOrderDetailPage() {
 
       {/* Order Files (one section; the inline duplicate was removed 2026-10-15) */}
       <OrderFilesSection orderId={orderId!} />
+
+      {/* The trail with Note… (rev 49, 30 Nov 2026; backend #339) */}
+      <OrderTrailPanel orderId={orderId!} />
 
       <OrderDocketPanel
         syncStatus={syncStatus}
