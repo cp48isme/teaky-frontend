@@ -8,6 +8,7 @@ import { ageText, ageSeconds } from '../../lib/production';
 import { isShadowReader } from '../../lib/roles';
 import { locationText, unitStateText } from '../../lib/whereaboutsCopy';
 import type { OrderWhereabouts } from '../../types/whereabouts';
+import PageSentence from '../../components/PageSentence';
 
 /** Where did this order go (dispatch 17–18 Nov 2026, items 1 and 2): one
  * read — the order's lines, its units at both levels, where each stands on
@@ -51,6 +52,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
     <ProductionLayout readOnly={readOnly}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>{data ? `Where did ${data.order_ref} go` : 'Where did this order go'}</h1>
+        <PageSentence page="whereabouts" />
         {data ? (
           <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
             {channelWords(data.channel)} · {data.customer || 'no customer named'} · placed {ageText(ageSeconds(data.placed_at))} ago · {data.status}

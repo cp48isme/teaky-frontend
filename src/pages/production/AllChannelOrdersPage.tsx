@@ -12,6 +12,7 @@ import { isShadowReader } from '../../lib/roles';
 import TagEditor from '../../components/production/TagEditor';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { EMPTY_TAG_FILTER, cycleTag, passesTagFilter, tagFilterText, tagMode, tagUniverse, type TagFilter } from '../../lib/tags';
+import PageSentence from '../../components/PageSentence';
 
 /** Board 1: every line from every channel in one list, the moment it is
  * placed. Rows come from the RGI portal's orders and the Taylor pool; PageDNA
@@ -253,6 +254,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
     <ProductionLayout readOnly={readOnly}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>All Channel Orders</h1>
+        <PageSentence page="orders" />
         <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
           {all.length} lines · from {channels} channel{channels === 1 ? '' : 's'} · oldest {ageText(oldest)}
         </span>

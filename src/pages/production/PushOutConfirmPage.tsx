@@ -6,6 +6,7 @@ import type { PushOutPreview, PushOutResult } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
 import GoesWithIt from '../../components/production/GoesWithIt';
 import type { BatchPage as BatchPageFacts } from '../../types/batchPage';
+import PageSentence from '../../components/PageSentence';
 
 /** Push-out, one decision (ruling 26 Nov 2026; overnight dispatch item 2).
  * Board 2's rule stands: never push out without a confirmation that shows the
@@ -94,6 +95,7 @@ export default function PushOutConfirmPage() {
     <ProductionLayout>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>{preview ? `Push out ${preview.batch_number} — confirm` : 'Push out — confirm'}</h1>
+        <PageSentence page="push-out" />
         <Link to={batchHref} style={{ marginLeft: 'auto', color: colors.vein, fontSize: 14 }} data-testid="back-to-batch-top">
           ← {preview ? `Batch ${preview.batch_number}` : 'Batch'}
         </Link>
