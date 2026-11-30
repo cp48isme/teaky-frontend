@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import AuthedDownloadLink from '../ui/AuthedDownloadLink';
 import { listOrderFiles, uploadOrderFile, deleteOrderFile } from '../../api/orderFiles';
 import type { OrderFile } from '../../api/orderFiles';
@@ -20,6 +21,11 @@ export default function OrderFilesSection({ orderId }: Props) {
   const [loading, setLoading] = useState(true);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Rev 48 walk (30 Nov 2026), item 3: a link that ends in #order-files (the
+  // batch page's Art cell) lands on this section once it has rendered — the
+  // browser's own hash jump happens before the page has any data.
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const { hash } = useLocation();
 
   const fetchFiles = useCallback(async () => {
     try {
@@ -35,6 +41,10 @@ export default function OrderFilesSection({ orderId }: Props) {
   useEffect(() => {
     fetchFiles();
   }, [fetchFiles]);
+
+  useEffect(() => {
+    if (hash === '#order-files' && !loading) sectionRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [hash, loading]);
 
   const upload = useAction(
     'Upload',
@@ -82,7 +92,7 @@ export default function OrderFilesSection({ orderId }: Props) {
   };
 
   return (
-    <div className="rounded-lg border bg-white p-4 space-y-4">
+    <div className="rounded-lg border bg-white p-4 space-y-4" id="order-files" ref={sectionRef} data-testid="order-files">
       <h3 className="font-medium text-gray-900">Files</h3>
 
       {/* File List */}

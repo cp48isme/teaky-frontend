@@ -130,13 +130,20 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                   {facts.lines.map((line) => (
                     <tr key={line.line_item_id} data-testid="batch-line">
                       <td style={{ ...td, ...mono }}>
-                        <Link to={`/orders/${line.order_id}`} style={{ color: colors.stem }}>{line.order_ref}</Link>
+                        {/* Rev 48 walk (30 Nov 2026), item 3: the PO is visibly a link to its order. */}
+                        <Link to={`/orders/${line.order_id}`} style={{ color: colors.stem, textDecoration: 'underline', textUnderlineOffset: 3 }} title={`Open order ${line.order_ref}`} data-testid="line-order-link">{line.order_ref}</Link>
                         {line.customer ? <span style={{ color: 'var(--sg-muted)', marginLeft: 8, fontFamily: 'inherit' }}>{line.customer}</span> : null}
                       </td>
                       <td style={td}>{line.product}</td>
                       <td style={td}>{line.quantity}{line.pack_size > 1 ? ` × ${line.pack_size} = ${line.cards}` : ''}</td>
                       <td style={td} data-testid="lane">{laneText(line.lane)}</td>
-                      <td style={td} data-testid="art">{line.art_files ? `${line.art_files} file${line.art_files === 1 ? '' : 's'}` : 'none'}</td>
+                      <td style={td} data-testid="art">
+                        {/* Item 3: the Art cell goes where art is added for this line today — the
+                            order's Files section (upload per order; per-line art is rev 49 C3). */}
+                        <Link to={`/orders/${line.order_id}#order-files`} style={{ color: line.art_files ? colors.stem : 'var(--sg-danger)', textDecoration: 'underline', textUnderlineOffset: 3 }} title={line.art_files ? `Open the files of order ${line.order_ref}` : `No art on this line yet — open the files of order ${line.order_ref}, where art is added`} data-testid="line-art-link">
+                          {line.art_files ? `${line.art_files} file${line.art_files === 1 ? '' : 's'}` : 'none — add art'}
+                        </Link>
+                      </td>
                     </tr>
                   ))}
                   {facts.lines.length === 0 ? (
