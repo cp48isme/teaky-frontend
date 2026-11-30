@@ -61,9 +61,12 @@ jobs:
   # Browser-level tests of the critical clicks (rev 48 walk addendum, 30 Nov
   # 2026, item 0): Playwright against a real backend seeded with the screenshot
   # shop. A separate job so lint-and-build stays what it is. It needs the
-  # backend repository: until Clayton creates BACKEND_REPO_TOKEN (read access
-  # to TeakyDev/printer-agent2) the job says so and passes — the same gate
-  # the API types drift step uses. With the token, a red click fails the check.
+  # backend repository through the secret BACKEND_REPO_TOKEN (a fine-grained
+  # token, Contents: read on TeakyDev/printer-agent2 only, named
+  # frontend-e2e-backend-read; set by Clayton 30 Nov 2026, expires about
+  # 28 Feb 2027 — renewed by him in Settings → Secrets and variables → Actions,
+  # see CLAUDE.md). Without it the job says so and passes — the same gate the
+  # API types drift step uses. With it, a red click fails the check.
   e2e:
     name: e2e critical clicks
     runs-on: ubuntu-24.04
