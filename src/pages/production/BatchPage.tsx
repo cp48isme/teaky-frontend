@@ -9,7 +9,7 @@ import MarkDoneDialog, { markedDoneText } from '../../components/production/Mark
 import TagEditor from '../../components/production/TagEditor';
 import { stateText } from '../../lib/batchesList';
 import { ageText } from '../../lib/production';
-import { isShadowReader } from '../../lib/roles';
+import { currentUserId, isShadowReader } from '../../lib/roles';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import type { BatchPage as BatchPageFacts, BatchPageAuditEntry } from '../../types/batchPage';
 import type { BatchSummary } from '../../types/production';
@@ -40,6 +40,21 @@ export function laneText(lane: string | null): string {
 /** The batch's name: its number, or — for a unit that has none yet (a per-order unit) — its scan code. */
 export function batchName(b: { batch_number: number | null; scan_code?: string }): string {
   return b.batch_number != null ? `Batch ${b.batch_number}` : `Unit ${b.scan_code || '—'}`;
+}
+
+/** Walk 30 Nov 2026, item 5: once a batch is marked done the Actions box
+ * says so where the buttons were — the state from the batch's own facts, so
+ * it is there on every visit, not only in the Done tab. The time is the
+ * local clock; another day carries its date. The person is "you" when the
+ * signed-in account marked it; the facts carry no other name. */
+export function markedDoneLine(b: Pick<BatchSummary, 'marked_done_at' | 'marked_done_by_id'>, me: string | null, now: Date = new Date()): string {
+  if (!b.marked_done_at) return '';
+  const at = new Date(b.marked_done_at);
+  const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+  const sameDay = at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate();
+  const when = sameDay ? hhmm : `${at.getDate()} ${at.toLocaleString('en-GB', { month: 'short' })} ${hhmm}`;
+  const who = me && b.marked_done_by_id === me ? ' by you' : '';
+  return `Marked done ${when}${who}; nothing more to do`;
 }
 
 export function auditText(entry: BatchPageAuditEntry): string {
@@ -161,6 +176,9 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
           {readOnly ? null : (
             <section style={card} aria-labelledby="actions-heading" data-testid="batch-actions">
               <h2 id="actions-heading" style={h2}>Actions</h2>
+              {b.marked_done_at ? (
+                <ActionResult kind="done" testId="marked-done-line">{markedDoneLine(b, currentUserId())}</ActionResult>
+              ) : (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                 {pushable(b) ? (
                   <Action leads="Opens the confirmation" testId="push-out-leads">
@@ -184,6 +202,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                   </Action>
                 ) : null}
               </div>
+              )}
               {notice ? <ActionResult kind="done" testId="action-result">{notice}</ActionResult> : null}
               {refusal ? <ActionResult kind="refused" testId="action-refusal">Refused: {refusal}</ActionResult> : null}
             </section>
