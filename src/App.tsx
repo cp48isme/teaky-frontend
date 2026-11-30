@@ -34,6 +34,7 @@ import ProductManagementPage from './pages/ProductManagementPage';
 import ProductRepricePage from './pages/ProductRepricePage';
 import PrinterOrdersPage from './pages/PrinterOrdersPage';
 import PrinterOrderDetailPage from './pages/PrinterOrderDetailPage';
+import ProductionLayout from './components/production/ProductionLayout';
 import NewOrderOnBehalfPage from './pages/NewOrderOnBehalfPage';
 import OrderEntryPage from './pages/OrderEntryPage';
 import AnalyticsPage from './pages/AnalyticsPage';
@@ -173,6 +174,18 @@ function App() {
             element={
               <ProtectedRoute>
                 <AllChannelOrdersPage />
+              </ProtectedRoute>
+            }
+          />
+          {/* Rev 48.1 walk (30 Nov 2026), item 3: an order opened from the floor
+              stays in the floor's shell — the same page, this shell, a way back. */}
+          <Route
+            path="/production/orders/:orderId"
+            element={
+              <ProtectedRoute>
+                <ProductionLayout>
+                  <PrinterOrderDetailPage />
+                </ProductionLayout>
               </ProtectedRoute>
             }
           />

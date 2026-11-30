@@ -42,6 +42,13 @@ export function laneText(lane: string | null): string {
 }
 
 /** The batch's name: its number, or — for a unit that has none yet (a per-order unit) — its ticket code. */
+/** Rev 48.1 walk (30 Nov 2026), item 3: an order opened from a batch opens in
+ * the floor's shell with the way back to this batch — no shell switch. */
+export function orderHref(orderId: string, b: { unit_id: string; batch_number: number | null }): string {
+  const from = encodeURIComponent(`/production/batches/${b.unit_id}`);
+  return `/production/orders/${orderId}?from=${from}${b.batch_number != null ? `&batch=${b.batch_number}` : ''}`;
+}
+
 export function batchName(b: { batch_number: number | null; scan_code?: string }): string {
   return b.batch_number != null ? `Batch ${b.batch_number}` : `Unit ${b.scan_code || '—'}`;
 }
@@ -162,7 +169,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                     <tr key={line.line_item_id} data-testid="batch-line">
                       <td style={{ ...td, ...mono }}>
                         {/* Rev 48 walk (30 Nov 2026), item 3: the PO is visibly a link to its order. */}
-                        <Link to={`/orders/${line.order_id}`} style={{ color: colors.stem, textDecoration: 'underline', textUnderlineOffset: 3 }} title={`Open order ${line.order_ref}`} data-testid="line-order-link">{line.order_ref}</Link>
+                        <Link to={orderHref(line.order_id, b)} style={{ color: colors.stem, textDecoration: 'underline', textUnderlineOffset: 3 }} title={`Open order ${line.order_ref}`} data-testid="line-order-link">{line.order_ref}</Link>
                         {line.customer ? <span style={{ color: 'var(--sg-muted)', marginLeft: 8, fontFamily: 'inherit' }}>{line.customer}</span> : null}
                       </td>
                       <td style={td}>{line.product}</td>
@@ -171,7 +178,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                       <td style={td} data-testid="art">
                         {/* Item 3: the Art cell goes where art is added for this line today — the
                             order's Files section (upload per order; per-line art is rev 49 C3). */}
-                        <Link to={`/orders/${line.order_id}#order-files`} style={{ color: line.art_files ? colors.stem : 'var(--sg-danger)', textDecoration: 'underline', textUnderlineOffset: 3 }} title={line.art_files ? `Open the files of order ${line.order_ref}` : `No art on this line yet — open the files of order ${line.order_ref}, where art is added`} data-testid="line-art-link">
+                        <Link to={`${orderHref(line.order_id, b)}#order-files`} style={{ color: line.art_files ? colors.stem : 'var(--sg-danger)', textDecoration: 'underline', textUnderlineOffset: 3 }} title={line.art_files ? `Open the files of order ${line.order_ref}` : `No art on this line yet — open the files of order ${line.order_ref}, where art is added`} data-testid="line-art-link">
                           {line.art_files ? `${line.art_files} file${line.art_files === 1 ? '' : 's'}` : 'none — add art'}
                         </Link>
                       </td>

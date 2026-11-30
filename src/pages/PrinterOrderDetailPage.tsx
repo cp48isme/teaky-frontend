@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { describeRelease } from "../lib/releaseCopy";
 import Spinner from "../components/ui/Spinner";
 import OrderFilesSection from "../components/orders/OrderFilesSection";
@@ -22,8 +22,21 @@ import { useOrderProofs } from "../hooks/orders/useOrderProofs";
 /** The printer's order page (the split, review 19 Nov 2026, item 12): the
  * route param, five hooks that own the state and the calls, and the panels
  * in the order they always had. No state lives here. */
+/** Rev 48.1 walk (30 Nov 2026), item 3: when the order was opened from a
+ * floor page the URL carries where it came from (`from=/production/batches/<id>`
+ * and the batch's number), and the page shows the way back; the shell is the
+ * floor's (the route under /production renders it inside ProductionLayout). */
+export function floorOrigin(params: URLSearchParams): { to: string; label: string } | null {
+  const from = params.get("from");
+  if (!from || !from.startsWith("/production/")) return null;
+  const batch = params.get("batch");
+  return { to: from, label: batch ? `Back to batch ${batch}` : "Back to the floor" };
+}
+
 export default function PrinterOrderDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
+  const [params] = useSearchParams();
+  const origin = floorOrigin(params);
   const detail = useOrderDetail(orderId);
   const {
     order,
@@ -70,6 +83,13 @@ export default function PrinterOrderDetailPage() {
 
   return (
     <div className="space-y-6">
+      {origin ? (
+        <div className="text-sm" data-testid="floor-origin">
+          <Link to={origin.to} className="underline underline-offset-4">
+            ← {origin.label}
+          </Link>
+        </div>
+      ) : null}
       <OrderHeader order={order} release={release} />
       <OrderReleasePanel
         order={order}
