@@ -174,7 +174,7 @@ function ProposalCard({
   );
 }
 
-function ProposeForm({ targets, preselect, busy, refusal, onPropose }: { targets: ProposalTarget[]; preselect?: string; busy: boolean; /** The server's answer to the last propose, in words, shown beside the button (dispatch 27 Nov 2026 evening, A). */ refusal?: string; onPropose: (body: { kind: ActionProposalKind; target: ProposalTarget; reason: string; category?: PushAloneReason; note: string }) => void }) {
+function ProposeForm({ targets, preselect, targetsReady = true, busy, refusal, onPropose }: { targets: ProposalTarget[]; preselect?: string; /** Rev 48 walk (30 Nov 2026), item 2: false while the page is still reading the list the pre-filled target belongs to — the form waits instead of opening on the wrong target. */ targetsReady?: boolean; busy: boolean; /** The server's answer to the last propose, in words, shown beside the button (dispatch 27 Nov 2026 evening, A). */ refusal?: string; onPropose: (body: { kind: ActionProposalKind; target: ProposalTarget; reason: string; category?: PushAloneReason; note: string }) => void }) {
   const [chosenTargetKey, setTargetKey] = useState(targets[0] ? targetKey(targets[0].target_kind, targets[0].target_id) : '');
   // The pre-filled target takes the form once its list holds it (the targets arrive with the page's data).
   useEffect(() => {
@@ -182,9 +182,13 @@ function ProposeForm({ targets, preselect, busy, refusal, onPropose }: { targets
   }, [preselect, targets]);
   const target = targets.find((t) => targetKey(t.target_kind, t.target_id) === chosenTargetKey) ?? targets[0] ?? null;
   const kinds = target ? KINDS_FOR[target.target_kind] : [];
-  const [chosenKind, setKind] = useState<ActionProposalKind>(kinds[0] ?? 'mark_done');
-  // The chosen action, or the target kind's first when the target changed under it.
-  const kind: ActionProposalKind = kinds.includes(chosenKind) ? chosenKind : (kinds[0] ?? 'mark_done');
+  // The action the person chose, or none yet. Rev 48 walk (30 Nov 2026), item 2:
+  // before this the default was fixed on the first render — on a page whose
+  // targets arrive later that was the fallback "mark done", which an order
+  // target then kept, so a "Propose…" from Held opened on Mark done.
+  const [chosenKind, setKind] = useState<ActionProposalKind | null>(null);
+  // The chosen action when the target offers it, else the target kind's first.
+  const kind: ActionProposalKind = chosenKind && kinds.includes(chosenKind) ? chosenKind : (kinds[0] ?? 'mark_done');
   const [reason, setReason] = useState('');
   const [category, setCategory] = useState<PushAloneReason>('rush');
   const [note, setNote] = useState('');
@@ -201,9 +205,22 @@ function ProposeForm({ targets, preselect, busy, refusal, onPropose }: { targets
     setNote('');
     setConfirmDone(false);
   }
+  const preselectPresent = !preselect || targets.some((t) => targetKey(t.target_kind, t.target_id) === preselect);
+  if (preselect && !preselectPresent && !targetsReady) {
+    return (
+      <div style={{ color: 'var(--sg-muted)', fontSize: 14 }} data-testid="propose-form-loading">
+        Reading the order you came from…
+      </div>
+    );
+  }
   if (!targets.length) return <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>Nothing on this screen to propose an action for.</div>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="propose-form">
+      {preselect && !preselectPresent ? (
+        <div style={{ color: 'var(--sg-muted)', fontSize: 14 }} data-testid="propose-target-missing">
+          The order you came from is no longer held, so it is not in this list; choose what to propose for.
+        </div>
+      ) : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
           For
@@ -281,7 +298,7 @@ export function proposeHref(target_kind: ActionProposalTarget, target_id: string
   return `/production/batches?propose=${encodeURIComponent(targetKey(target_kind, target_id))}#proposals`;
 }
 
-export default function ProposalsPanel({ targets, readOnly = false, focusTargetId, preselectTargetKey }: { targets: ProposalTarget[]; readOnly?: boolean; /** t10 c (23 Nov 2026): inside a batch, the list opens on that batch's proposals. */ focusTargetId?: string; /** The form's target on arrival (`kind:id`), from a "Propose…" link. */ preselectTargetKey?: string }) {
+export default function ProposalsPanel({ targets, readOnly = false, focusTargetId, preselectTargetKey, targetsReady = true }: { targets: ProposalTarget[]; readOnly?: boolean; /** t10 c (23 Nov 2026): inside a batch, the list opens on that batch's proposals. */ focusTargetId?: string; /** The form's target on arrival (`kind:id`), from a "Propose…" link. */ preselectTargetKey?: string; /** False while the page is still reading the list a pre-filled target belongs to (rev 48 walk, item 2). */ targetsReady?: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
   // A link that ends in #proposals lands on the panel, not the top of the page.
@@ -404,6 +421,7 @@ export default function ProposalsPanel({ targets, readOnly = false, focusTargetI
         <ProposeForm
           targets={targets}
           preselect={preselectTargetKey}
+          targetsReady={targetsReady}
           busy={busy !== null}
           refusal={refusals.propose}
           onPropose={({ kind, target, reason, category, note }) =>

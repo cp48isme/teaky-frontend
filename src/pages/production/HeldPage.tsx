@@ -251,6 +251,8 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
   const [noRole, setNoRole] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Rev 48 walk (30 Nov 2026), item 2: the page never says "0 · 0" before it has read anything.
+  const [loading, setLoading] = useState(true);
 
   // A shadow_reader (dispatch 16 Nov 2026, item 5) may read the queue, the batches and the pool, nothing else:
   // the orders list, the settings and the suggestions are not fetched for it, and no action is offered.
@@ -262,7 +264,9 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
   }, [readOnly]);
 
   useEffect(() => {
-    load().catch((e: unknown) => (isNoFloorRole(e) ? setNoRole(true) : setError(loadFailureText(e, 'Could not load the held lines'))));
+    load()
+      .catch((e: unknown) => (isNoFloorRole(e) ? setNoRole(true) : setError(loadFailureText(e, 'Could not load the held lines'))))
+      .finally(() => setLoading(false));
     if (readOnly) return;
     getProductionSettings()
       .then(setSettings)
@@ -348,18 +352,26 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
     <ProductionLayout readOnly={readOnly}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Held</h1>
-        <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
-          {lists.counts.held} held · {lists.counts.fact} waiting for a fact (clear themselves) · {lists.counts.onYou} waiting on you · {lists.counts.onRule} waiting on a rule
-        </span>
+        {loading ? (
+          <span style={{ color: 'var(--sg-muted)', fontSize: 14 }} data-testid="held-loading">
+            Reading the held lines…
+          </span>
+        ) : (
+          <span style={{ color: 'var(--sg-muted)', fontSize: 14 }} data-testid="held-counts">
+            {lists.counts.held} held · {lists.counts.fact} waiting for a fact (clear themselves) · {lists.counts.onYou} waiting on you · {lists.counts.onRule} waiting on a rule
+          </span>
+        )}
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
       {noRole ? <div role="status" style={{ color: 'var(--sg-muted)' }} data-testid="no-floor-role">{NO_FLOOR_ROLE}</div> : null}
       {notice ? <ActionResult kind="done">{notice}</ActionResult> : null}
 
-      {readOnly ? (
+      {readOnly && !loading ? (
         <ReadOnlyHeld entries={entries} byReason={byReason} />
       ) : null}
 
+      {loading ? null : (
+      <>
       <section style={card} aria-labelledby="held-facts">
         <div>
           <h2 id="held-facts" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Waiting for a fact</h2>
@@ -395,6 +407,8 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
           <div style={{ color: 'var(--sg-muted)' }}>Nothing needs a decision.</div>
         )}
       </section>
+      </>
+      )}
       {/* One home (overnight dispatch 26 Nov 2026, item 3): proposals are made and decided on the Batches page and each batch's page; this page points there. */}
       <div style={{ fontSize: 14, color: 'var(--sg-muted)' }} data-testid="proposals-elsewhere">
         Proposals for these orders are made and decided under <Link to={approvalHref('order')} style={{ color: 'inherit', fontWeight: 500 }}>Proposals on the Batches page</Link>; "Propose…" on an order opens the form there, filled in for it.
