@@ -9,6 +9,7 @@ import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/product
 import { KIND_LABEL, factsText, nameOf, refusalWords, type TargetNames } from '../../lib/proposalsCopy';
 import type { ActionProposal, ActionProposalKind, ActionProposalTarget, PushAloneReason } from '../../types/proposals';
 import ActionResult from './ActionResult';
+import { PROPOSALS_CHANGED_EVENT } from '../../lib/proposalsEvents';
 
 /** The four proposal actions of #259 on the screens Andrew has (dispatch
  * 17–18 Nov 2026, item 1): propose with a reason, approve, decline (or
@@ -279,10 +280,11 @@ function ProposeForm({ targets, preselect, targetsReady = true, busy, refusal, o
 }
 
 /** Where a proposal for this target is approved or declined: the Proposals
- * section of the Batches page — one home (overnight dispatch 26 Nov 2026,
- * item 3): every open proposal of the shop is decided there, orders included. */
+ * page — one home (overnight dispatch 26 Nov 2026, item 3; a page of its own
+ * since the rev 48 walk, 30 Nov 2026, item 7): every open proposal of the shop
+ * is decided there, orders included. */
 export function approvalHref(_target_kind: ActionProposalTarget): string {
-  return '/production/batches#proposals';
+  return '/production/proposals';
 }
 
 /** The key the propose form selects a target by. */
@@ -295,7 +297,7 @@ export function targetKey(target_kind: ActionProposalTarget, target_id: string):
  * the order again in a dropdown. The Batches page reads `propose` and hands
  * it to the panel as `preselectTargetKey`. */
 export function proposeHref(target_kind: ActionProposalTarget, target_id: string): string {
-  return `/production/batches?propose=${encodeURIComponent(targetKey(target_kind, target_id))}#proposals`;
+  return `/production/proposals?propose=${encodeURIComponent(targetKey(target_kind, target_id))}`;
 }
 
 export default function ProposalsPanel({ targets, readOnly = false, focusTargetId, preselectTargetKey, targetsReady = true }: { targets: ProposalTarget[]; readOnly?: boolean; /** t10 c (23 Nov 2026): inside a batch, the list opens on that batch's proposals. */ focusTargetId?: string; /** The form's target on arrival (`kind:id`), from a "Propose…" link. */ preselectTargetKey?: string; /** False while the page is still reading the list a pre-filled target belongs to (rev 48 walk, item 2). */ targetsReady?: boolean }) {
@@ -324,6 +326,8 @@ export default function ProposalsPanel({ targets, readOnly = false, focusTargetI
 
   const load = useCallback(async () => {
     setProposals(await listProposals());
+    // The nav item's waiting count (ProductionLayout) re-reads on this (rev 48 walk, item 7).
+    window.dispatchEvent(new Event(PROPOSALS_CHANGED_EVENT));
   }, []);
 
   useEffect(() => {
@@ -375,7 +379,7 @@ export default function ProposalsPanel({ targets, readOnly = false, focusTargetI
       <>
         {KIND_LABEL[kind]} proposed for {target.label}; nothing is applied until a person approves it.{' '}
         <Link to={href} data-testid="approve-where" style={{ color: 'inherit', fontWeight: 500 }}>
-          Approve or decline it under Proposals {here ? 'below' : 'on the Batches page'}
+          Approve or decline it {here ? 'below' : 'on the Proposals page'}
         </Link>
         .
       </>

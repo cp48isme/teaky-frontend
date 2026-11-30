@@ -15,6 +15,7 @@ import WhereaboutsPage from './pages/production/WhereaboutsPage';
 import BatchesPage from './pages/production/BatchesPage';
 import PushOutConfirmPage from './pages/production/PushOutConfirmPage';
 import HeldPage from './pages/production/HeldPage';
+import ProposalsPage from './pages/production/ProposalsPage';
 import StockedGoodsPage from './pages/production/StockedGoodsPage';
 import ProductsPage from './pages/production/ProductsPage';
 import FloorPage from './pages/production/FloorPage';
@@ -212,6 +213,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <HeldPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/production/proposals"
+            element={
+              <ProtectedRoute>
+                <ProposalsPage />
               </ProtectedRoute>
             }
           />

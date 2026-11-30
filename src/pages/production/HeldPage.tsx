@@ -37,7 +37,7 @@ function WaitingPill({ on }: { on: HeldRow['waitingOn'] }) {
 function ProposeLink({ row }: { row: HeldRow }) {
   if (!row.orderId) return null;
   return (
-    <Link to={proposeHref('order', row.orderId)} style={{ color: colors.vein, fontSize: 13, fontWeight: 500 }} data-testid="propose-for-order" title={`Opens the proposal form on the Batches page, filled in for ${row.order}`}>
+    <Link to={proposeHref('order', row.orderId)} style={{ color: colors.vein, fontSize: 13, fontWeight: 500 }} data-testid="propose-for-order" title={`Opens the proposal form on the Proposals page, filled in for ${row.order}`}>
       Propose…
     </Link>
   );
@@ -445,7 +445,7 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
       )}
       {/* One home (overnight dispatch 26 Nov 2026, item 3): proposals are made and decided on the Batches page and each batch's page; this page points there. */}
       <div style={{ fontSize: 14, color: 'var(--sg-muted)' }} data-testid="proposals-elsewhere">
-        Proposals for these orders are made and decided under <Link to={approvalHref('order')} style={{ color: 'inherit', fontWeight: 500 }}>Proposals on the Batches page</Link>; "Propose…" on an order opens the form there, filled in for it.
+        Proposals for these orders are made and decided on the <Link to={approvalHref('order')} style={{ color: 'inherit', fontWeight: 500 }}>Proposals page</Link>; "Propose…" on an order opens the form there, filled in for it.
       </div>
       <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
         A hold is never silent: each one says who it waits on and how old it is, and anything older than 2 days shows on the staff notices. Answers write back — the library, the shop setting, or the decision on the order — so the same question is not asked twice.
