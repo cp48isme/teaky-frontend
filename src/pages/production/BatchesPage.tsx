@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { getProductionSettings, listBatches, markHalfBatch } from '../../api/production';
 import MarkDoneDialog, { markedDoneText } from '../../components/production/MarkDoneDialog';
 import { listShopTags } from '../../api/orders';
@@ -286,10 +286,24 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
       onKeyDown={readOnly ? undefined : (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(); }}
       style={{ background: 'var(--sg-surface)', border: `${featured ? 2 : 1}px solid ${featured ? colors.vein : 'var(--sg-line)'}`, borderRadius: 8, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12, cursor: readOnly ? 'default' : 'pointer' }}
     >
+      {featured ? (
+        // Rev 48 walk (30 Nov 2026), item 4: the featured first card says what it is.
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ ...pillStyle, background: colors.vein, color: 'var(--sg-surface)' }} data-testid="featured-label">
+            Next to push
+          </span>
+          <span style={{ fontSize: 13, color: 'var(--sg-muted)' }}>the oldest open batch of the list below; click anywhere on a card or a row to open the batch</span>
+        </div>
+      ) : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
         <div>
           <span style={lbl}>Batch</span>
-          <div style={{ ...mono, fontSize: 22, fontWeight: 600 }}>{batch.batch_number}</div>
+          {/* Item 4: the number is a link on every card — the one click that opens the batch for anyone, a reader included. */}
+          <div style={{ ...mono, fontSize: 22, fontWeight: 600 }}>
+            <Link to={`/production/batches/${batch.unit_id}`} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 4 }} title={`Open batch ${batch.batch_number}`} data-testid="batch-number-link">
+              {batch.batch_number}
+            </Link>
+          </div>
         </div>
         <div>
           <span style={lbl}>Stock</span>
@@ -383,6 +397,7 @@ const lbl: React.CSSProperties = { fontSize: 12, color: 'var(--sg-muted)', textT
 const mono: React.CSSProperties = { fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13 };
 const btn: React.CSSProperties = { padding: '9px 14px', borderRadius: 6, border: '1px solid var(--sg-line-2)', background: 'var(--sg-surface)', fontWeight: 500, minHeight: 44, font: 'inherit', cursor: 'pointer' };
 const btnPrimary: React.CSSProperties = { background: colors.vein, color: 'var(--sg-surface)', borderColor: colors.vein };
+const pillStyle: React.CSSProperties = { display: 'inline-block', padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, letterSpacing: '.02em', textTransform: 'uppercase' };
 
 /** The held queue's orders as proposal targets, each once (one home, 27 Nov 2026). */
 export function heldOrderTargets(entries: HeldQueueEntry[]): ProposalTarget[] {
