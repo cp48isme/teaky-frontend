@@ -20,6 +20,9 @@ const getSpecHistory = vi.fn(() => Promise.resolve([]));
 vi.mock('../../../api/production', () => ({
   listSpecLibrary: vi.fn(() => Promise.resolve(rows)),
   getPressRunConfig: vi.fn(() => Promise.resolve({ docket_item_codes: { '80#': '18503', '100#': '18501', '120#': '18502', '16 C2S': '18504' } })),
+  // Rev 48 walk item 8: the page now carries the shipping defaults block, which reads the whole configuration (no assertion here is about it).
+  getPressRunConfigFull: vi.fn(() => Promise.resolve({ docket_item_codes: { '80#': '18503' }, shipping_csv: { ups_account: '', billing_option: '', service_type: '' } })),
+  seedPressRunConfig: vi.fn(() => Promise.resolve({ dry_run: false, changed_keys: [], written: true })),
   correctStock: (...a: unknown[]) => correctStock(...(a as [])),
   markNotBatched: (...a: unknown[]) => markNotBatched(...(a as [])),
   getSpecHistory: (...a: unknown[]) => getSpecHistory(...(a as [])),

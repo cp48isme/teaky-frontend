@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { downloadShippingCsv, listStockedGoodsUnits, markPicked } from '../../api/production';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
@@ -56,6 +57,14 @@ export function refusalText(e: unknown): string {
   }
   if (e instanceof Error) return `Could not reach the server — ${e.message}. Nothing was marked.`;
   return 'Mark picked was refused.';
+}
+
+/** Rev 48 walk (30 Nov 2026), item 8: a refusal because the shop's shipping
+ * defaults are blank points at where they are set — the Shipping defaults
+ * block on Products; the server's refusal names the blank fields. */
+export const SHIPPING_DEFAULTS_PATH = '/production/products#shipping-defaults';
+export function needsShippingDefaults(refusal: string): boolean {
+  return refusal.includes('the shipping row cannot be written');
 }
 
 function when(iso: string): string {
@@ -217,7 +226,18 @@ export default function StockedGoodsPage({ readOnly = isShadowReader() }: { read
                 )}
               </ActionResult>
             ) : null}
-            {refusal ? <ActionResult kind="refused" testId="mark-picked-refusal">{refusal}</ActionResult> : null}
+            {refusal ? (
+              <ActionResult kind="refused" testId="mark-picked-refusal">
+                <div>{refusal}</div>
+                {needsShippingDefaults(refusal) ? (
+                  <div style={{ marginTop: 6 }}>
+                    <Link to={SHIPPING_DEFAULTS_PATH} data-testid="shipping-defaults-link" style={{ color: colors.vein, fontWeight: 500 }}>
+                      Set the shipping defaults on Products →
+                    </Link>
+                  </div>
+                ) : null}
+              </ActionResult>
+            ) : null}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
               {!readOnly && !u.picked_at ? (
                 <button type="button" disabled={busy !== null} onClick={() => plan(u)} style={{ ...btn, ...btnPrimary }} data-testid="mark-picked">
