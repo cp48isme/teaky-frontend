@@ -55,7 +55,7 @@ const HEADERS: { key: SortKey | null; label: string }[] = [
   { key: null, label: 'Line' },
   { key: 'product', label: 'Product' },
   { key: null, label: 'Qty × pack' },
-  { key: 'slots', label: 'Slots' },
+  { key: 'slots', label: 'Positions' },
   { key: 'stock', label: 'Stock' },
   { key: 'status', label: 'Status' },
   { key: 'batch', label: 'Batch' },
@@ -421,7 +421,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
         </table>
       </div>
       <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
-        Every row is a line, whatever channel it came from. A line's slots are qty × pack ÷ 250. "Waiting" means its batch is open and not yet full; age counts from when the
+        Every row is a line, whatever channel it came from. A line's positions are qty × pack ÷ 250. "Waiting" means its batch is open and not yet full; age counts from when the
         customer placed the order, not from when we received it. PageDNA and email lines have no source yet; a Taylor PO is an order whose lines are pool lines, and a raw Taylor line appears here only until it is written (or while it is blocked).
       </div>
     </ProductionLayout>

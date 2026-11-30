@@ -7,7 +7,7 @@ import BatchTagEditor from './BatchTagEditor';
 
 /** The list form of the batches (a26, 18 Nov 2026; design
  * production-list-view-2026-11-18): one row per batch, the same facts as the
- * cards — batch, scan code, stock, slots, orders · lines, oldest line,
+ * cards — batch, ticket code, stock, positions, orders · lines, oldest line,
  * entity, tags, state — sortable by header. For staff the whole row opens
  * the batch (t05, 19 Nov 2026 — the design note said so, rev 44 shipped the
  * number alone; since 27 Nov 2026 the batch page, not the push-out page —
@@ -20,12 +20,12 @@ const mono: React.CSSProperties = { fontFamily: 'ui-monospace, SFMono-Regular, M
 
 const HEADERS: { key: SortKey | null; label: string }[] = [
   { key: 'batch', label: 'Batch' },
-  { key: null, label: 'Scan code' },
+  { key: null, label: 'Ticket code' },
   { key: 'stock', label: 'Stock' },
-  { key: 'slots', label: 'Slots' },
+  { key: 'slots', label: 'Positions' },
   { key: 'orders', label: 'Orders · lines' },
   { key: 'oldest', label: 'Oldest line' },
-  { key: null, label: 'Entity' },
+  { key: null, label: 'Bills to' },
   { key: null, label: 'Tags' },
   { key: 'state', label: 'State' },
 ];

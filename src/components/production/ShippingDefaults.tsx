@@ -88,7 +88,7 @@ export default function ShippingDefaults() {
       <div>
         <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Shipping defaults</h2>
         <div style={{ fontSize: 13, color: 'var(--sg-muted)', marginTop: 4 }}>
-          What every ALLORDER shipping row carries for the shop. Stocked goods cannot be marked picked while any of the three is blank.
+          What every ALLORDER shipping row carries for the shop. Stocked goods cannot be marked picked until all three are set.
         </div>
       </div>
       {loadError ? (
@@ -109,7 +109,7 @@ export default function ShippingDefaults() {
               {busy ? 'Saving…' : 'Save shipping defaults'}
             </button>
             {blank.length ? (
-              <span style={{ fontSize: 13, color: 'var(--sg-muted)' }} data-testid="shipping-defaults-blank">Blank: {blank.join(', ')} — the row refuses until set.</span>
+              <span style={{ fontSize: 13, color: 'var(--sg-muted)' }} data-testid="shipping-defaults-blank">Not set: {blank.join(', ')} — the row refuses until they are.</span>
             ) : null}
           </div>
         </>

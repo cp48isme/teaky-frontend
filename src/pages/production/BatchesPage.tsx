@@ -34,7 +34,7 @@ export function SlotStrip({ used, fillable, capacity, gap = 3 }: { used: number;
   const strip = slotStrip(used, fillable, capacity);
   const fill = strip.filter((s) => s === 'fill').length;
   const blank = strip.filter((s) => s === 'blank').length;
-  const label = used >= capacity ? `${capacity} slots, all filled` : `${capacity} slots: ${used} filled, ${fill} fillable, ${blank} blank`;
+  const label = used >= capacity ? `${capacity} positions, all filled` : `${capacity} positions: ${used} filled, ${fill} fillable, ${blank} empty`;
   return (
     <div role="img" aria-label={label} data-testid="slot-strip" style={{ display: 'grid', gridTemplateColumns: `repeat(${capacity}, minmax(0, 1fr))`, gap }}>
       {strip.map((s, i) => (
@@ -52,7 +52,7 @@ function stateText(b: BatchSummary): { text: string; color?: string } {
   if (b.release_state === 'releasing') return { text: 'pushing out…', color: 'var(--sg-warn)' };
   if (b.release_state === 'retryable') return { text: 'push failed — try again', color: 'var(--sg-danger)' };
   if (b.full) return { text: 'full', color: colors.vein };
-  return { text: `${b.blanks} blank if pushed out now`, color: 'var(--sg-warn)' };
+  return { text: `${b.blanks} empty position${b.blanks === 1 ? '' : 's'} if pushed out now`, color: 'var(--sg-warn)' };
 }
 
 export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?: boolean } = {}) {
@@ -233,7 +233,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
           {pushedOut.map((b) => (
             <span key={b.unit_id}>
               <span style={mono}>{b.batch_number}</span> · {b.stock} · {b.used}/{b.capacity}
-              {b.blanks ? ` (+${b.blanks} blank)` : ''} · Docket <span style={mono}>{b.docket_number ?? '—'}</span>
+              {b.blanks ? ` (+${b.blanks} empty)` : ''} · Docket <span style={mono}>{b.docket_number ?? '—'}</span>
               {b.released_at ? ` · ${new Date(b.released_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}
             </span>
           ))}
@@ -295,7 +295,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
           <div style={{ fontSize: 16, fontWeight: 500 }}>{batch.stock || 'unknown'}</div>
         </div>
         <div>
-          <span style={lbl}>Slots</span>
+          <span style={lbl}>Positions</span>
           <div style={{ fontSize: 16, fontWeight: 500 }}>
             {batch.used} / {batch.capacity}{batch.half ? ' · half' : ''} · <span style={{ color: state.color }}>{state.text}</span>
           </div>
@@ -313,11 +313,11 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
           </div>
         </div>
         <div>
-          <span style={lbl}>Scan code</span>
+          <span style={lbl}>Ticket code</span>
           <div style={{ ...mono, fontSize: 16 }} data-testid="scan-code">{batch.scan_code || '—'}</div>
         </div>
         <div>
-          <span style={lbl}>Entity</span>
+          <span style={lbl}>Bills to</span>
           <div style={{ fontSize: 16 }} data-testid="entity">{(batch.business_entities ?? []).join(', ') || '—'}</div>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -328,11 +328,11 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
           )}
           {pushable ? (
             <button type="button" onClick={onPushOut} style={batch.full ? { ...btn, ...btnPrimary } : btn}>
-              {batch.full ? `Push out ${batch.batch_number} →` : `Push out with ${batch.blanks} blank${batch.blanks === 1 ? '' : 's'}…`}
+              {batch.full ? `Push out ${batch.batch_number} →` : `Push out with ${batch.blanks} empty position${batch.blanks === 1 ? '' : 's'}…`}
             </button>
           ) : null}
           {!readOnly && onHalfBatch && halfBatchOffered(batch) ? (
-            <button type="button" onClick={onHalfBatch} style={btn} title={`A half batch holds ${HALF_CAPACITY} slots and runs ${HALF_SHEETS} sheets; every order still gets its 250 cards`}>
+            <button type="button" onClick={onHalfBatch} style={btn} title={`A half batch holds ${HALF_CAPACITY} positions and runs ${HALF_SHEETS} sheets; every order still gets its 250 cards`}>
               Half batch ({HALF_CAPACITY} at {HALF_SHEETS} sheets)…
             </button>
           ) : null}
@@ -348,19 +348,19 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
       {batch.fill_candidates.length ? (
         <div style={{ background: 'var(--sg-warn-bg-2)', border: '1px solid var(--sg-warn-line)', borderRadius: 6, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ fontWeight: 500 }}>
-            Fill advice — {batch.fillable_slots} of the {batch.blanks} blank{batch.blanks === 1 ? '' : 's'} can be filled now, by orders already received
+            Fill advice — {batch.fillable_slots} of the {batch.blanks} empty position{batch.blanks === 1 ? '' : 's'} can be filled now, by orders already received
           </div>
           {batch.fill_candidates.map((c) => (
             <div key={c.order_ref} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', fontSize: 14 }}>
               <span style={mono}>{c.order_ref}</span>
               <span>
-                {channelLabel(c.channel)} · {c.stock || batch.stock} · {c.slots} slot{c.slots === 1 ? '' : 's'} · {ageText(c.age_seconds)} old · currently waiting, not yet batched
+                {channelLabel(c.channel)} · {c.stock || batch.stock} · {c.slots} position{c.slots === 1 ? '' : 's'} · {ageText(c.age_seconds)} old · currently waiting, not yet batched
               </span>
             </div>
           ))}
         </div>
       ) : batch.blanks > 0 && !batch.docket_number ? (
-        <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>No waiting order of this stock fits the blanks; they stay blank unless one arrives.</div>
+        <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>No waiting order of this stock fits the empty positions; they stay empty unless one arrives.</div>
       ) : null}
       {featured && !readOnly ? (
         <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>

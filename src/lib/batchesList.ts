@@ -17,7 +17,7 @@ export function slotsText(b: BatchSummary): string {
   const base = `${b.used} / ${b.capacity}`;
   if (b.full) return `${base} · full`;
   if (b.half) return `${base} · half`;
-  if (b.blanks) return `${base} · ${b.blanks} blank if pushed out now`;
+  if (b.blanks) return `${base} · ${b.blanks} empty position${b.blanks === 1 ? '' : 's'} if pushed out now`;
   return base;
 }
 
