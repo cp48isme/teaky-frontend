@@ -53,7 +53,7 @@ test('Held → Propose… lands on the pre-filled proposal form', async ({ page 
   const link = page.getByTestId('propose-for-order').first();
   await expect(link).toBeVisible();
   await link.click();
-  await expect(page).toHaveURL(new RegExp(`/production/batches\\?propose=order(:|%3A)${creds.held_order_id}`));
+  await expect(page).toHaveURL(new RegExp(`/production/proposals\\?propose=order(:|%3A)${creds.held_order_id}`));
   const form = page.getByTestId('propose-form');
   await expect(form).toBeVisible();
   await expect(form.getByLabel('Proposal target')).toHaveValue(`order:${creds.held_order_id}`);
@@ -91,7 +91,7 @@ test('Push out → Confirm replaces the buttons with the result', async ({ page 
 test.describe('Proposals', () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page, creds);
-    await page.goto('/production/batches#proposals');
+    await page.goto('/production/proposals');
     await expect(page.getByTestId('proposals-panel')).toBeVisible();
   });
 
