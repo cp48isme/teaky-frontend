@@ -151,13 +151,22 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
   // Proposals (dispatch 17–18 Nov 2026, item 1): every open batch is a target (a short run, mark done).
   // One home (overnight dispatch 26 Nov 2026, item 3): the held queue's orders are targets here too (push alone, void, mark done) — the panel left the Held page.
   const [held, setHeld] = useState<HeldQueueEntry[]>([]);
+  const [heldRead, setHeldRead] = useState(readOnly);
   useEffect(() => {
     if (readOnly) return;
     listHeldQueue()
       .then(setHeld)
-      .catch(() => setHeld([]));
+      .catch(() => setHeld([]))
+      .finally(() => setHeldRead(true));
   }, [readOnly]);
   const proposalTargets = useMemo<ProposalTarget[]>(() => [...open.map((b) => ({ target_kind: 'release_unit' as const, target_id: b.unit_id, label: batchName(b) })), ...heldOrderTargets(held)], [open, held]);
+  // Rev 48 walk (30 Nov 2026), item 2: a "Propose…" link lands on the form, not
+  // on the batches above it. With `propose` in the URL the panel is rendered
+  // first, filled in for that target once the held list has been read; the
+  // batches follow. Without it the page is as before: batches, then the panel.
+  const proposeArrival = new URLSearchParams(location.search).get('propose') ?? undefined;
+  const arrivalTarget = proposeArrival ? proposalTargets.find((t) => `${t.target_kind}:${t.target_id}` === proposeArrival) : undefined;
+  const panel = <ProposalsPanel targets={proposalTargets} readOnly={readOnly} preselectTargetKey={proposeArrival} targetsReady={heldRead && batches.length > 0 || heldRead} />;
 
   return (
     <ProductionLayout readOnly={readOnly}>
@@ -214,6 +223,12 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
       {notice ? <ActionResult kind="done">{notice}</ActionResult> : null}
       {markingDone ? <MarkDoneDialog batch={markingDone} onApplied={(result) => markedDone(markingDone, result)} onRefused={(reason) => { setMarkingDone(null); setError(reason); }} onCancel={() => setMarkingDone(null)} /> : null}
       {noRole ? <div role="status" style={{ color: 'var(--sg-muted)' }} data-testid="no-floor-role">{NO_FLOOR_ROLE}</div> : null}
+      {proposeArrival ? (
+        <div style={{ fontSize: 14, color: 'var(--sg-muted)' }} data-testid="propose-arrival">
+          {arrivalTarget ? `Proposing for ${arrivalTarget.label} — the form below is filled in for it; the batches follow.` : heldRead ? 'The order you came from is no longer held; the form below takes any batch or held order.' : 'Reading the order you came from…'}
+        </div>
+      ) : null}
+      {proposeArrival ? panel : null}
       {view === 'list' ? (
         <BatchesTable batches={shown} readOnly={readOnly} emptyText={emptyText} shopTags={shopTags} onTagsWritten={loadBatches} sort={sort} onSort={(key) => setSort((s) => (s.key === key ? { key, direction: s.direction === 'asc' ? 'desc' : 'asc' } : { key, direction: key === 'oldest' || key === 'batch' ? 'desc' : 'asc' }))} />
       ) : null}
@@ -225,7 +240,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
           ))}
         </div>
       ) : null}
-      <ProposalsPanel targets={proposalTargets} readOnly={readOnly} preselectTargetKey={new URLSearchParams(location.search).get('propose') ?? undefined} />
+      {proposeArrival ? null : panel}
       <div style={{ background: 'var(--sg-surface-2)', border: '1px solid var(--sg-line)', borderRadius: 8, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ fontWeight: 500 }}>Pushed out</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, fontSize: 14 }}>
