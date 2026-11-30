@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { correctStock, getPressRunConfig, getSpecHistory, listSpecLibrary, markNotBatched } from '../../api/production';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import type { SpecHistoryEntry, SpecLibraryRow, SpecSource } from '../../types/production';
+import ShippingDefaults from '../../components/production/ShippingDefaults';
 
 /** Board 5: Products — the stock rulings screen (a27 item 4, ruling 20 Nov
  * 2026): one row per product, the product and ONE stock dropdown; choosing a
@@ -247,6 +248,8 @@ export default function ProductsPage() {
       <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
         Choosing a stock records your ruling against the product; nothing is thrown away — the previous row stays as history behind Details. "not batched" keeps the product on the hotel path.
       </div>
+      {/* Rev 48 walk (30 Nov 2026), item 8: the shipping defaults the stocked-goods row needs, set on the floor's own page. */}
+      <ShippingDefaults />
     </ProductionLayout>
   );
 }

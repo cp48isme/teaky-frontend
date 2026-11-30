@@ -130,6 +130,49 @@ export async function getPressRunConfig(): Promise<{ docket_item_codes?: Record<
   return apiRequest<{ docket_item_codes?: Record<string, string> }>('/organizations/me/press-run-config');
 }
 
+/** The three the carrier cannot ship without (rev 48 walk, 30 Nov 2026, item
+ * 8): the press-run configuration's `shipping_csv.ups_account`,
+ * `.billing_option` and `.service_type`. Blank, the stocked-goods Mark picked
+ * refuses with "the shipping row cannot be written". */
+export type ShippingDefaults = { ups_account: string; billing_option: string; service_type: string };
+
+/** The shop's whole press-run configuration as the server holds it. Only the
+ * keys this page edits are typed; everything else is carried back untouched. */
+export type PressRunConfigFull = Record<string, unknown> & {
+  shipping_csv?: Partial<ShippingDefaults> & Record<string, unknown>;
+};
+
+export type PressRunConfigSeedResult = { dry_run: boolean; changed_keys: string[]; written: boolean };
+
+export async function getPressRunConfigFull(): Promise<PressRunConfigFull> {
+  return apiRequest<PressRunConfigFull>('/organizations/me/press-run-config');
+}
+
+/** The seed route (ruling 11 Nov 2026) REPLACES the shop's configuration with
+ * the one handed in, so a caller sends back the whole configuration it read,
+ * patched — never a fragment. `dry_run` false writes; the answer names the
+ * top-level keys that changed. */
+export async function seedPressRunConfig(config: PressRunConfigFull, dryRun = false): Promise<PressRunConfigSeedResult> {
+  return apiRequest<PressRunConfigSeedResult>('/organizations/me/press-run-config', {
+    method: 'PUT',
+    body: JSON.stringify({ config, dry_run: dryRun }),
+  });
+}
+
+/** The configuration with the three shipping defaults set and every other key
+ * — prefixes, item codes, the rest of `shipping_csv` — as it was. */
+export function withShippingDefaults(config: PressRunConfigFull, defaults: ShippingDefaults): PressRunConfigFull {
+  return {
+    ...config,
+    shipping_csv: {
+      ...(config.shipping_csv ?? {}),
+      ups_account: defaults.ups_account.trim(),
+      billing_option: defaults.billing_option.trim(),
+      service_type: defaults.service_type.trim(),
+    },
+  };
+}
+
 /** Stocked goods (dispatch 23 Nov 2026, item 1). */
 export async function listStockedGoodsUnits(): Promise<StockedGoodsUnit[]> {
   return apiRequest<StockedGoodsUnit[]>('/stocked-goods/units');
