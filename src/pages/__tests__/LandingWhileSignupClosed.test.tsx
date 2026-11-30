@@ -37,8 +37,8 @@ describe('the landing page while sign-up is closed', () => {
   it('says what runs today, in the approved words, and names nothing that is not live', () => {
     mount();
     const text = document.body.textContent ?? '';
-    expect(screen.getByText('Print production, one place')).toBeInTheDocument();
-    expect(text).toContain('Built alongside a working commercial printer.');
+    expect(screen.getByText('One floor, every channel')).toBeInTheDocument();
+    expect(text).toContain('and every decision is on the record.');
     expect(text).toContain('What runs today');
     for (const title of ['Branded customer portals', 'Order intake from your channels', 'The production floor', 'DocketManager push', 'Proofs and files', 'Your whole team, in the loop']) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
