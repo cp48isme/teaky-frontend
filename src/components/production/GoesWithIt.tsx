@@ -64,7 +64,15 @@ export default function GoesWithIt({ unitId, facts, readOnly = false, onChanged,
           </Row>
           <Row label="Imposed sheet">{facts.sheet ? <FileText file={facts.sheet} /> : <span>Imposed on push-out.</span>}</Row>
           <Row label="Art">
-            <span data-testid="art-summary">{artText(facts.lines_with_art, facts.lines.length)}</span>
+            {/* Rev 48 walk (30 Nov 2026), item 3: the sentence itself links to the held
+                list filtered to this batch — the lines without art are held there. */}
+            {facts.lines_with_art < facts.lines.length ? (
+              <Link to={`/production/held?batch=${encodeURIComponent(unitId)}`} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }} title="Open Held, filtered to the lines of this batch" data-testid="art-summary-link">
+                <span data-testid="art-summary">{artText(facts.lines_with_art, facts.lines.length)}</span>
+              </Link>
+            ) : (
+              <span data-testid="art-summary">{artText(facts.lines_with_art, facts.lines.length)}</span>
+            )}
             {facts.lines_with_art < facts.lines.length ? (
               <Link to="/production/orders" style={{ color: colors.stem }}>
                 Open All Channel Orders →

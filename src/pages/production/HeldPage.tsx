@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listPrinterOrders } from '../../api/orders';
-import { getProductionSettings, getSpecSuggestion, listTaylorPool, updateProductionSettings } from '../../api/production';
+import { getBatchPage, getProductionSettings, getSpecSuggestion, listTaylorPool, updateProductionSettings } from '../../api/production';
 import { clearUnitHold, listHeldQueue, splitHoldOnce } from '../../api/releaseUnits';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import ActionResult from '../../components/production/ActionResult';
@@ -10,6 +10,7 @@ import { onePressResolution, splitHeld, stockChoices, type HeldRow } from '../..
 import type { Order } from '../../types/order';
 import type { ProductionSettings, SpecSuggestion, StockEvidence, TaylorPoolLine } from '../../types/production';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
+import type { BatchPage } from '../../types/batchPage';
 import { isShadowReader } from '../../lib/roles';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { approvalHref, proposeHref } from '../../components/production/ProposalsPanel';
@@ -253,15 +254,27 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
   const [notice, setNotice] = useState<string | null>(null);
   // Rev 48 walk (30 Nov 2026), item 2: the page never says "0 · 0" before it has read anything.
   const [loading, setLoading] = useState(true);
+  // Rev 48 walk (30 Nov 2026), item 3: `?batch=<unit id>` shows the held lines of
+  // one batch only — the batch page's "N of M lines have art" sentence lands here.
+  const batchParam = new URLSearchParams(useLocation().search).get('batch');
+  const [batch, setBatch] = useState<BatchPage | null>(null);
+  const [batchMissing, setBatchMissing] = useState(false);
 
   // A shadow_reader (dispatch 16 Nov 2026, item 5) may read the queue, the batches and the pool, nothing else:
   // the orders list, the settings and the suggestions are not fetched for it, and no action is offered.
   const load = useCallback(async () => {
-    const [q, o, t] = await Promise.all([listHeldQueue(), readOnly ? Promise.resolve([] as Order[]) : listPrinterOrders(), listTaylorPool().catch(() => [] as TaylorPoolLine[])]);
+    const [q, o, t, b] = await Promise.all([
+      listHeldQueue(),
+      readOnly ? Promise.resolve([] as Order[]) : listPrinterOrders(),
+      listTaylorPool().catch(() => [] as TaylorPoolLine[]),
+      batchParam ? getBatchPage(batchParam).catch(() => null) : Promise.resolve(null),
+    ]);
     setEntries(q);
     setOrders(o);
     setTaylor(t);
-  }, [readOnly]);
+    setBatch(b);
+    setBatchMissing(Boolean(batchParam) && b === null);
+  }, [readOnly, batchParam]);
 
   useEffect(() => {
     load()
@@ -273,7 +286,11 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
       .catch(() => setSettings(null));
   }, [load, readOnly]);
 
-  const lists = useMemo(() => splitHeld(entries, orders, taylor), [entries, orders, taylor]);
+  // The batch's lines name their orders (id and PO); a held entry or a pool line outside them is not shown.
+  const scope = useMemo(() => (batch ? { orderIds: new Set(batch.lines.map((l) => l.order_id)), refs: new Set(batch.lines.map((l) => l.order_ref)) } : null), [batch]);
+  const scopedEntries = useMemo(() => (scope ? entries.filter((e) => Boolean(e.source_order_id) && scope.orderIds.has(e.source_order_id as string)) : entries), [entries, scope]);
+  const scopedTaylor = useMemo(() => (scope ? taylor.filter((l) => scope.refs.has(l.po)) : taylor), [taylor, scope]);
+  const lists = useMemo(() => splitHeld(scopedEntries, orders, scopedTaylor), [scopedEntries, orders, scopedTaylor]);
 
   useEffect(() => {
     if (readOnly) return;
@@ -288,9 +305,9 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
 
   const byReason = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const e of entries) for (const h of e.open_holds) counts.set(h.reason, (counts.get(h.reason) ?? 0) + 1);
+    for (const e of scopedEntries) for (const h of e.open_holds) counts.set(h.reason, (counts.get(h.reason) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  }, [entries]);
+  }, [scopedEntries]);
 
   async function answer(row: HeldRow, stock: string, evidence: StockEvidence[]) {
     if (!row.unitId || !row.holdId) return;
@@ -365,9 +382,26 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
       {noRole ? <div role="status" style={{ color: 'var(--sg-muted)' }} data-testid="no-floor-role">{NO_FLOOR_ROLE}</div> : null}
       {notice ? <ActionResult kind="done">{notice}</ActionResult> : null}
+      {batchParam ? (
+        <div style={{ fontSize: 14, color: 'var(--sg-muted)' }} data-testid="held-batch-filter">
+          {batch ? (
+            <>
+              The held lines of batch <span style={mono}>{batch.summary.batch_number}</span> only ({scopedEntries.length} of {entries.length} held) ·{' '}
+              <Link to={`/production/batches/${batchParam}`} style={{ color: colors.vein }}>Back to the batch</Link> ·{' '}
+              <Link to="/production/held" style={{ color: colors.vein }}>Show all held</Link>
+            </>
+          ) : batchMissing ? (
+            <>
+              That batch could not be read; showing everything held. <Link to="/production/held" style={{ color: colors.vein }}>Show all held</Link>
+            </>
+          ) : (
+            'Reading the batch…'
+          )}
+        </div>
+      ) : null}
 
       {readOnly && !loading ? (
-        <ReadOnlyHeld entries={entries} byReason={byReason} />
+        <ReadOnlyHeld entries={scopedEntries} byReason={byReason} />
       ) : null}
 
       {loading ? null : (
