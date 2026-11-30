@@ -28,6 +28,15 @@ export function confirmLeads(preview: Pick<PushOutPreview, 'docket_send_enabled'
   return preview.docket_send_enabled ? 'Sends the Docket order and records its number on the batch' : 'Records this push-out on the batch; nothing is sent';
 }
 
+/** The Docket order block's title (walk 30 Nov 2026): with Docket send OFF the
+ * block says so in its title, so nobody reads the XML as something about to be
+ * sent — it is recorded on the batch and nothing more. */
+export function payloadTitle(preview: Pick<PushOutPreview, 'batch_number' | 'docket_send_enabled'>): string {
+  return preview.docket_send_enabled
+    ? `Docket order for batch ${preview.batch_number}`
+    : `Docket order for batch ${preview.batch_number} — recorded only, send is OFF`;
+}
+
 export function orderLine(preview: PushOutPreview): string {
   const p = preview.payload;
   if (!p) return `Docket order for batch ${preview.batch_number}`;
@@ -115,6 +124,9 @@ export default function PushOutConfirmPage() {
           </div>
           <GoesWithIt unitId={unitId} facts={facts} onChanged={loadFacts} heading={false} />
           <div style={card} data-testid="docket-order">
+            <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }} data-testid="docket-order-title" data-docket-send={preview.docket_send_enabled ? 'on' : 'off'}>
+              {payloadTitle(preview)}
+            </h2>
             {preview.payload_problem ? (
               <div role="alert" style={{ color: 'var(--sg-danger)' }}>
                 The Docket order cannot be built: {preview.payload_problem}
