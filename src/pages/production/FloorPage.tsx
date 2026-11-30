@@ -5,6 +5,7 @@ import ProductionLayout, { colors } from '../../components/production/Production
 import { ageText } from '../../lib/production';
 import type { RouteStep, StationScan, StationView } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
+import PageSentence from '../../components/PageSentence';
 
 /** Board 3: the station view — one station per device, chosen once and
  * remembered in this browser; a scan field that takes keyboard-wedge input
@@ -149,7 +150,7 @@ export default function FloorPage() {
     <ProductionLayout footnote="The job ticket's barcode is the unit id. The floor touches only Teaky; Docket keeps the record.">
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Floor</h1>
-        <span style={{ color: 'var(--sg-muted)', fontSize: 14, flexBasis: '100%' }} data-testid="floor-sentence">This screen is for the device at a station. Choose the station and your initials once; then scan each batch ticket when it arrives and when it leaves.</span>
+        <PageSentence page="floor" />
         {!choosing ? (
           <button type="button" onClick={() => setChoosing(true)} style={{ ...quiet, background: 'var(--sg-surface)', color: 'var(--sg-ink)', borderColor: 'var(--sg-line-2)', marginLeft: 'auto' }}>
             Station: {station} · you: {person} — change

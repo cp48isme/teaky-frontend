@@ -4,6 +4,7 @@ import { specSourceWords } from '../../lib/plainWords';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import type { SpecHistoryEntry, SpecLibraryRow, SpecSource } from '../../types/production';
 import ShippingDefaults from '../../components/production/ShippingDefaults';
+import PageSentence from '../../components/PageSentence';
 
 /** Board 5: Products — the stock rulings screen (a27 item 4, ruling 20 Nov
  * 2026): one row per product, the product and ONE stock dropdown; choosing a
@@ -139,6 +140,7 @@ export default function ProductsPage() {
     <ProductionLayout>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Products</h1>
+        <PageSentence page="products" />
         <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
           {counts.total} products · {counts.unknown} without a stock · {counts.person} ruled by a person
         </span>

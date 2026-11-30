@@ -19,6 +19,7 @@ import { type ProposalTarget } from '../../components/production/ProposalsPanel'
 import { useProposalsWaiting } from '../../components/production/ProductionLayout';
 import type { BatchSummary, MarkDoneResult } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
+import PageSentence from '../../components/PageSentence';
 
 /** Board 2: a batch is 24 slots on one stock. The strip shows what is
  * filled, what the fill advice could fill now, and what stays blank; nothing
@@ -157,6 +158,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
     <ProductionLayout readOnly={readOnly}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Batches</h1>
+        <PageSentence page="batches" />
         <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
           {open.length} open · {open.filter((b) => b.full).length} full and ready · next number {nextNumber}
         </span>

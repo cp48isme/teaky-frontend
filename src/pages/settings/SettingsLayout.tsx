@@ -1,4 +1,6 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import PageSentence from '../../components/PageSentence';
+import { settingsPageKey } from '../../lib/pageSentences';
 import Breadcrumbs from '../../components/ui/Breadcrumbs';
 import { canAdministerShop } from '../../lib/roles';
 
@@ -18,6 +20,7 @@ const SETTINGS_TABS = [
 export default function SettingsLayout() {
   const admin = canAdministerShop();
   const tabs = SETTINGS_TABS.filter((tab) => !('adminOnly' in tab) || admin);
+  const sentence = settingsPageKey(useLocation().pathname);
   return (
     <div className="mx-auto max-w-5xl">
       <Breadcrumbs items={[
@@ -46,6 +49,7 @@ export default function SettingsLayout() {
         </nav>
       </div>
 
+      {sentence ? <PageSentence page={sentence} className="mt-4" /> : null}
       <div className="mt-6">
         <Outlet />
       </div>

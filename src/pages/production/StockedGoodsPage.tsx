@@ -8,6 +8,7 @@ import { currentUserId, isShadowReader } from '../../lib/roles';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import type { MarkPickedResult, StockedGoodsLine, StockedGoodsUnit } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
+import PageSentence from '../../components/PageSentence';
 
 /** Stocked goods end to end (dispatch 23 Nov 2026, item 1; rulings 20 Nov):
  * the pick-and-pack units — no art step, never a press run — oldest first.
@@ -143,6 +144,7 @@ export default function StockedGoodsPage({ readOnly = isShadowReader() }: { read
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Stocked goods</h1>
+          <PageSentence page="stocked-goods" />
           <span style={{ color: '#4b5563', fontSize: 14 }}>
             {waiting.length} to pick · {picked.length} picked
           </span>

@@ -14,6 +14,7 @@ import type { BatchPage } from '../../types/batchPage';
 import { isShadowReader } from '../../lib/roles';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { approvalHref, proposeHref } from '../../components/production/ProposalsPanel';
+import PageSentence from '../../components/PageSentence';
 
 /** Board 4: Held — the suggestion, one answer. Two lists: "Waiting for a
  * fact" (nobody decides; it clears when the thing arrives) and "Needs a
@@ -369,6 +370,7 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
     <ProductionLayout readOnly={readOnly}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Held</h1>
+        <PageSentence page="held" />
         {loading ? (
           <span style={{ color: 'var(--sg-muted)', fontSize: 14 }} data-testid="held-loading">
             Reading the held lines…

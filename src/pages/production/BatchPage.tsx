@@ -15,6 +15,7 @@ import type { BatchPage as BatchPageFacts, BatchPageAuditEntry } from '../../typ
 import type { BatchSummary } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
 import GoesWithIt, { artText } from '../../components/production/GoesWithIt';
+import PageSentence from '../../components/PageSentence';
 
 export { artText };
 
@@ -103,6 +104,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
     <ProductionLayout readOnly={readOnly}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }} data-testid="batch-title">{title}</h1>
+        <PageSentence page="batch" />
         {b ? <span style={{ color: stateColor(b), fontSize: 14 }} data-testid="batch-state">{stateText(b)}</span> : null}
         <Link to="/production/batches" style={{ marginLeft: 'auto', color: colors.vein, fontSize: 14 }}>
           ← Batches
