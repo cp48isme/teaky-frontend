@@ -1,3 +1,4 @@
+import type { Path } from '../types/path';
 import type { HeldQueueEntry, HoldResolution, QueueHold } from '../types/releaseUnit';
 import type { Order } from '../types/order';
 import type { StockEvidence, TaylorPoolLine } from '../types/production';
@@ -46,6 +47,8 @@ export interface HeldRow {
   /** The order's portal and the product's name: the suggestion's same-customer and description evidence. */
   portalId: string | null;
   description: string;
+  /** C1: where the unit stands (a Taylor pool line has no unit yet). */
+  path: Path | null;
 }
 
 export interface HeldLists {
@@ -99,6 +102,7 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
         taylorLineId: null,
         portalId: order?.portal_id ?? null,
         description: line?.product_name ?? '',
+        path: entry.path ?? null,
       });
     }
   }
@@ -124,6 +128,7 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
       taylorLineId: line.id,
       portalId: null,
       description: line.product,
+      path: null,
     });
   }
   rows.sort((a, b) => b.ageSeconds - a.ageSeconds);

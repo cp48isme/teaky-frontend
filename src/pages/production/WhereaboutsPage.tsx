@@ -4,6 +4,7 @@ import { getOrderWhereabouts } from '../../api/whereabouts';
 import { channelWords } from '../../lib/plainWords';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import ActionResult from '../../components/production/ActionResult';
+import PathStrip from '../../components/production/PathStrip';
 import { ageText, ageSeconds } from '../../lib/production';
 import { isShadowReader } from '../../lib/roles';
 import { locationText, unitStateText } from '../../lib/whereaboutsCopy';
@@ -70,6 +71,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
             <h2 id="waiting-on" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
               {data.shipped ? 'Shipped' : data.waiting_on.length ? 'Waiting on' : 'Nothing to wait on'}
             </h2>
+            <PathStrip path={data.path} testId="order-path" />
             {data.shipped ? (
               <div style={{ fontSize: 14 }}>
                 Left {when(data.shipped.shipped_at)}
@@ -115,6 +117,9 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
                       <td style={td}>{u.kind}</td>
                       <td style={td}>
                         <span style={{ ...pill, background: u.cancelled_at ? 'var(--sg-pill)' : u.holds.some((h) => !h.cleared_at) ? 'var(--sg-danger-bg)' : 'var(--sg-ok-bg)', color: u.cancelled_at ? 'var(--sg-muted-2)' : u.holds.some((h) => !h.cleared_at) ? 'var(--sg-danger)' : 'var(--sg-ok)' }}>{unitStateText(u)}</span>
+                        <div style={{ marginTop: 4 }}>
+                          <PathStrip path={u.path} compact testId="unit-path" />
+                        </div>
                       </td>
                       <td style={td}>{locationText(u)}</td>
                       <td style={{ ...td, ...mono }}>{when(u.location.since)}</td>

@@ -1,3 +1,4 @@
+import type { Path } from './path';
 /** The production side (day 2, 6 Nov 2026): what the Batches and
  * All Channel Orders screens read. Mirrors models/schemas/docket_send.py
  * and taylor_pull.py on the backend. */
@@ -44,6 +45,8 @@ export interface BatchSummary {
   fill_candidates: FillCandidateSummary[];
   fillable_slots: number;
   line_item_ids: string[];
+  /** C1 (step-in report, 28 Nov 2026): where the batch stands and what it waits on. */
+  path?: Path | null;
 }
 
 export interface PushOutFile {

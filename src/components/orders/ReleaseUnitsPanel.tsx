@@ -27,6 +27,7 @@ import {
   unitTitle,
 } from "../../lib/releaseUnitCopy";
 import { proofSummarySentence } from "../../lib/proofStatusCopy";
+import PathStrip from "../production/PathStrip";
 
 interface Props {
   order: Order;
@@ -209,6 +210,7 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
           </span>
         </div>
         <p className="text-sm">{unitHeadline(job)}</p>
+        <PathStrip path={job.path} compact testId="production-unit-path" />
         {provenance && <p className="text-xs text-gray-700">{provenance}</p>}
         {unitCanRelease(job) && (
           <button
@@ -307,6 +309,7 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
               </p>
             )}
             <p className="text-sm">{unitHeadline(unit)}</p>
+            <PathStrip path={unit.path} testId="shipment-unit-path" />
             {proofSummarySentence(lines as Order["line_items"]) && (
               <p className="text-xs font-medium" data-testid="proof-summary">
                 {proofSummarySentence(lines as Order["line_items"])}
