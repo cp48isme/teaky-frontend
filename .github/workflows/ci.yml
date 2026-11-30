@@ -57,3 +57,120 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Browser-level tests of the critical clicks (rev 48 walk addendum, 30 Nov
+  # 2026, item 0): Playwright against a real backend seeded with the screenshot
+  # shop. A separate job so lint-and-build stays what it is. It needs the
+  # backend repository through the secret BACKEND_REPO_TOKEN (a fine-grained
+  # token, Contents: read on TeakyDev/printer-agent2 only, named
+  # frontend-e2e-backend-read; set by Clayton 30 Nov 2026, expires about
+  # 28 Feb 2027 — renewed by him in Settings → Secrets and variables → Actions,
+  # see CLAUDE.md). Without it the job says so and passes — the same gate the
+  # API types drift step uses. With it, a red click fails the check.
+  e2e:
+    name: e2e critical clicks
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: teaky_test
+          POSTGRES_PASSWORD: teaky_test
+          POSTGRES_DB: teaky_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U teaky_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      ENV: ci
+      DB__HOST: localhost
+      DB__PORT: "5432"
+      AWS_DEFAULT_REGION: us-east-1
+      CI: "true"
+    steps:
+      - name: Is the backend reachable?
+        id: gate
+        env:
+          BACKEND_REPO_TOKEN: ${{ secrets.BACKEND_REPO_TOKEN }}
+        run: |
+          if [ -z "$BACKEND_REPO_TOKEN" ]; then
+            echo "BACKEND_REPO_TOKEN is not set; the e2e critical-click tests are skipped (the job passes) until it is."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ok == 'true'
+
+      - name: Check out the backend (main)
+        if: steps.gate.outputs.ok == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: TeakyDev/printer-agent2
+          ref: main
+          token: ${{ secrets.BACKEND_REPO_TOKEN }}
+          path: backend
+
+      - name: Install uv
+        if: steps.gate.outputs.ok == 'true'
+        uses: astral-sh/setup-uv@v4
+        with:
+          version: "latest"
+
+      - name: Backend dependencies and migrations
+        if: steps.gate.outputs.ok == 'true'
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run alembic upgrade head
+
+      - name: Start the backend and seed the screenshot shop
+        if: steps.gate.outputs.ok == 'true'
+        working-directory: backend
+        run: |
+          nohup uv run python -m server.main > "$RUNNER_TEMP/backend.log" 2>&1 &
+          curl -sf --retry 40 --retry-delay 2 --retry-connrefused --retry-all-errors -o /dev/null http://127.0.0.1:8000/healthcheck
+          test -f scripts/seed_screenshot_shop.py || { echo "backend main has no scripts/seed_screenshot_shop.py yet (printer-agent2's seed PR); nothing to test against"; exit 1; }
+          uv run python scripts/seed_screenshot_shop.py --out "$RUNNER_TEMP/e2e-creds.json"
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.ok == 'true'
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Frontend dependencies and browsers
+        if: steps.gate.outputs.ok == 'true'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Critical clicks
+        if: steps.gate.outputs.ok == 'true'
+        env:
+          E2E_CREDS: ${{ runner.temp }}/e2e-creds.json
+        run: npx playwright test
+
+      - name: Backend log on failure
+        if: failure() && steps.gate.outputs.ok == 'true'
+        run: tail -n 200 "$RUNNER_TEMP/backend.log"
+
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.gate.outputs.ok == 'true'
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
