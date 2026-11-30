@@ -83,7 +83,7 @@ describe('one name, one thing', () => {
     const nav = screen.getByRole('navigation', { name: 'Production' });
     const labels = Array.from(nav.querySelectorAll('a')).map((a) => a.textContent?.trim());
     expect(labels).not.toContain('Settings');
-    expect(labels).toEqual(['← Dashboard', 'All Channel Orders', 'Batches', 'Held', 'Stocked goods', 'Products', 'Floor', 'Account · sign out']);
+    expect(labels).toEqual(['← Dashboard', 'All Channel Orders', 'Batches', 'Held', 'Proposals', 'Stocked goods', 'Products', 'Floor', 'Account · sign out']);
   });
 
   it('the hub has one Admin tab and a Floor tab for a printer_admin, and /settings/floor renders the production settings', async () => {

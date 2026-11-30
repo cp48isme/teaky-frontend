@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import AuthedImage from '../ui/AuthedImage';
+import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { listProposals } from '../../api/proposals';
+import { PROPOSALS_CHANGED_EVENT } from '../../lib/proposalsEvents';
 import AccountMenu from '../layout/AccountMenu';
 import SiteFooter from '../layout/SiteFooter';
 import HelpLink from '../layout/HelpLink';
@@ -26,6 +29,8 @@ const NAV: { to: string; label: string; built: boolean }[] = [
   { to: '/production/orders', label: 'All Channel Orders', built: true },
   { to: '/production/batches', label: 'Batches', built: true },
   { to: '/production/held', label: 'Held', built: true },
+  // Rev 48 walk (30 Nov 2026), item 7: proposals are made and decided on a page of their own; the item carries the waiting count.
+  { to: '/production/proposals', label: 'Proposals', built: true },
   { to: '/production/stocked-goods', label: 'Stocked goods', built: true },
   { to: '/production/products', label: 'Products', built: true },
   { to: '/production/floor', label: 'Floor', built: true },
@@ -39,6 +44,8 @@ const READ_ONLY_NAV = new Set(['/production/orders', '/production/batches', '/pr
 
 export default function ProductionLayout({ children, footnote, readOnly = isShadowReader() }: { children: ReactNode; footnote?: string; readOnly?: boolean }) {
   const nav = readOnly ? NAV.filter((item) => READ_ONLY_NAV.has(item.to)) : NAV;
+  // The proposals waiting for a decision, on the nav item (staff only: the proposals routes are production:rules).
+  const waiting = useProposalsWaiting(!readOnly);
   const shell = useProductionShell();
   // Dark mode (ruling 20 Nov 2026, rev 47): the floor follows the system setting with a per-user choice.
   const [theme] = useThemePreference();
@@ -106,6 +113,11 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
                 })}
               >
                 {item.label}
+                {item.to === '/production/proposals' && waiting > 0 ? (
+                  <span style={{ marginLeft: 8, display: 'inline-block', minWidth: 22, padding: '1px 7px', borderRadius: 999, background: 'var(--sg-warn-bg)', color: 'var(--sg-warn)', fontSize: 12, fontWeight: 600, textAlign: 'center' }} data-testid="proposals-waiting-count" title={`${waiting} proposal${waiting === 1 ? '' : 's'} waiting for a decision`}>
+                    {waiting}
+                  </span>
+                ) : null}
               </NavLink>
             ) : (
               <span key={item.to} aria-disabled="true" title="Not built yet" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-paper-line)', opacity: 0.7 }}>
@@ -132,3 +144,23 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
 
 /** The floor's colours as tokens (dark mode, 23 Nov 2026): every screen reads these; the dark block in index.css redefines them. */
 export const colors = { ink: 'var(--sg-ink)', leaf: 'var(--sg-brand-leaf)', teak: 'var(--sg-brand-teak)', stem: 'var(--sg-brand-stem)', vein: 'var(--sg-ok)' };
+
+/** How many proposals wait for a decision — read once per page for the nav
+ * item (rev 48 walk, item 7); a refused or failed read counts as none. */
+export function useProposalsWaiting(enabled: boolean): number {
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const read = () => {
+      listProposals({ status: 'proposed' })
+        .then((list) => { if (alive) setWaiting(list.filter((p) => p.status === 'proposed').length); })
+        .catch(() => { if (alive) setWaiting(0); });
+    };
+    read();
+    // A propose or a decision on the panel re-reads the count without a page load.
+    window.addEventListener(PROPOSALS_CHANGED_EVENT, read);
+    return () => { alive = false; window.removeEventListener(PROPOSALS_CHANGED_EVENT, read); };
+  }, [enabled]);
+  return waiting;
+}

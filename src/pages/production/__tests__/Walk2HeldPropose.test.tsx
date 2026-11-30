@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import HeldPage from '../HeldPage';
-import BatchesPage from '../BatchesPage';
+import ProposalsPage from '../ProposalsPage';
 import ProposalsPanel from '../../../components/production/ProposalsPanel';
 import type { HeldQueueEntry } from '../../../types/releaseUnit';
 import type { BatchSummary } from '../../../types/production';
@@ -60,48 +60,33 @@ describe('Held reads before it counts', () => {
 });
 
 describe('"Propose…" lands on the form', () => {
-  it('with ?propose= the panel comes first and waits for the held list, then the form is filled in for the order on its first action', async () => {
+  it('with ?propose= the Proposals page waits for the held list, then the form is filled in for the order on its first action', async () => {
     render(
-      <MemoryRouter initialEntries={['/production/batches?propose=order%3Ao1#proposals']}>
-        <BatchesPage readOnly={false} />
+      <MemoryRouter initialEntries={['/production/proposals?propose=order%3Ao1']}>
+        <ProposalsPage readOnly={false} />
       </MemoryRouter>,
     );
     // Before the held list arrives: no form on a wrong target, and the page says what it is doing.
     await screen.findByTestId('propose-arrival');
     expect(screen.getByTestId('propose-arrival')).toHaveTextContent('Reading the order you came from…');
-    expect(screen.getByTestId('propose-form-loading')).toBeInTheDocument();
+    expect(screen.getByTestId('proposals-reading')).toBeInTheDocument();
     expect(screen.queryByTestId('propose-form')).toBeNull();
     releaseHeld([heldEntry]);
     const form = await screen.findByTestId('propose-form');
     await waitFor(() => expect(within(form).getByLabelText('Proposal target')).toHaveDisplayValue('Order ORD-1'));
     expect(within(form).getByLabelText('Proposed action')).toHaveDisplayValue('Push this order alone');
     expect(screen.getByTestId('propose-arrival')).toHaveTextContent('Proposing for Order ORD-1');
-    // The panel sits above the batches.
-    const panel = screen.getByTestId('proposals-panel');
-    const card = await screen.findByTestId('batch-card');
-    expect(panel.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('without ?propose= the batches come first and the panel follows, as before', async () => {
-    render(
-      <MemoryRouter initialEntries={['/production/batches']}>
-        <BatchesPage readOnly={false} />
-      </MemoryRouter>,
-    );
-    releaseHeld([heldEntry]);
-    const card = await screen.findByTestId('batch-card');
-    const panel = screen.getByTestId('proposals-panel');
-    expect(screen.queryByTestId('propose-arrival')).toBeNull();
-    expect(card.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The panel is on the page (rev 48 walk item 7: the proposals' home).
+    expect(screen.getByTestId('proposals-panel')).toBeInTheDocument();
   });
 
   it('an order no longer held: the form opens on what is there and says so', async () => {
     render(
-      <MemoryRouter initialEntries={['/production/batches?propose=order%3Agone#proposals']}>
-        <BatchesPage readOnly={false} />
+      <MemoryRouter initialEntries={['/production/proposals?propose=order%3Agone']}>
+        <ProposalsPage readOnly={false} />
       </MemoryRouter>,
     );
-    await screen.findByTestId('propose-form-loading');
+    await screen.findByTestId('proposals-reading');
     releaseHeld([]);
     await screen.findByTestId('propose-form');
     expect(screen.getByTestId('propose-target-missing')).toBeInTheDocument();

@@ -69,7 +69,7 @@ describe('"Propose…" on a held order (ruling 27 Nov 2026)', () => {
     const link = screen.getByTestId('propose-for-order');
     expect(card).toContainElement(link);
     expect(link).toHaveTextContent('Propose…');
-    expect(link).toHaveAttribute('href', '/production/batches?propose=order%3Ao1#proposals');
+    expect(link).toHaveAttribute('href', '/production/proposals?propose=order%3Ao1');
     expect(screen.queryByTestId('proposals-panel')).toBeNull();
     expect(screen.getByTestId('proposals-elsewhere')).toBeInTheDocument();
   });
