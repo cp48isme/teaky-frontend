@@ -81,8 +81,8 @@ describe('a decision shows on the card in place', () => {
 
 describe('one home', () => {
   it('every proposal is decided on the Batches page, orders included', () => {
-    expect(approvalHref('order')).toBe('/production/batches#proposals');
-    expect(approvalHref('release_unit')).toBe('/production/batches#proposals');
+    expect(approvalHref('order')).toBe('/production/proposals');
+    expect(approvalHref('release_unit')).toBe('/production/proposals');
   });
 
   it("the held queue's orders are targets on Batches, each once", () => {
@@ -97,7 +97,7 @@ describe('one home', () => {
 
 describe('"Propose…" from a held order (ruling 27 Nov 2026)', () => {
   it('the link names the Batches page, the target and the panel', () => {
-    expect(proposeHref('order', 'o1')).toBe('/production/batches?propose=order%3Ao1#proposals');
+    expect(proposeHref('order', 'o1')).toBe('/production/proposals?propose=order%3Ao1');
   });
 
   it('the form arrives filled in for that target, not the first in the list', async () => {

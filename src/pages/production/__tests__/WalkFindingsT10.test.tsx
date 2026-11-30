@@ -162,8 +162,8 @@ describe('(c) proposals say where they are decided (the push-out page carries no
     await userEvent.type(screen.getByLabelText('Reason'), 'the hotel needs these first');
     await userEvent.click(screen.getByTestId('propose'));
     const where = await screen.findByTestId('approve-where');
-    expect(where).toHaveAttribute('href', '/production/batches#proposals');
-    expect(where).toHaveTextContent('Approve or decline it under Proposals on the Batches page');
+    expect(where).toHaveAttribute('href', '/production/proposals');
+    expect(where).toHaveTextContent('Approve or decline it on the Proposals page');
   });
 });
 
