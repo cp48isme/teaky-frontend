@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import ActionResult from '../../components/production/ActionResult';
 import {
   approveAdminProposal,
@@ -46,6 +46,9 @@ const KIND_LABEL: Record<AdminProposalKind, string> = {
   revoke_invitation: 'Revoke invitation',
 };
 
+/** What a row says once its proposal is in (walk 30 Nov 2026, item 1). */
+export const PROPOSED_LINE = 'Proposed — waiting for a decision in the Proposals list below';
+
 const KIND_EFFECT: Record<AdminProposalKind, string> = {
   deactivate_member: 'keeps their rows, ends every session now and blocks sign-in until reactivated',
   reactivate_member: 'lets them sign in again with the roles they kept',
@@ -85,6 +88,9 @@ export default function AdminPage() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   // The last refusal of the open form, shown beside Propose; cleared on success.
   const [proposeError, setProposeError] = useState('');
+  // Walk 30 Nov 2026, item 1: a proposal that went through says so beside the
+  // row's buttons (keyed by the target), where the click was.
+  const [proposed, setProposed] = useState<Record<string, string>>({});
   // A decision's refusal, shown on its own proposal; keyed by proposal id.
   const [decideErrors, setDecideErrors] = useState<Record<string, string>>({});
   // Clear on an expired invitation: the row's refusal, keyed by invitation id.
@@ -123,6 +129,7 @@ export default function AdminPage() {
   const openForm = (next: PendingAct) => {
     setAct(next);
     setProposeError('');
+    setProposed((prev) => ({ ...prev, [next.targetId]: '' }));
   };
 
   const closeForm = () => {
@@ -144,6 +151,7 @@ export default function AdminPage() {
         ...(act.kind === 'change_role' ? { new_role: newRole } : {}),
       });
       closeForm();
+      setProposed((prev) => ({ ...prev, [act.targetId]: PROPOSED_LINE }));
       await load();
     } catch (e) {
       // The server's own words (the 409's detail), beside the button; the form stays.
@@ -209,6 +217,48 @@ export default function AdminPage() {
     return m ? m.display_name || m.email : id === me ? 'you' : 'a member';
   };
 
+  // Walk 30 Nov 2026, item 1: the form opens in the table, right under the row
+  // whose button was pressed — not at the foot of the page, where a click on
+  // Deactivate, Change role or Remove seemed to do nothing.
+  const proposeForm = act ? (
+    <section className="rounded border border-gray-200 bg-gray-50 p-4" data-testid="propose-form" aria-label="Propose an admin act">
+      <h3 className="text-sm font-semibold text-brand-dark">
+        {KIND_LABEL[act.kind]}: {act.label}
+      </h3>
+      <p className="mt-1 text-xs text-gray-600">
+        Nothing happens until it is approved. Approving {KIND_EFFECT[act.kind]}.
+      </p>
+      {act.kind === 'change_role' && (
+        <select aria-label="New role" className="mt-2 rounded border px-2 py-1 text-sm" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
+          {ROLE_OPTIONS.map((r) => (
+            <option key={r.value} value={r.value}>{r.label}</option>
+          ))}
+        </select>
+      )}
+      <textarea
+        aria-label="Reason"
+        className="mt-2 w-full rounded border px-2 py-1 text-sm"
+        rows={2}
+        placeholder="Why (kept with the record)"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
+      <div className="mt-2 flex gap-2">
+        <button type="button" className="rounded bg-teak-dark px-3 py-1 text-sm text-white disabled:opacity-50" disabled={busy || reason.trim().length < 3} onClick={submit} data-testid="propose-submit">
+          Propose
+        </button>
+        <button type="button" className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={closeForm}>
+          Cancel
+        </button>
+        {proposeError && (
+          <ActionResult kind="refused" compact testId="propose-error">
+            {proposeError}
+          </ActionResult>
+        )}
+      </div>
+    </section>
+  ) : null;
+
   return (
     <div className="space-y-8" data-testid="admin-page">
       <p className="text-sm text-gray-600" data-testid="admin-purpose">
@@ -266,7 +316,8 @@ export default function AdminPage() {
               {members.map((m) => {
                 const self = m.user_id === me;
                 return (
-                  <tr key={m.user_id} className="border-t border-gray-100" data-testid={`member-${m.user_id}`}>
+                  <Fragment key={m.user_id}>
+                  <tr className="border-t border-gray-100" data-testid={`member-${m.user_id}`}>
                     <td className="py-2 pr-4">{m.display_name || '—'}{self ? ' (you)' : ''}</td>
                     <td className="py-2 pr-4">{m.email}</td>
                     <td className="py-2 pr-4">
@@ -298,10 +349,21 @@ export default function AdminPage() {
                           <button type="button" className="text-xs text-red-700 underline" onClick={() => openForm({ kind: 'remove_member', targetKind: 'member', targetId: m.user_id, label: m.display_name || m.email })}>
                             Remove
                           </button>
+                          {proposed[m.user_id] ? (
+                            <ActionResult kind="done" compact testId={`proposed-${m.user_id}`}>
+                              {proposed[m.user_id]}
+                            </ActionResult>
+                          ) : null}
                         </div>
                       )}
                     </td>
                   </tr>
+                  {act && act.targetKind === 'member' && act.targetId === m.user_id ? (
+                    <tr data-testid="propose-form-row">
+                      <td colSpan={7} className="py-2">{proposeForm}</td>
+                    </tr>
+                  ) : null}
+                  </Fragment>
                 );
               })}
             </tbody>
@@ -311,6 +373,9 @@ export default function AdminPage() {
 
       <section>
         <h2 className="font-heading text-lg font-semibold text-brand-dark">Pending invitations</h2>
+        <p className="mt-1 text-sm text-gray-600" data-testid="invitations-live-in-team">
+          Invitations are sent from the Team tab. Here a pending one is resent or revoked (each a proposal); an expired one is cleared below.
+        </p>
         {pendingInvitations.length === 0 ? (
           <p className="mt-2 text-sm text-gray-500">None pending.</p>
         ) : (
@@ -326,7 +391,8 @@ export default function AdminPage() {
             </thead>
             <tbody>
               {pendingInvitations.map((inv) => (
-                <tr key={inv.id} className="border-t border-gray-100" data-testid={`invitation-${inv.id}`} data-state="pending">
+                <Fragment key={inv.id}>
+                <tr className="border-t border-gray-100" data-testid={`invitation-${inv.id}`} data-state="pending">
                   <td className="py-2 pr-4">{inv.invited_email}</td>
                   <td className="py-2 pr-4">{roleLabel(inv.role)}</td>
                   <td className="py-2 pr-4">{fmt(inv.created_at)}</td>
@@ -339,9 +405,20 @@ export default function AdminPage() {
                       <button type="button" className="text-xs text-red-700 underline" onClick={() => openForm({ kind: 'revoke_invitation', targetKind: 'invitation', targetId: inv.id, label: inv.invited_email })}>
                         Revoke
                       </button>
+                      {proposed[inv.id] ? (
+                        <ActionResult kind="done" compact testId={`proposed-${inv.id}`}>
+                          {proposed[inv.id]}
+                        </ActionResult>
+                      ) : null}
                     </div>
                   </td>
                 </tr>
+                {act && act.targetKind === 'invitation' && act.targetId === inv.id ? (
+                  <tr data-testid="propose-form-row">
+                    <td colSpan={5} className="py-2">{proposeForm}</td>
+                  </tr>
+                ) : null}
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -392,45 +469,6 @@ export default function AdminPage() {
               ))}
             </tbody>
           </table>
-        </section>
-      )}
-
-      {act && (
-        <section className="rounded border border-gray-200 bg-gray-50 p-4" data-testid="propose-form" aria-label="Propose an admin act">
-          <h3 className="text-sm font-semibold text-brand-dark">
-            {KIND_LABEL[act.kind]}: {act.label}
-          </h3>
-          <p className="mt-1 text-xs text-gray-600">
-            Nothing happens until it is approved. Approving {KIND_EFFECT[act.kind]}.
-          </p>
-          {act.kind === 'change_role' && (
-            <select aria-label="New role" className="mt-2 rounded border px-2 py-1 text-sm" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
-              {ROLE_OPTIONS.map((r) => (
-                <option key={r.value} value={r.value}>{r.label}</option>
-              ))}
-            </select>
-          )}
-          <textarea
-            aria-label="Reason"
-            className="mt-2 w-full rounded border px-2 py-1 text-sm"
-            rows={2}
-            placeholder="Why (kept with the record)"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-          <div className="mt-2 flex gap-2">
-            <button type="button" className="rounded bg-teak-dark px-3 py-1 text-sm text-white disabled:opacity-50" disabled={busy || reason.trim().length < 3} onClick={submit} data-testid="propose-submit">
-              Propose
-            </button>
-            <button type="button" className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={closeForm}>
-              Cancel
-            </button>
-            {proposeError && (
-              <ActionResult kind="refused" compact testId="propose-error">
-                {proposeError}
-              </ActionResult>
-            )}
-          </div>
         </section>
       )}
 
