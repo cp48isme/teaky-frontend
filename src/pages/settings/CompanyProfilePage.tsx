@@ -249,7 +249,6 @@ export default function CompanyProfilePage() {
         )}
         {message && <span className="text-sm text-green-700" role="status">{message}</span>}
         {error && <span className="text-sm text-red-700" role="alert">{error}</span>}
-        <span className="text-sm text-gray-500">You can also reply to any Teaky email to have it changed.</span>
       </div>
     </form>
   );
