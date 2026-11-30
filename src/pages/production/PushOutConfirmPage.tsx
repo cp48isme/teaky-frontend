@@ -39,8 +39,8 @@ export function payloadTitle(preview: Pick<PushOutPreview, 'batch_number' | 'doc
 
 export function orderLine(preview: PushOutPreview): string {
   const p = preview.payload;
-  if (!p) return `Docket order for batch ${preview.batch_number}`;
-  return `Docket order for batch ${preview.batch_number} — named ${p.order_name} in Docket (item ${p.item_code})`;
+  if (!p) return 'Not yet named in Docket';
+  return `Named ${p.order_name} in Docket (item ${p.item_code})`;
 }
 
 export function resultText(result: PushOutResult): string {

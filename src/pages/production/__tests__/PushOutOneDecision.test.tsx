@@ -59,7 +59,7 @@ describe('push-out as one decision', () => {
     expect(banner).toHaveTextContent('Docket send is OFF for this shop: confirming records this push-out on the batch; nothing is sent to DocketManager.');
     const order = ['push-facts', 'docket-switch-banner', 'goes-with-it', 'docket-order', 'decision'].map((id) => screen.getByTestId(id));
     for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByTestId('docket-order-line')).toHaveTextContent('Docket order for batch 101 — named Batch BC 120# in Docket (item 18502)');
+    expect(screen.getByTestId('docket-order-line')).toHaveTextContent('Named Batch BC 120# in Docket (item 18502)');
     const details = screen.getByTestId('docket-xml') as HTMLDetailsElement;
     expect(details.open).toBe(false);
     expect(within(details).getByText('Show the Docket XML')).toBeInTheDocument();
@@ -97,7 +97,7 @@ describe('push-out as one decision', () => {
   it('the words: ON names the site; a sent result names the Docket number', () => {
     expect(switchText({ docket_send_enabled: true, docket_host: 'singlesourceus.docketmanager.net' })).toContain('ON for this shop — confirming sends this order to DocketManager at singlesourceus.docketmanager.net');
     expect(confirmLeads({ docket_send_enabled: true })).toBe('Sends the Docket order and records its number on the batch');
-    expect(orderLine({ ...preview, payload: null })).toBe('Docket order for batch 101');
+    expect(orderLine({ ...preview, payload: null })).toBe('Not yet named in Docket');
     expect(resultText({ unit_id: 'u', attempted_at: 'now', sent: true, docket_send_enabled: true, docket_number: '18502', needs_human: false, reason: null, release_state: 'released', payload_sha256: 'x' })).toBe('Pushed out and sent. Docket order 18502 recorded on the batch.');
   });
 });
