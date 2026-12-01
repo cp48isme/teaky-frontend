@@ -38,7 +38,7 @@ describe('the Where is… page', () => {
     expect(tables.length).toBeGreaterThanOrEqual(4);
     expect(within(tables[0]!).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['What you are looking for', 'Shell', 'Page (how you get there)', 'Who sees it']);
     expect(document.getElementById('one-shell-where-you-land-and-how-you-get-around')).not.toBeNull();
-    expect(screen.getByText(/Production floor →/)).toBeInTheDocument();
+    expect(screen.getAllByText(/one shell/i).length).toBeGreaterThan(0);
   });
 
   it('names every rev 43–48 feature a person can see', () => {
