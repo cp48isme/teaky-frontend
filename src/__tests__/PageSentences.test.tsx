@@ -254,7 +254,7 @@ describe('every page opens with its sentence', () => {
     expect(provisional).toEqual(['portals', 'settings-floor', 'settings-integrations', 'settings-notifications', 'settings-stripe', 'whereabouts']);
   });
 
-  it('Floor keeps the ruled lead line beneath the Guide\'s sentence', async () => {
+  it('Floor opens with one sentence, the Guide\'s (ruling A, 1 Dec 2026, removed the second)', async () => {
     const floor = floorPages.find((p) => p.key === 'floor')!;
     render(
       <MemoryRouter initialEntries={[floor.path]}>
@@ -263,9 +263,8 @@ describe('every page opens with its sentence', () => {
         </Routes>
       </MemoryRouter>,
     );
-    const lead = await screen.findByTestId('floor-sentence');
-    expect(lead).toHaveTextContent('This screen is for the device at a station. Choose the station and your initials once; then scan each batch ticket when it arrives and when it leaves.');
-    const sentence = screen.getByTestId('page-sentence');
-    expect(sentence.compareDocumentPosition(lead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await screen.findByTestId('page-sentence')).toHaveTextContent(pageSentence('floor'));
+    expect(screen.queryByTestId('floor-sentence')).toBeNull();
+    expect(screen.queryByText(/This screen is for the device at a station/)).toBeNull();
   });
 });

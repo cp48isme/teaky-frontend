@@ -105,7 +105,20 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
         </button>
       ) : null}
       <div style={{ display: scanning ? 'flex' : 'none', flexDirection: 'column', gap: 10 }}>
-        <video ref={videoRef} data-testid="camera-video" playsInline muted autoPlay style={{ width: '100%', maxHeight: '55vh', borderRadius: 12, background: '#000', objectFit: 'cover' }} />
+        <div style={{ position: 'relative', width: '100%', overflow: 'hidden', borderRadius: 12 }}>
+          <video ref={videoRef} data-testid="camera-video" playsInline muted autoPlay style={{ display: 'block', width: '100%', maxHeight: '55vh', borderRadius: 12, background: '#000', objectFit: 'cover' }} />
+          {/* The framing guide (ruling A, 1 Dec 2026): a wide box where the
+              ticket's barcode goes, white with a dark halo so it reads on any
+              feed; it takes no taps. */}
+          <div
+            data-testid="camera-guide"
+            aria-hidden="true"
+            style={{ position: 'absolute', left: '10%', right: '10%', top: '50%', height: '32%', transform: 'translateY(-50%)', border: '3px solid #fff', borderRadius: 10, boxShadow: '0 0 0 2px rgba(0,0,0,0.55), 0 0 0 9999px rgba(0,0,0,0.28)', pointerEvents: 'none' }}
+          />
+          <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 10, textAlign: 'center', color: '#fff', fontSize: 15, fontWeight: 600, textShadow: '0 1px 3px rgba(0,0,0,0.9)', pointerEvents: 'none' }}>
+            Barcode inside the box
+          </div>
+        </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 16, color: 'var(--sg-paper-line)' }} aria-live="polite">
             {state === 'starting' ? 'Starting the camera…' : 'Point at the ticket’s barcode; it reads on its own.'}
