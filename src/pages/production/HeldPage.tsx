@@ -200,7 +200,7 @@ function DecisionCard({
 }
 
 /** The shadow_reader's view of the queue itself (dispatch 16 Nov 2026, item 5):
- * every unit with its scan code, entity and open holds, and the holds by
+ * every unit with its ticket code, who it bills to and open holds, and the holds by
  * reason — what GET /release-units/queue returns, nothing added, no action. */
 function ReadOnlyHeld({ entries, byReason }: { entries: HeldQueueEntry[]; byReason: [string, number][] }) {
   return (
@@ -216,7 +216,7 @@ function ReadOnlyHeld({ entries, byReason }: { entries: HeldQueueEntry[]; byReas
         <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 14 }}>
           <thead>
             <tr>
-              {['Unit', 'Scan code', 'Entity', 'Order', 'State', 'Age', 'Open holds'].map((h) => (
+              {['Unit', 'Ticket code', 'Bills to', 'Order', 'State', 'Age', 'Open holds'].map((h) => (
                 <th key={h} style={{ textAlign: 'left', fontSize: 12, color: 'var(--sg-muted)', padding: '8px 10px', borderBottom: '1px solid var(--sg-line-3)', textTransform: 'uppercase', letterSpacing: '.02em' }}>
                   {h}
                 </th>

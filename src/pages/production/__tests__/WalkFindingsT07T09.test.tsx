@@ -60,7 +60,7 @@ describe('Mark done on the card', () => {
         <BatchesPage />
       </MemoryRouter>,
     );
-    const pushOut = await screen.findByRole('button', { name: /^Push out with 15 blanks/ });
+    const pushOut = await screen.findByRole('button', { name: /^Push out with 15 empty positions/ });
     const actions = pushOut.parentElement!;
     const markDone = within(actions).getByTestId('mark-done');
     expect(markDone).toHaveTextContent('Mark done…');
@@ -109,7 +109,7 @@ describe('a search with no results', () => {
         <BatchesPage />
       </MemoryRouter>,
     );
-    await screen.findByRole('button', { name: /^Push out with 15 blanks/ });
+    await screen.findByRole('button', { name: /^Push out with 15 empty positions/ });
     await userEvent.type(screen.getByTestId('production-search'), 'zzz-nothing');
     expect(screen.getByTestId('no-batches')).toHaveTextContent('No results for "zzz-nothing"');
     await userEvent.click(screen.getByRole('button', { name: 'List' }));

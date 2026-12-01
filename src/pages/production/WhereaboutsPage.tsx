@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getOrderWhereabouts } from '../../api/whereabouts';
+import { channelWords } from '../../lib/plainWords';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import ActionResult from '../../components/production/ActionResult';
 import { ageText, ageSeconds } from '../../lib/production';
@@ -52,7 +53,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>{data ? `Where did ${data.order_ref} go` : 'Where did this order go'}</h1>
         {data ? (
           <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
-            {data.channel} · {data.customer || 'no customer named'} · placed {ageText(ageSeconds(data.placed_at))} ago · {data.status}
+            {channelWords(data.channel)} · {data.customer || 'no customer named'} · placed {ageText(ageSeconds(data.placed_at))} ago · {data.status}
             {data.release_state ? ` · ${data.release_state}` : ''}
           </span>
         ) : null}
@@ -86,7 +87,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
               <Fact label="Last scan" value={data.last_scan ? `${data.last_scan.scan} ${data.last_scan.position} ${data.last_scan.step} by ${data.last_scan.scanned_by}${data.last_scan.station ? ` at ${data.last_scan.station}` : ''} · ${when(data.last_scan.at)}` : 'none yet'} />
-              <Fact label="Entity" value={data.business_entity} />
+              <Fact label="Bills to" value={data.business_entity} />
               <Fact label="Tags" value={data.tags.join(', ')} />
               <Fact label="Order number" value={data.order_number} isMono />
             </div>
@@ -98,7 +99,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
               <table style={{ borderCollapse: 'collapse', width: '100%' }} data-testid="units-table">
                 <thead>
                   <tr>
-                    {['Unit', 'Kind', 'State', 'Where', 'Since', 'Scan code', 'Docket', 'Entity', 'Holds'].map((h) => (
+                    {['Unit', 'Kind', 'State', 'Where', 'Since', 'Ticket code', 'Docket', 'Bills to', 'Holds'].map((h) => (
                       <th key={h} style={th}>
                         {h}
                       </th>
@@ -167,7 +168,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
             <table style={{ borderCollapse: 'collapse', width: '100%' }} data-testid="lines-table">
               <thead>
                 <tr>
-                  {['Line', 'Product', 'Qty × pack', 'Cards', 'Scan code', 'In unit', 'Art'].map((h) => (
+                  {['Line', 'Product', 'Qty × pack', 'Cards', 'Ticket code', 'In unit', 'Art'].map((h) => (
                     <th key={h} style={th}>
                       {h}
                     </th>

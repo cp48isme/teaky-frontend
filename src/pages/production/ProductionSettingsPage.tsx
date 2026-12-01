@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getProductionSettings, getTagRules, updateProductionSettings, updateTagRules } from '../../api/production';
+import { channelWords } from '../../lib/plainWords';
 import ProductionLayout from '../../components/production/ProductionLayout';
 import ActionResult from '../../components/production/ActionResult';
 import { isShadowReader } from '../../lib/roles';
@@ -154,7 +155,7 @@ export function ProductionSettingsPanel({ readOnly = isShadowReader() }: { readO
                 <select aria-label="Channel" style={field} value={r.channel} disabled={busy} onChange={(e) => setRule(i, { channel: e.target.value })}>
                   {CHANNELS.map((c) => (
                     <option key={c} value={c}>
-                      {c === '' ? 'Every channel' : c}
+                      {c === '' ? 'Every channel' : channelWords(c)}
                     </option>
                   ))}
                 </select>

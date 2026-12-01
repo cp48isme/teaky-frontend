@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { correctStock, getPressRunConfig, getSpecHistory, listSpecLibrary, markNotBatched } from '../../api/production';
+import { specSourceWords } from '../../lib/plainWords';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import type { SpecHistoryEntry, SpecLibraryRow, SpecSource } from '../../types/production';
 import ShippingDefaults from '../../components/production/ShippingDefaults';
@@ -28,7 +29,7 @@ export function SourcePill({ source }: { source: SpecSource }) {
   const s = SRC[source] ?? SRC.import;
   return (
     <span title={s.what} style={{ ...pill, background: s.background, color: s.color }}>
-      {source}
+      {specSourceWords(source)}
     </span>
   );
 }
@@ -147,10 +148,10 @@ export default function ProductsPage() {
           Search
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="product name, code or stock" style={{ padding: '9px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, font: 'inherit', minHeight: 44, width: 220 }} />
         </label>
-        <span style={{ fontSize: 14 }}>Source:</span>
+        <span style={{ fontSize: 14 }}>Where it came from:</span>
         {(['all', 'person', 'import', 'history', 'docket'] as const).map((s) => (
           <button key={s} type="button" onClick={() => setSource(s)} aria-pressed={source === s} style={{ ...btn, minHeight: 36, padding: '6px 12px', borderColor: source === s ? colors.vein : 'var(--sg-line-2)', color: source === s ? colors.vein : undefined }} title={s === 'all' ? 'every source' : SRC[s].what}>
-            {s}
+            {specSourceWords(s)}
           </button>
         ))}
       </div>
@@ -210,16 +211,16 @@ export default function ProductsPage() {
                     <td colSpan={3} style={{ ...td, background: 'var(--sg-surface-2)' }}>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px', fontSize: 14, marginBottom: 10 }}>
                         <span>
-                          <span style={lbl}>Source</span> <SourcePill source={r.source} />
+                          <span style={lbl}>Where it came from</span> <SourcePill source={r.source} />
                         </span>
                         <span>
                           <span style={lbl}>Asserted</span> {who(r)} · {when(r.asserted_at)}
                         </span>
                         <span>
-                          <span style={lbl}>Evidence agrees?</span> {agreementText(r)}
+                          <span style={lbl}>Confirmed by later evidence</span> {agreementText(r)}
                         </span>
                         <span>
-                          <span style={lbl}>Used</span> {r.prior_units ? `${r.prior_units} lines` : '—'}
+                          <span style={lbl}>Used by a batch</span> {r.prior_units ? `${r.prior_units} lines` : '—'}
                         </span>
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: '150px 110px minmax(0, 1fr)', gap: '6px 16px', fontSize: 14 }}>

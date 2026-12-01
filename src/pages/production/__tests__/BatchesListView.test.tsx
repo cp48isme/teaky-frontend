@@ -51,7 +51,7 @@ describe('the batches list view', () => {
     await user.click(screen.getByRole('button', { name: 'List' }));
     const table = await screen.findByTestId('batches-table');
     expect(within(table).getAllByTestId('batch-row').length).toBe(2);
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent?.replace(/ [▲▼]$/, ''))).toEqual(['Batch', 'Scan code', 'Stock', 'Slots', 'Orders · lines', 'Oldest line', 'Entity', 'Tags', 'State']);
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent?.replace(/ [▲▼]$/, ''))).toEqual(['Batch', 'Ticket code', 'Stock', 'Positions', 'Orders · lines', 'Oldest line', 'Bills to', 'Tags', 'State']);
     const first = within(table).getAllByTestId('batch-row')[0]!;
     expect(first).toHaveTextContent('101');
     expect(first).toHaveTextContent('24 / 24 · full');

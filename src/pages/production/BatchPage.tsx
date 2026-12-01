@@ -37,7 +37,7 @@ export function laneText(lane: string | null): string {
   return lane === 'stocked_goods' ? 'Stocked goods' : lane === 'press_run' ? 'Press run' : lane;
 }
 
-/** The batch's name: its number, or — for a unit that has none yet (a per-order unit) — its scan code. */
+/** The batch's name: its number, or — for a unit that has none yet (a per-order unit) — its ticket code. */
 export function batchName(b: { batch_number: number | null; scan_code?: string }): string {
   return b.batch_number != null ? `Batch ${b.batch_number}` : `Unit ${b.scan_code || '—'}`;
 }
@@ -116,12 +116,12 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
           <section style={card} aria-label="Batch facts" data-testid="batch-facts">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
               <Fact label="Batch" value={b.batch_number != null ? String(b.batch_number) : '—'} mono />
-              <Fact label="Scan code" value={b.scan_code || '—'} mono testId="scan-code" />
+              <Fact label="Ticket code" value={b.scan_code || '—'} mono testId="scan-code" />
               <Fact label="Stock" value={b.stock || 'unknown'} />
-              <Fact label="Slots" value={`${b.used} / ${b.capacity}${b.half ? ' · half' : ''}${b.blanks ? ` · ${b.blanks} blank` : ''}`} />
+              <Fact label="Positions" value={`${b.used} / ${b.capacity}${b.half ? ' · half' : ''}${b.blanks ? ` · ${b.blanks} empty` : ''}`} />
               <Fact label="Orders · lines" value={`${b.orders} · ${b.lines}`} />
               <Fact label="Oldest line" value={b.oldest_line_age_seconds != null ? `${ageText(b.oldest_line_age_seconds)} · ${b.oldest_line_ref ?? ''}` : '—'} />
-              <Fact label="Entity" value={(b.business_entities ?? []).join(', ') || '—'} testId="entity" />
+              <Fact label="Bills to" value={(b.business_entities ?? []).join(', ') || '—'} testId="entity" />
               <div>
                 <span style={lbl}>Tags</span>
                 <div data-testid="batch-tags">{readOnly ? <TagEditor tags={b.tags ?? []} options={[]} readOnly compact onChange={() => undefined} /> : <BatchTagEditor batch={b} options={shopTags} onWritten={() => void load()} />}</div>
