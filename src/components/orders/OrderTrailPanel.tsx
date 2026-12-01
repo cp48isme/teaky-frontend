@@ -23,7 +23,7 @@ export function trailText(entry: AuditTrailEntry): string {
   return extras.length ? `${words} · ${extras.join(' · ')}` : words;
 }
 
-export default function OrderTrailPanel({ orderId, readOnly = isShadowReader() }: { orderId: string; readOnly?: boolean }) {
+export default function OrderTrailPanel({ orderId, readOnly = isShadowReader(), refreshKey = 0 }: { orderId: string; readOnly?: boolean; /** C3 (1 Dec 2026): bumped by the page after an in-place edit so the new row shows newest first. */ refreshKey?: number }) {
   const [entries, setEntries] = useState<AuditTrailEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -40,7 +40,7 @@ export default function OrderTrailPanel({ orderId, readOnly = isShadowReader() }
   useEffect(() => {
     if (readOnly) return;
     void load();
-  }, [load, readOnly]);
+  }, [load, readOnly, refreshKey]);
 
   if (readOnly) return null;
 
