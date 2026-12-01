@@ -85,7 +85,7 @@ describe('one shell: portals and hotel orders as Settings pages', () => {
     render(<MemoryRouter initialEntries={[PORTALS_ROOT]}><Shell /></MemoryRouter>);
     await waitFor(() => expect(getMe).toHaveBeenCalled());
     const nav = screen.getByRole('navigation', { name: 'Production' });
-    await waitFor(() => expect(Array.from(nav.querySelectorAll('a')).map((a) => a.textContent?.trim())).toEqual(['← Dashboard', 'Settings', 'Account · sign out']));
+    await waitFor(() => expect(Array.from(nav.querySelectorAll('a')).map((a) => a.textContent?.trim())).toEqual(['Settings', 'Account · sign out']));
   });
 
   it('a shop with a floor keeps every floor page and Settings', async () => {

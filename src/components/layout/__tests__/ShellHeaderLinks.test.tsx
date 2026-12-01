@@ -32,12 +32,12 @@ describe('the header links between the shells, and the "?"', () => {
   });
   afterEach(() => clearSession());
 
-  it('shop side: a printer_admin of a shop with a floor gets "Production floor →" and the "?"', async () => {
+  it('shop side: a printer_admin of a shop with a floor gets no "Production floor →" (one shell) and the "?"', async () => {
     setSession({ access_token: tokenWith(['printer_admin']), token_type: 'bearer', expires_in: 900 });
     vi.mocked(getMe).mockResolvedValue(me(['printer_admin'], true));
     render(<MemoryRouter><AppLayout><div>body</div></AppLayout></MemoryRouter>);
     await waitFor(() => expect(getMe).toHaveBeenCalled());
-    expect(await screen.findByTestId('to-floor-link')).toHaveAttribute('href', '/production/batches');
+    expect(screen.queryByTestId('to-floor-link')).toBeNull();
     const help = screen.getAllByTestId('help-link');
     expect(help).toHaveLength(1);
     expect(help[0]).toHaveAttribute('href', '/help');
@@ -61,9 +61,9 @@ describe('the header links between the shells, and the "?"', () => {
     expect(screen.queryByTestId('to-floor-link')).toBeNull();
   });
 
-  it('the floor: "← Shop admin" in the header and the "?"; a read-only reader gets the "?" alone', () => {
+  it('the floor: no "← Shop admin" in the header (one shell), the "?"; a read-only reader gets the "?" alone', () => {
     const { unmount } = render(<MemoryRouter><ProductionLayout readOnly={false}><div>body</div></ProductionLayout></MemoryRouter>);
-    expect(screen.getByTestId('to-admin-link')).toHaveAttribute('href', '/dashboard');
+    expect(screen.queryByTestId('to-admin-link')).toBeNull();
     expect(screen.getByTestId('help-link')).toHaveAttribute('href', '/help');
     unmount();
     render(<MemoryRouter><ProductionLayout readOnly><div>body</div></ProductionLayout></MemoryRouter>);
