@@ -26,6 +26,8 @@ export type PageKey =
   | 'settings-integrations'
   | 'settings-stripe'
   | 'settings-audit-trail'
+  | 'settings-portals'
+  | 'settings-hotel-orders'
   | 'portals';
 
 export interface PageSentenceWords {
@@ -58,6 +60,9 @@ export const PAGE_SENTENCES: Record<PageKey, PageSentenceWords> = {
   'settings-integrations': { what: 'The connections to DocketManager and QuickBooks and what each has sent.', who: 'An admin of the shop.', provisional: true },
   'settings-stripe': { what: 'How the shop takes payment through its portals.', who: 'An admin of the shop.', provisional: true },
   portals: { what: "Your customers' branded ordering sites; their orders land on the same floor.", who: 'An admin of the shop and the portal admins.', provisional: true },
+  // One shell 5 of 5: the two Settings tabs the one shell added; provisional until the Guide names them.
+  'settings-portals': { what: "Your customers' branded ordering sites; their orders land on the same floor.", who: 'An admin of the shop and the portal admins.', provisional: true },
+  'settings-hotel-orders': { what: 'Every order a hotel placed through its portal, searchable; each opens on the floor order page.', who: 'Any staff role.', provisional: true },
 };
 
 /** The pages whose sentence is the Guide's, verbatim (ruling 30 Nov 2026 night). */

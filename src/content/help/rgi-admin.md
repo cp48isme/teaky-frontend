@@ -7,7 +7,7 @@ For RGI's administrator, signed in as the shop's **Printer Admin**: the portals,
 ## Signing in
 
 1. On the **Sign in** card type your **Email** and **Password** and press **Sign in**.
-2. You land on the floor's **Batches**. Press the mark at the top left, or **← Dashboard**, for the shop side; press **Production** in the shop side's menu to come back to the floor.
+2. A shop with portals and no floor lands on **Settings → Portals** — the hotels first, then **Hotel orders**, **Company**, **Team**, **Admin**, **Floor**, **Notifications**, **Integrations**, **Stripe**, **Audit Trail** — in the one shell; the floor pages are not shown to a shop that has no floor.
 3. **Dashboard** shows **Active Portals**, **Orders**, **Revenue**, **Pending Proofs** and **Held for proof** ("N approved — ready to release" when something waits for you).
 
 ## Your hotels: the portals

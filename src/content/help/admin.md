@@ -7,8 +7,8 @@ For the shop's administrator: the person who sets the shop up, keeps the team an
 ## Signing in and finding your way
 
 1. Open the sign-in page. On the **Sign in** card type your **Email** and **Password** and press **Sign in**. **Forgot your password?** sends a reset.
-2. Staff land on the floor's **Batches**; press the shop's mark at the top left, or **← Dashboard**, for the shop side.
-3. The shop side's menu on the left: **Dashboard**, **Production** (for a sign-in with a floor role), **Portals**, **Orders**, **Quotes**, **Analytics**, **Agents**, **Messages**, **Settings**. (**Equipment** appears only on a self-serve shop with no portal yet.)
+2. Staff land on the floor's **Batches** (a shop with portals and no floor lands on **Settings → Portals**). Everything else is **Settings** at the foot of the menu: Company, Team, Admin, Floor, Portals, Hotel orders, Notifications, Integrations, Stripe, Audit Trail.
+3. There is no second menu: the floor's menu on the left is the whole shop — **All Channel Orders**, **Batches**, **Held**, **Proposals**, **Stocked goods**, **Products**, **Floor**, **Settings**, and **Account · sign out** at the foot. The old addresses (`/settings/…`, `/portals/…`, `/orders/…`) still open and go to their place here.
 4. The bell at the top right lists **Notifications**: press **Read** on one, **Mark all read**, or **View all notifications**.
 5. The round button with your initials opens **Account**, **Settings** and **Sign out**.
 6. **Dashboard** shows **Active Portals**, **Orders**, **Revenue**, **Pending Proofs** and **Held for proof** ("N approved — ready to release", or "Not yet in DocketManager"), with **View detailed analytics →**.
