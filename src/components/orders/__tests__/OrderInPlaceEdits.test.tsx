@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import OrderContactsPanel from '../OrderContactsPanel';
 import OrderShippingPanel from '../OrderShippingPanel';
 import OrderLinesPanel from '../OrderLinesPanel';
+import { trailText } from '../OrderTrailPanel';
 import type { Order } from '../../../types/order';
 
 /** C3 in-place edits (1 Dec 2026): the contact, who it is for, the ship-to,
@@ -165,5 +166,20 @@ describe("a line's lane and art", () => {
     render(<OrderLinesPanel order={order} onOrderChanged={vi.fn()} readOnly />);
     expect(screen.queryByTestId('lane-l1-open')).toBeNull();
     expect(screen.queryByTestId('art-l1-open')).toBeNull();
+  });
+});
+
+describe('the trail reads each edit in words', () => {
+  const row = (action: string, details: Record<string, unknown>) =>
+    ({ id: 'a', timestamp: '2026-12-01T09:00:00Z', action, author_name: 'Dana', details }) as never;
+  it('names the fact, before and after, and the reason; lanes in words, never codes', () => {
+    expect(trailText(row('order_contact_changed', { field: 'ordering_contact', before: null, after: { name: 'Dana Reyes', email: 'dana@example.com' }, why: 'new buyer' })))
+      .toBe('ordering contact changed: nobody → Dana Reyes, dana@example.com — new buyer');
+    expect(trailText(row('order_ship_to_changed', { before: { line1: '1 Main St', city: 'Austin', state: 'TX' }, after: { line1: '500 Congress Ave', city: 'Austin', state: 'TX' }, why: 'moved' })))
+      .toBe('Ship-to changed: 1 Main St, Austin, TX → 500 Congress Ave, Austin, TX — moved');
+    expect(trailText(row('line_lane_changed', { before: 'press_run', after: 'stocked_goods', why: 'shelf item' }))).toBe('Lane changed: press run → stocked goods — shelf item');
+    expect(trailText(row('line_art_changed', { filename: 'proof-v2.pdf', why: 'approved' }))).toBe("Art set from the order's files: proof-v2.pdf — approved");
+    expect(trailText(row('order_file_uploaded', { filename: 'a.pdf' }))).toBe('File uploaded: a.pdf');
+    expect(trailText(row('order_file_deleted', { filename: 'a.pdf' }))).toBe('File deleted: a.pdf');
   });
 });
