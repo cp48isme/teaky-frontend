@@ -151,6 +151,9 @@ export default function FloorPage() {
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Floor</h1>
         <PageSentence page="floor" />
+        <p data-testid="floor-sentence" style={{ margin: 0, flexBasis: '100%', fontSize: 15, color: 'var(--sg-ink)' }}>
+          This screen is for the device at a station. Choose the station and your initials once; then scan each batch ticket when it arrives and when it leaves.
+        </p>
         {!choosing ? (
           <button type="button" onClick={() => setChoosing(true)} style={{ ...quiet, background: 'var(--sg-surface)', color: 'var(--sg-ink)', borderColor: 'var(--sg-line-2)', marginLeft: 'auto' }}>
             Station: {station} · you: {person} — change
