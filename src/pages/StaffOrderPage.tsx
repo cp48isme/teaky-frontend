@@ -6,6 +6,7 @@ import type { Portal } from '../types/portal';
 import type { Product } from '../types/product';
 import type { ShippingAddress, Order } from '../types/order';
 import Spinner from '../components/ui/Spinner';
+import { hotelOrderPath } from '../lib/settingsPaths';
 
 interface LineItemInput {
   product_id: string;
@@ -116,7 +117,7 @@ export default function StaffOrderPage() {
         method: 'POST',
         body: JSON.stringify(payload),
       });
-      navigate(`/orders/${order.id}`);
+      navigate(hotelOrderPath(order.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create order');
     } finally {

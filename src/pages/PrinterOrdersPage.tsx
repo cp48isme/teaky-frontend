@@ -12,6 +12,7 @@ import { useFloorOffered } from "../hooks/useFloorOffered";
 import Spinner from "../components/ui/Spinner";
 import SearchBox from "../components/ui/SearchBox";
 import { matchesSearch } from "../lib/search";
+import { HOTEL_ORDERS_ROOT, hotelOrderPath } from '../lib/settingsPaths';
 
 const STATUS_FILTERS = [
   { label: "All", value: "" },
@@ -121,7 +122,7 @@ export default function PrinterOrdersPage() {
           ) : null}
         </div>
         <Link
-          to="/orders/new"
+          to={`${HOTEL_ORDERS_ROOT}/new`}
           className="rounded-md bg-coral px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-coral/90"
         >
           New Order
@@ -189,7 +190,7 @@ export default function PrinterOrdersPage() {
                       <td className="py-1 pr-2">
                         {e.source_order_id ? (
                           <Link
-                            to={`/orders/${e.source_order_id}`}
+                            to={hotelOrderPath(e.source_order_id)}
                             className="text-teak-dark underline"
                           >
                             {e.order_number ?? e.reference}
@@ -257,7 +258,7 @@ export default function PrinterOrdersPage() {
                 <tr key={order.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3">
                     <Link
-                      to={`/orders/${order.id}`}
+                      to={hotelOrderPath(order.id)}
                       className="font-medium text-teak-dark hover:text-teak"
                     >
                       {order.order_number}

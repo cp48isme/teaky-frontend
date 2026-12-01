@@ -4,7 +4,7 @@ import { useMyOrganization } from '../../hooks/useMyOrganization';
 import { useSelfServeOnboarding } from '../../hooks/useSelfServeOnboarding';
 import { useFloorOffered } from '../../hooks/useFloorOffered';
 import { currentRoles, isPlatformOperator, PRODUCTION_LANDING } from '../../lib/roles';
-import { SETTINGS_ROOT } from '../../lib/settingsPaths';
+import { HOTEL_ORDERS_ROOT, PORTALS_ROOT, SETTINGS_ROOT } from '../../lib/settingsPaths';
 
 interface NavItem {
   to: string;
@@ -41,7 +41,7 @@ const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
-    to: '/portals',
+    to: PORTALS_ROOT,
     label: 'Portals',
     icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
@@ -50,7 +50,7 @@ const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
-    to: '/orders',
+    to: HOTEL_ORDERS_ROOT,
     label: 'Orders',
     icon: (
       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
@@ -142,7 +142,7 @@ export default function Sidebar() {
   // All Channel Orders — the floor's page with the Lane column — and the
   // hotel-order list (/orders) is reached from the dashboard's Orders card and
   // from a portal. A shop without a floor (RGI) keeps Orders → /orders.
-  const named = showProduction ? base.map((i) => (i.to === '/orders' ? { ...i, to: '/production/orders', label: 'All Channel Orders' } : i)) : base;
+  const named = showProduction ? base.map((i) => (i.to === HOTEL_ORDERS_ROOT ? { ...i, to: '/production/orders', label: 'All Channel Orders' } : i)) : base;
   const items = showProduction ? [named[0], PRODUCTION_ITEM, ...named.slice(1)] : named;
 
   return (

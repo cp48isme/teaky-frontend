@@ -7,6 +7,7 @@ import type { Portal } from '../types/portal';
 import type { Product } from '../types/product';
 import type { ShippingAddress, OnBehalfLineItem } from '../types/order';
 import Spinner from '../components/ui/Spinner';
+import { HOTEL_ORDERS_ROOT, hotelOrderPath } from '../lib/settingsPaths';
 
 export default function NewOrderOnBehalfPage() {
   const navigate = useNavigate();
@@ -82,7 +83,7 @@ export default function NewOrderOnBehalfPage() {
         po_number: poNumber || undefined,
         notes: notes || undefined,
       });
-      navigate(`/orders/${order.id}`);
+      navigate(hotelOrderPath(order.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create order');
     } finally {
@@ -323,7 +324,7 @@ export default function NewOrderOnBehalfPage() {
         <div className="flex justify-end gap-3">
           <button
             type="button"
-            onClick={() => navigate('/orders')}
+            onClick={() => navigate(HOTEL_ORDERS_ROOT)}
             className="rounded px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
           >
             Cancel

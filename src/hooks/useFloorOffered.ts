@@ -30,3 +30,27 @@ export function useFloorOffered(): boolean {
   const floorRole = hasFloorRole(currentRoles());
   return typeof me?.has_floor === 'boolean' ? floorRole && me.has_floor : floorRole;
 }
+
+/** One shell (rev 49 item 1, 2 of 5): true only when the server has said the shop has no
+ * floor (`has_floor === false`) — an RGI-shaped shop. Before the answer, on an older server,
+ * or with no sign-in parsed, nothing is hidden: the floor shell shows its pages as before. */
+export function useFloorHidden(): boolean {
+  const [me, setMe] = useState<MeResponse | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const pending = loadCurrentUser();
+    if (pending === null) return;
+    pending.then(
+      (answer) => {
+        if (!cancelled) setMe(answer);
+      },
+      () => {
+        // Not knowable: nothing is hidden.
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return me?.has_floor === false;
+}

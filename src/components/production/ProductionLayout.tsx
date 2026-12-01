@@ -11,6 +11,7 @@ import { isShadowReader } from '../../lib/roles';
 import { useProductionShell } from '../../hooks/useProductionShell';
 import { themeAttribute, useThemePreference } from '../../lib/theme';
 import { SETTINGS_ROOT } from '../../lib/settingsPaths';
+import { useFloorHidden } from '../../hooks/useFloorOffered';
 
 /** The production side's shell (canvas boards 1–5, 5–6 Nov 2026): the
  * co-branded header and the teak sidebar with the production vocabulary —
@@ -45,7 +46,10 @@ const NAV: { to: string; label: string; built: boolean }[] = [
 const READ_ONLY_NAV = new Set(['/production/orders', '/production/batches', '/production/held']);
 
 export default function ProductionLayout({ children, footnote, readOnly = isShadowReader() }: { children: ReactNode; footnote?: string; readOnly?: boolean }) {
-  const nav = readOnly ? NAV.filter((item) => READ_ONLY_NAV.has(item.to)) : NAV;
+  // One shell 2 of 5: a shop without a floor (RGI-shaped; the server's has_floor false) gets the
+  // Settings area alone — its portals and hotel orders live there — never the floor pages.
+  const floorHidden = useFloorHidden();
+  const nav = readOnly ? NAV.filter((item) => READ_ONLY_NAV.has(item.to)) : floorHidden ? NAV.filter((item) => item.to === SETTINGS_ROOT) : NAV;
   // The proposals waiting for a decision, on the nav item (staff only: the proposals routes are production:rules).
   const waiting = useProposalsWaiting(!readOnly);
   const shell = useProductionShell();

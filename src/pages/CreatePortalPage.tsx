@@ -18,6 +18,7 @@ import { createPortal, publishPortal, updatePortal, type StoreCreationResult } f
 import { createProduct } from '../api/products';
 import type { BrandConfig, Portal } from '../types/portal';
 import Spinner from '../components/ui/Spinner';
+import { PORTALS_ROOT } from '../lib/settingsPaths';
 
 const MANUAL_STEPS = [
   'Client Info',
@@ -108,7 +109,7 @@ export default function CreatePortalPage() {
         setCreatedPortal(portal);
         setCurrentStep(6); // AddLocationsStep
       } else {
-        navigate('/portals');
+        navigate(PORTALS_ROOT);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
@@ -260,11 +261,11 @@ export default function CreatePortalPage() {
                   templatePortal={createdPortal}
                   onComplete={(_portals) => {
                     // Show success and navigate
-                    navigate('/portals');
+                    navigate(PORTALS_ROOT);
                   }}
                   onSkip={() => {
                     // User can add locations later
-                    navigate('/portals');
+                    navigate(PORTALS_ROOT);
                   }}
                 />
               )}
