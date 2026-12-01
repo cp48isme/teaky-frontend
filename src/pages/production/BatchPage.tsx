@@ -17,6 +17,8 @@ import ActionResult from '../../components/production/ActionResult';
 import GoesWithIt, { artText } from '../../components/production/GoesWithIt';
 import PageSentence from '../../components/PageSentence';
 import PathStrip from '../../components/production/PathStrip';
+import NoteButton from '../../components/production/NoteButton';
+import { addUnitNote } from '../../api/notes';
 
 export { artText };
 
@@ -59,9 +61,14 @@ export function markedDoneLine(b: Pick<BatchSummary, 'marked_done_at' | 'marked_
   return `Marked done ${when}${who}; nothing more to do`;
 }
 
-export function auditText(entry: BatchPageAuditEntry): string {
+export function auditText(entry: BatchPageAuditEntry, me: string | null = null): string {
   const words = entry.action.replace(/_/g, ' ');
   const d = entry.details ?? {};
+  // A note (rev 49, 30 Nov 2026; backend #339): the text itself, and "by you" when it is yours — the batch facts carry no other name.
+  if (entry.action === 'note_added') {
+    const who = me && entry.user_id === me ? ' · by you' : '';
+    return `Note: ${String(d.text ?? '')}${who}`;
+  }
   const extras: string[] = [];
   for (const key of ['outcome', 'docket_number', 'reason', 'step', 'scan', 'tag', 'tags'] as const) {
     const v = d[key];
@@ -214,6 +221,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
               )}
               {notice ? <ActionResult kind="done" testId="action-result">{notice}</ActionResult> : null}
               {refusal ? <ActionResult kind="refused" testId="action-refusal">Refused: {refusal}</ActionResult> : null}
+              <NoteButton what={batchName(b)} save={(text) => addUnitNote(unitId, text)} onRecorded={load} />
             </section>
           )}
           {markingDone ? (
@@ -241,7 +249,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
               {waiting.map((entry) => (
                 <li key={entry.id} data-testid="audit-entry" style={{ display: 'flex', gap: 12, alignItems: 'baseline' }}>
                   <span style={{ ...mono, color: 'var(--sg-muted)', whiteSpace: 'nowrap' }}>{new Date(entry.timestamp).toLocaleString('en-US')}</span>
-                  <span>{auditText(entry)}</span>
+                  <span>{auditText(entry, currentUserId())}</span>
                 </li>
               ))}
             </ol>
