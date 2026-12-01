@@ -60,7 +60,7 @@ describe('one name, one thing', () => {
     render(<MemoryRouter><Sidebar /></MemoryRouter>);
     await waitFor(() => expect(getMe).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Production' })).toBeNull());
-    expect(links()).toContainEqual(['Orders', '/orders']);
+    expect(links()).toContainEqual(['Orders', '/production/settings/hotel-orders']);
     expect(screen.queryByRole('link', { name: 'All Channel Orders' })).toBeNull();
   });
 
