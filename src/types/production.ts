@@ -42,6 +42,8 @@ export interface BatchSummary {
   /** a27 (20 Nov 2026): marked done by a person; it leaves Open. */
   marked_done_at?: string | null;
   marked_done_by_id?: string | null;
+  /** Rev 48.1 walk (30 Nov 2026), item 2: the name of the person who marked it done (display name or email), from the backend when it carries it. */
+  marked_done_by_name?: string | null;
   fill_candidates: FillCandidateSummary[];
   fillable_slots: number;
   line_item_ids: string[];

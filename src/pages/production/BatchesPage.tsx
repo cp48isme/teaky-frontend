@@ -14,7 +14,7 @@ import { readViewPreference, resolveView, writeViewPreference, type ProductionVi
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import { ageText, slotStrip } from '../../lib/production';
 import { channelLabel } from './AllChannelOrdersPage';
-import { isShadowReader } from '../../lib/roles';
+import { currentUserId, isShadowReader } from '../../lib/roles';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { type ProposalTarget } from '../../components/production/ProposalsPanel';
 import { useProposalsWaiting } from '../../components/production/ProductionLayout';
@@ -44,6 +44,16 @@ export function SlotStrip({ used, fillable, capacity, gap = 3 }: { used: number;
       ))}
     </div>
   );
+}
+
+/** Rev 48.1 walk (30 Nov 2026), item 2: a done batch's card says who marked
+ * it done and when, in place of the oldest line (which no longer matters). */
+export function markedDoneCardText(b: Pick<BatchSummary, 'marked_done_at' | 'marked_done_by_id' | 'marked_done_by_name'>, me: string | null): string {
+  if (!b.marked_done_at) return '';
+  // Day before month, as the walk wrote it ("Marked done 30 Nov by Clayton"), whatever the device's locale.
+  const when = new Date(b.marked_done_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const who = me && b.marked_done_by_id === me ? 'you' : b.marked_done_by_name || 'a colleague';
+  return `Marked done ${when} by ${who}`;
 }
 
 function stateText(b: BatchSummary): { text: string; color?: string } {
@@ -221,7 +231,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
       {view === 'list' ? (
         <BatchesTable batches={shown} readOnly={readOnly} emptyText={emptyText} shopTags={shopTags} onTagsWritten={loadBatches} sort={sort} onSort={(key) => setSort((s) => (s.key === key ? { key, direction: s.direction === 'asc' ? 'desc' : 'asc' } : { key, direction: key === 'oldest' || key === 'batch' ? 'desc' : 'asc' }))} />
       ) : null}
-      {view === 'cards' && first ? <BatchCard batch={first} featured readOnly={readOnly} refusal={cardRefusals[first.unit_id]} onOpen={() => navigate(`/production/batches/${first.unit_id}`)} onPushOut={() => navigate(`/production/batches/${first.unit_id}/push-out`)} onHalfBatch={() => halfBatch(first)} onMarkDone={() => setMarkingDone(first)} /> : view === 'cards' ? <div style={{ color: 'var(--sg-muted)' }} data-testid="no-batches">{emptyText}</div> : null}
+      {view === 'cards' && first ? <BatchCard batch={first} featured={show === 'Open'} readOnly={readOnly} refusal={cardRefusals[first.unit_id]} onOpen={() => navigate(`/production/batches/${first.unit_id}`)} onPushOut={() => navigate(`/production/batches/${first.unit_id}/push-out`)} onHalfBatch={() => halfBatch(first)} onMarkDone={() => setMarkingDone(first)} /> : view === 'cards' ? <div style={{ color: 'var(--sg-muted)' }} data-testid="no-batches">{emptyText}</div> : null}
       {view === 'cards' && rest.length ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
           {rest.map((b) => (
@@ -309,12 +319,19 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
             {batch.orders} · {batch.channels.length} channel{batch.channels.length === 1 ? '' : 's'}
           </div>
         </div>
-        <div>
-          <span style={lbl}>Oldest line</span>
-          <div style={{ fontSize: 16, ...(batch.oldest_line_age_seconds != null && batch.oldest_line_age_seconds > 7 * 86400 ? { color: 'var(--sg-danger)', fontWeight: 600 } : {}) }}>
-            {batch.oldest_line_age_seconds != null ? `${ageText(batch.oldest_line_age_seconds)} · ${batch.oldest_line_ref ?? ''}` : '—'}
+        {batch.marked_done_at ? (
+          <div>
+            <span style={lbl}>Done</span>
+            <div style={{ fontSize: 16 }} data-testid="marked-done-card">{markedDoneCardText(batch, currentUserId())}</div>
           </div>
-        </div>
+        ) : (
+          <div>
+            <span style={lbl}>Oldest line</span>
+            <div style={{ fontSize: 16, ...(batch.oldest_line_age_seconds != null && batch.oldest_line_age_seconds > 7 * 86400 ? { color: 'var(--sg-danger)', fontWeight: 600 } : {}) }}>
+              {batch.oldest_line_age_seconds != null ? `${ageText(batch.oldest_line_age_seconds)} · ${batch.oldest_line_ref ?? ''}` : '—'}
+            </div>
+          </div>
+        )}
         <div>
           <span style={lbl}>Ticket code</span>
           <div style={{ ...mono, fontSize: 16 }} data-testid="scan-code">{batch.scan_code || '—'}</div>
