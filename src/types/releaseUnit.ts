@@ -1,3 +1,4 @@
+import type { Path } from "./path";
 import type { ReleaseState } from "./order";
 
 /**
@@ -89,8 +90,13 @@ export interface ReleaseUnit {
   total: string;
   cancelled_at: string | null;
   cancel_reason: string | null;
+  /** C1: the unit-level instants the table already held. */
+  marked_done_at?: string | null;
+  picked_at?: string | null;
   line_item_ids: string[];
   holds: ReleaseUnitHold[];
+  /** C1 (step-in report, 28 Nov 2026): where the unit stands and what it waits on. */
+  path?: Path | null;
   created_at: string;
   updated_at: string;
 }
@@ -119,6 +125,8 @@ export interface HeldQueueEntry {
   /** The unit's business entity code, or null (13 Nov 2026 evening, C). */
   business_entity?: string | null;
   open_holds: QueueHold[];
+  /** C1 (step-in report, 28 Nov 2026): where the unit stands and what it waits on. */
+  path?: Path | null;
 }
 
 /** E.3 for every reason: who approved and how; the answer where the reason

@@ -4,6 +4,7 @@ import { listPrinterOrders } from '../../api/orders';
 import { getBatchPage, getProductionSettings, getSpecSuggestion, listTaylorPool, updateProductionSettings } from '../../api/production';
 import { clearUnitHold, listHeldQueue, splitHoldOnce } from '../../api/releaseUnits';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
+import PathStrip from '../../components/production/PathStrip';
 import ActionResult from '../../components/production/ActionResult';
 import { ageText } from '../../lib/production';
 import { onePressResolution, splitHeld, stockChoices, type HeldRow } from '../../lib/held';
@@ -54,6 +55,7 @@ function FactRow({ row, onFetchNow, fetching, readOnly = false }: { row: HeldRow
           {readOnly ? null : <ProposeLink row={row} />}
         </div>
         <div style={{ color: 'var(--sg-muted)', fontSize: 13 }}>{row.summary}</div>
+        <PathStrip path={row.path} compact testId="held-row-path" />
       </div>
       <div style={{ fontSize: 14 }}>{row.detail}</div>
       <div style={{ ...mono, color: row.ageSeconds > 2 * 86400 ? 'var(--sg-danger)' : undefined }}>{ageText(row.ageSeconds)}</div>
@@ -150,6 +152,7 @@ function DecisionCard({
           <WaitingPill on={row.waitingOn} />
         </span>
       </div>
+      <PathStrip path={row.path} compact testId="held-decision-path" />
       {row.reason === 'stock_unknown' ? (
         <>
           <div style={{ fontSize: 14 }}>
@@ -231,7 +234,10 @@ function ReadOnlyHeld({ entries, byReason }: { entries: HeldQueueEntry[]; byReas
                 <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.scan_code || '—'}</td>
                 <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.business_entity ?? '—'}</td>
                 <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.order_number ?? '—'}</td>
-                <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.release_state ?? 'held'}</td>
+                <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>
+                  <div>{e.release_state ?? 'held'}</div>
+                  <PathStrip path={e.path} compact testId="queue-row-path" />
+                </td>
                 <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{ageText(e.age_seconds)}</td>
                 <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.open_holds.map((h) => h.reason).join(', ') || '—'}</td>
               </tr>

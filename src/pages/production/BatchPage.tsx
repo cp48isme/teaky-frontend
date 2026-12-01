@@ -16,6 +16,7 @@ import type { BatchSummary } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
 import GoesWithIt, { artText } from '../../components/production/GoesWithIt';
 import PageSentence from '../../components/PageSentence';
+import PathStrip from '../../components/production/PathStrip';
 
 export { artText };
 
@@ -130,6 +131,12 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
               </div>
               <Fact label="State" value={stateText(b)} color={stateColor(b)} />
             </div>
+            {b.path ? (
+              <div>
+                <span style={lbl}>Path</span>
+                <PathStrip path={b.path} testId="batch-path" />
+              </div>
+            ) : null}
           </section>
 
           <section style={card} aria-labelledby="lines-heading">

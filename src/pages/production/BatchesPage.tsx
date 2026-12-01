@@ -5,6 +5,7 @@ import MarkDoneDialog, { markedDoneText } from '../../components/production/Mark
 import { listShopTags } from '../../api/orders';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
 import BatchesTable from '../../components/production/BatchesTable';
+import PathStrip from '../../components/production/PathStrip';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import { matchesSearch } from '../../lib/productionSearch';
 import type { SortKey } from '../../lib/batchesList';
@@ -345,6 +346,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
           ) : null}
         </div>
       </div>
+      <PathStrip path={batch.path} testId="batch-card-path" />
       {refusal ? <ActionResult kind="refused" testId="batch-refusal">Refused: {refusal}</ActionResult> : null}
       <SlotStrip used={batch.used} fillable={batch.fillable_slots} capacity={batch.capacity} />
       {batch.fill_candidates.length ? (

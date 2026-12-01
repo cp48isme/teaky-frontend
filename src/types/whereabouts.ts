@@ -2,6 +2,8 @@
  * `GET /orders/{order_id}/whereabouts`. Shapes mirror
  * `models/schemas/whereabouts.py`. */
 
+import type { Path } from './path';
+
 export interface ScanEvent {
   at: string;
   scan: string;
@@ -42,6 +44,8 @@ export interface WhereaboutsUnit {
   location: UnitLocation;
   scans: ScanEvent[];
   holds: WhereaboutsHold[];
+  /** C1: the unit's step and what it waits on, as data. */
+  path?: Path | null;
 }
 
 export interface WhereaboutsLine {
@@ -88,4 +92,6 @@ export interface OrderWhereabouts {
   shipped: OrderShipment | null;
   last_scan: ScanEvent | null;
   waiting_on: string[];
+  /** C1: the order's step — where its slowest live unit stands — beside the prose. */
+  path?: Path | null;
 }
