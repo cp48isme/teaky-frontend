@@ -1,40 +1,27 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import PageSentence from '../../components/PageSentence';
 import { settingsPageKey } from '../../lib/pageSentences';
-import Breadcrumbs from '../../components/ui/Breadcrumbs';
 import { canAdministerShop } from '../../lib/roles';
+import { SETTINGS_TABS, settingsPath } from '../../lib/settingsPaths';
 
-const SETTINGS_TABS = [
-  { to: '/settings/company', label: 'Company' },
-  { to: '/settings/team', label: 'Team' },
-  // The admin surface (t03): printer_admin only — hidden from everyone else.
-  { to: '/settings/admin', label: 'Admin', adminOnly: true },
-  // Navigation 1c (28 Nov 2026): the production settings are a tab here, not a second Settings on the floor.
-  { to: '/settings/floor', label: 'Floor', adminOnly: true },
-  { to: '/settings/notifications', label: 'Notifications' },
-  { to: '/settings/integrations', label: 'Integrations' },
-  { to: '/settings/stripe', label: 'Stripe' },
-  { to: '/settings/audit-trail', label: 'Audit Trail' },
-];
-
+/** The shop's Settings area inside the floor shell (one shell, rev 49 item 1):
+ * the same tabs the hub had, under the floor's header and sidebar. The pages
+ * keep their own light surface so their words read on the floor's dark theme
+ * too (they are written in Tailwind's light classes, not the floor's tokens). */
 export default function SettingsLayout() {
   const admin = canAdministerShop();
-  const tabs = SETTINGS_TABS.filter((tab) => !('adminOnly' in tab) || admin);
+  const tabs = SETTINGS_TABS.filter((tab) => !tab.adminOnly || admin);
   const sentence = settingsPageKey(useLocation().pathname);
   return (
-    <div className="mx-auto max-w-5xl">
-      <Breadcrumbs items={[
-        { label: 'Dashboard', to: '/dashboard' },
-        { label: 'Settings' },
-      ]} />
+    <div className="mx-auto w-full max-w-5xl rounded-xl bg-white p-6 text-gray-900 shadow-sm" data-testid="settings-area">
       <h1 className="font-heading text-xl font-bold text-brand-dark">Settings</h1>
 
       <div className="mt-4 border-b border-gray-200">
-        <nav className="flex gap-6">
+        <nav className="flex flex-wrap gap-6" aria-label="Settings">
           {tabs.map((tab) => (
             <NavLink
-              key={tab.to}
-              to={tab.to}
+              key={tab.slug}
+              to={settingsPath(tab.slug)}
               className={({ isActive }) =>
                 `border-b-2 pb-3 text-sm font-medium transition-colors ${
                   isActive

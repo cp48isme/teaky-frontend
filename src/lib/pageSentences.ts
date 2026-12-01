@@ -65,7 +65,8 @@ export const GUIDE_PAGES: PageKey[] = (Object.keys(PAGE_SENTENCES) as PageKey[])
 
 /** The settings tab a path belongs to, or null off the settings pages. */
 export function settingsPageKey(pathname: string): PageKey | null {
-  const tab = pathname.replace(/^\/settings\/?/, '').split('/')[0];
+  // The settings live at /production/settings/<tab> (one shell); the old hub's /settings/<tab> redirects there.
+  const tab = pathname.replace(/^\/production\/settings\/?/, '').replace(/^\/settings\/?/, '').split('/')[0];
   const key = `settings-${tab}` as PageKey;
   return tab && key in PAGE_SENTENCES ? key : null;
 }

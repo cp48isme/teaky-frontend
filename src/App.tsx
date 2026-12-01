@@ -43,6 +43,7 @@ import AgentTaskDetailPage from './pages/AgentTaskDetailPage';
 import StripeOnboardingPage from './pages/StripeOnboardingPage';
 import AcceptInvitationPage from './pages/AcceptInvitationPage';
 import SettingsLayout from './pages/settings/SettingsLayout';
+import SettingsRedirect from './components/SettingsRedirect';
 import TeamPage from './pages/settings/TeamPage';
 import CompanyProfilePage from './pages/settings/CompanyProfilePage';
 import AdminPage from './pages/settings/AdminPage';
@@ -261,8 +262,27 @@ function App() {
               </ProtectedRoute>
             }
           />
-          {/* Navigation 1c (28 Nov 2026): one Settings — the floor's settings are the hub's Floor tab. */}
-          <Route path="/production/settings" element={<Navigate to="/settings/floor" replace />} />
+          {/* One shell (rev 49 item 1, ruling 30 Nov 2026 night): the shop's Settings area inside the floor shell — the same tabs the hub had. */}
+          <Route
+            path="/production/settings"
+            element={
+              <ProtectedRoute>
+                <ProductionLayout>
+                  <SettingsLayout />
+                </ProductionLayout>
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="/production/settings/team" replace />} />
+            <Route path="company" element={<CompanyProfilePage />} />
+            <Route path="team" element={<TeamPage />} />
+            <Route path="admin" element={<AdminPage />} />
+            <Route path="floor" element={<FloorSettingsPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="integrations" element={<IntegrationsPage />} />
+            <Route path="stripe" element={<StripeOnboardingPage />} />
+            <Route path="audit-trail" element={<AuditTrailPage />} />
+          </Route>
           {/* Printer admin order routes */}
           <Route
             path="/orders"
@@ -369,27 +389,9 @@ function App() {
               </ProtectedRoute>
             }
           />
-          {/* Settings hub */}
-          <Route
-            path="/settings"
-            element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <SettingsLayout />
-                </AppLayout>
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<Navigate to="/settings/team" replace />} />
-            <Route path="company" element={<CompanyProfilePage />} />
-            <Route path="team" element={<TeamPage />} />
-            <Route path="admin" element={<AdminPage />} />
-            <Route path="floor" element={<FloorSettingsPage />} />
-            <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="integrations" element={<IntegrationsPage />} />
-            <Route path="stripe" element={<StripeOnboardingPage />} />
-            <Route path="audit-trail" element={<AuditTrailPage />} />
-          </Route>
+          {/* The old Settings hub's addresses go to the area (bookmarks, the manual's links, the e2e spec). */}
+          <Route path="/settings/*" element={<SettingsRedirect />} />
+          <Route path="/settings" element={<SettingsRedirect />} />
           {/* Public portal routes */}
           <Route
             path="/p/:slug"

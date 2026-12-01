@@ -6,6 +6,7 @@ import { initialsFor, labelFor, signedInIdentity, type SignedInIdentity } from '
 import { loadCurrentUser } from '../../lib/currentUser';
 import { useThemePreference, type ThemePreference } from '../../lib/theme';
 import type { MeResponse } from '../../types/auth';
+import { SETTINGS_ROOT } from '../../lib/settingsPaths';
 
 /** The account menu both shells share (dispatch 19 Nov 2026): the avatar with
  * the person's initials; the menu names the person — from GET /auth/me (the
@@ -118,7 +119,7 @@ export default function AccountMenu({ showSettings = true, onDark = false }: { s
             </div>
           ) : null}
           {showSettings ? (
-            <Link to="/settings/team" role="menuitem" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-50">
+            <Link to={SETTINGS_ROOT} role="menuitem" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-50">
               Settings
             </Link>
           ) : null}

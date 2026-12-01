@@ -35,7 +35,7 @@ function mount(readOnly: boolean) {
           }
         />
         <Route path="/account" element={<div>account page</div>} />
-        <Route path="/settings/team" element={<div>settings page</div>} />
+        <Route path="/production/settings" element={<div>settings page</div>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -61,7 +61,7 @@ describe('the production layout account menu', () => {
     expect(await screen.findByText('account page')).toBeInTheDocument();
   });
 
-  it('Settings routes to /settings/team', async () => {
+  it('Settings routes to /production/settings', async () => {
     mount(false);
     await userEvent.click(screen.getByTestId('account-avatar'));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Settings' }));

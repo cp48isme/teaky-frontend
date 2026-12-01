@@ -102,7 +102,7 @@ describe('the account menu', () => {
     mount();
     await userEvent.click(screen.getByTestId('account-avatar'));
     expect(screen.getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', '/account');
-    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/settings/team');
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/production/settings');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
     expect(logout).toHaveBeenCalledTimes(1);
     expect(mockNavigate).toHaveBeenCalledWith('/login');
