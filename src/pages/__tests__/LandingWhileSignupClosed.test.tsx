@@ -43,7 +43,7 @@ describe('the landing page while sign-up is closed', () => {
     for (const title of ['Branded customer portals', 'Order intake from your channels', 'The production floor', 'DocketManager push', 'Proofs and files', 'Your whole team, in the loop']) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     }
-    expect(text).toContain('Orders from Taylor and from Inspire arrive on their own and are read into one record, ready for the floor.');
+    expect(text).toContain("Orders from your customers' procurement systems and email arrive on their own and are read into one record, ready for the floor.");
     expect(text).toContain('and its Docket number is kept on the batch.');
     expect(text).toContain('Working with a shop that runs on Teaky?');
     expect(text).toContain('Access is by invitation while we work with our first shops.');
