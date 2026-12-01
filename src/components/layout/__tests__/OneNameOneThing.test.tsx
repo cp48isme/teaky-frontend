@@ -78,12 +78,11 @@ describe('one name, one thing', () => {
     await waitFor(() => expect(screen.queryByTestId('all-channel-orders-link')).toBeNull());
   });
 
-  it('the floor nav has no Settings; the avatar menu is the one way to Settings', () => {
+  it('the floor nav carries Settings after Floor (one shell, ruling 30 Nov 2026 night)', () => {
     render(<MemoryRouter><ProductionLayout readOnly={false}><div /></ProductionLayout></MemoryRouter>);
     const nav = screen.getByRole('navigation', { name: 'Production' });
     const labels = Array.from(nav.querySelectorAll('a')).map((a) => a.textContent?.trim());
-    expect(labels).not.toContain('Settings');
-    expect(labels).toEqual(['← Dashboard', 'All Channel Orders', 'Batches', 'Held', 'Proposals', 'Stocked goods', 'Products', 'Floor', 'Account · sign out']);
+    expect(labels).toEqual(['← Dashboard', 'All Channel Orders', 'Batches', 'Held', 'Proposals', 'Stocked goods', 'Products', 'Floor', 'Settings', 'Account · sign out']);
   });
 
   it('the hub has one Admin tab and a Floor tab for a printer_admin, and /settings/floor renders the production settings', async () => {
