@@ -10,6 +10,7 @@ import HelpLink from '../layout/HelpLink';
 import { isShadowReader } from '../../lib/roles';
 import { useProductionShell } from '../../hooks/useProductionShell';
 import { themeAttribute, useThemePreference } from '../../lib/theme';
+import { SETTINGS_ROOT } from '../../lib/settingsPaths';
 
 /** The production side's shell (canvas boards 1–5, 5–6 Nov 2026): the
  * co-branded header and the teak sidebar with the production vocabulary —
@@ -34,7 +35,8 @@ const NAV: { to: string; label: string; built: boolean }[] = [
   { to: '/production/stocked-goods', label: 'Stocked goods', built: true },
   { to: '/production/products', label: 'Products', built: true },
   { to: '/production/floor', label: 'Floor', built: true },
-  // Navigation 1c (28 Nov 2026): the production settings are Settings → Floor in the one hub (the avatar menu's Settings).
+  // One shell (rev 49 item 1, 30 Nov 2026): the shop's Settings area lives here, after the floor pages — Company, Team, Admin, Floor, … as tabs.
+  { to: SETTINGS_ROOT, label: 'Settings', built: true },
 ];
 
 /** The read-only shell (dispatch 16 Nov 2026, item 5): a shadow_reader sees
