@@ -143,6 +143,10 @@ describe('Floor, phone first', () => {
   });
 
   it('after Arrived the last scan reads the outcome at arm\'s length', async () => {
+    // Guardian, 1 Dec 2026: the clock frozen at 1:31 pm local (only Date faked).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 1, 13, 31, 0));
+    try {
     scanArrived.mockResolvedValue({ unit_id: 'u-139', batch_number: 139, step: step(3, 'Cut', 'at'), scanned_at: 'now', scanned_by: 'D.', station: 'Cutter', next_expected: step(4, 'Pack', 'pending') });
     mount();
     const field = await screen.findByLabelText('Scan the batch ticket');
@@ -150,6 +154,9 @@ describe('Floor, phone first', () => {
     await screen.findByTestId('station-card');
     await userEvent.click(screen.getByTestId('scan-arrived'));
     await waitFor(() => expect(screen.getByTestId('last-scan')).toHaveAttribute('data-outcome', 'arrived'));
-    expect(screen.getByTestId('last-scan')).toHaveTextContent('Batch 139 arrived at Cut');
+    expect(screen.getByTestId('result-sentence')).toHaveTextContent(/^Batch 139 arrived at Cut · 1:31 pm · D\.$/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

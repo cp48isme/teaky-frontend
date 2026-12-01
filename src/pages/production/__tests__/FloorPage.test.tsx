@@ -49,6 +49,11 @@ async function scanTicket() {
 
 describe('Floor, the station view', () => {
   it('a scan in the right order moves the step with the remembered station and person', async () => {
+    // Guardian, 1 Dec 2026: the clock frozen at 1:31 pm local, built in local
+    // time so the zone cannot shift it; only Date is faked, so findBy* waits.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 1, 13, 31, 0));
+    try {
     scanArrived.mockImplementation(() => {
       card = { ...card, steps: [step(1, 'Prepress', 'done'), step(2, 'Press', 'done'), step(3, 'Cut', 'at'), step(4, 'Pack', 'pending')], expected: step(3, 'Cut', 'at'), expected_scan: 'done' };
       return Promise.resolve({ unit_id: 'u-139', batch_number: 139, step: step(3, 'Cut', 'at'), scanned_at: new Date().toISOString(), scanned_by: 'D.', station: 'Cutter', next_expected: step(3, 'Cut', 'at') });
@@ -62,9 +67,12 @@ describe('Floor, the station view', () => {
     await userEvent.click(arrived);
     await waitFor(() => expect(scanArrived).toHaveBeenCalledWith('u-139', 3, 'D.', 'Cutter'));
     // Ruling A (1 Dec 2026): one result sentence — batch, step, time, initials.
-    expect(await screen.findByText(/^Batch 139 arrived at Cut · \d{1,2}:\d{2}.* · D\.$/)).toBeTruthy();
+    expect(await screen.findByText('Batch 139 arrived at Cut · 1:31 pm · D.', { exact: true })).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('scan-done')).not.toBeDisabled());
     expect(screen.getByTestId('scan-done')).toHaveTextContent('Done — to Pack');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a scan out of order shows the refusal as the server words it', async () => {
