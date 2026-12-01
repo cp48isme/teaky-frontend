@@ -3,6 +3,7 @@ import type { BatchPage } from '../types/batchPage';
 import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine,
   MarkPickedResult,
   StockedGoodsUnit,
+  BarcodeResolution,
 } from '../types/production';
 
 export async function listBatches(): Promise<BatchSummary[]> {
@@ -84,8 +85,14 @@ export async function pullTaylorNow(): Promise<unknown> {
   return apiRequest<unknown>('/intake/taylor/pull-now', { method: 'POST' });
 }
 
-/** Day 5, Part B — the station view. The scanned text is the unit id (the
- * job ticket's barcode is Code 128 of the unit id only). */
+/** A scanned barcode → what it names (rev 49, 30 Nov 2026: the ticket's
+ * Code 128 encodes the eight-character scan code, not the id; the station
+ * page resolves it here, then reads the station view by the unit id). */
+export async function resolveBarcode(barcode: string): Promise<BarcodeResolution> {
+  return apiRequest<BarcodeResolution>(`/production/floor/resolve?barcode=${encodeURIComponent(barcode)}`);
+}
+
+/** Day 5, Part B — the station view, by the production unit's id. */
 export async function getStationView(unitId: string): Promise<StationView> {
   return apiRequest<StationView>(`/release-units/${encodeURIComponent(unitId)}/station`);
 }

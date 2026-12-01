@@ -322,3 +322,16 @@ export interface MarkPickedResult {
   mixed_po_note: string | null;
 }
 
+
+/** What a scanned barcode names in the caller's shop (`GET /production/floor/resolve`):
+ * the job ticket's barcode is a production unit's eight-character scan code; the
+ * ticket sheet's, one per card, is a line's. Never a UUID in a barcode (ruling 14 Nov 2026). */
+export interface BarcodeResolution {
+  kind: 'unit' | 'line';
+  scan_code: string;
+  unit_id: string;
+  batch_label: string;
+  line_item_id: string | null;
+  order_number: string | null;
+  reference: string | null;
+}
