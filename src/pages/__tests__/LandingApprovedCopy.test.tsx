@@ -27,7 +27,7 @@ describe('the landing copy approved 30 Nov 2026', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Vision, meet velocity.');
     expect(screen.getByRole('heading', { level: 2, name: 'Grow without the grind.' })).toBeInTheDocument();
     expect(text).toContain(
-      'Teaky streamlines a commercial printer’s whole operation. Orders from every source — portals, Taylor, Inspire, email — land in one place, where the people who run the floor check, batch and push them to the press and to DocketManager with one confirmed decision each. Production, shipping and the numbers are tracked in one system, and every decision is on the record.'.replace('’', "'"),
+      'Teaky streamlines a commercial printer’s whole operation. Orders from every source — your portals, your customers’ procurement systems and email — land in one place, where the people who run the floor check, batch and push them to the press and to your MIS (DocketManager today) with one confirmed decision each. Production, shipping and the numbers are tracked in one system, and every decision is on the record.'.replace(/’/g, "'"),
     );
     expect(text).not.toContain('Print production, one place');
     expect(text).not.toContain('Built alongside');
