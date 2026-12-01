@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import AuthedImage from '../ui/AuthedImage';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { listProposals } from '../../api/proposals';
 import { PROPOSALS_CHANGED_EVENT } from '../../lib/proposalsEvents';
@@ -10,6 +10,7 @@ import HelpLink from '../layout/HelpLink';
 import { isShadowReader } from '../../lib/roles';
 import { useProductionShell } from '../../hooks/useProductionShell';
 import { themeAttribute, useThemePreference } from '../../lib/theme';
+import { useMaxWidth } from '../../hooks/useMaxWidth';
 
 /** The production side's shell (canvas boards 1–5, 5–6 Nov 2026): the
  * co-branded header and the teak sidebar with the production vocabulary —
@@ -42,6 +43,11 @@ const NAV: { to: string; label: string; built: boolean }[] = [
  * return — and no action anywhere. */
 const READ_ONLY_NAV = new Set(['/production/orders', '/production/batches', '/production/held']);
 
+/** Ruling 1 Dec 2026 (Guardian, item 3): at phone width the side menu folds
+ * behind a Menu button so a station's picker and camera button are on the
+ * first screen. Wider than this, the menu is the sidebar it always was. */
+export const PHONE_MAX_WIDTH = 640;
+
 export default function ProductionLayout({ children, footnote, readOnly = isShadowReader() }: { children: ReactNode; footnote?: string; readOnly?: boolean }) {
   const nav = readOnly ? NAV.filter((item) => READ_ONLY_NAV.has(item.to)) : NAV;
   // The proposals waiting for a decision, on the nav item (staff only: the proposals routes are production:rules).
@@ -50,11 +56,40 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
   // Dark mode (ruling 20 Nov 2026, rev 47): the floor follows the system setting with a per-user choice.
   const [theme] = useThemePreference();
   const teakysOwn = shell !== null && shell.mark.source === 'teaky';
+  const phone = useMaxWidth(PHONE_MAX_WIDTH);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const navHidden = phone && !menuOpen;
+  // Escape closes the open menu and gives focus back to the button.
+  useEffect(() => {
+    if (!phone || !menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [phone, menuOpen]);
   return (
     <div className="production-root" data-theme={themeAttribute(theme)} data-testid="production-root" style={{ minHeight: '100vh', background: 'var(--sg-page)', color: 'var(--sg-ink)', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
       <header
-        style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, padding: '10px 24px', background: INK, borderBottom: `3px solid ${LEAF}` }}
+        style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: phone ? 10 : 16, padding: phone ? '8px 16px' : '10px 24px', background: INK, borderBottom: `3px solid ${LEAF}` }}
       >
+        {phone ? (
+          <button
+            ref={menuButton}
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="production-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+            data-testid="production-menu-button"
+            style={{ color: '#f5f0e8', background: 'transparent', fontSize: 15, fontWeight: 500, border: '1px solid rgba(255,255,255,0.3)', borderRadius: 8, padding: '8px 12px', minHeight: 40, cursor: 'pointer', font: 'inherit' }}
+          >
+            {menuOpen ? 'Close menu' : 'Menu'}
+          </button>
+        ) : null}
         {shell === null ? (
           <div style={{ height: 44 }} data-testid="shell-loading" />
         ) : (
@@ -67,7 +102,7 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
             )}
           </Link>
         )}
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 16 }}>
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: phone ? 10 : 16 }}>
           {shell !== null && !teakysOwn ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: '#cfc9c2' }} data-testid="powered-by">
               Powered by <img src={TEAKY_WORDMARK} alt="Teaky" style={{ height: 30, width: 'auto', display: 'block' }} />
@@ -87,8 +122,12 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
       </header>
       <div style={{ display: 'flex', flexWrap: 'wrap', minHeight: 'calc(100vh - 67px)' }}>
         <nav
+          id="production-menu"
           aria-label="Production"
-          style={{ flex: '0 0 200px', background: TEAK, color: 'var(--sg-paper-2)', padding: '24px 0', display: 'flex', flexDirection: 'column', gap: 2 }}
+          hidden={navHidden}
+          // On a phone a chosen link closes the menu (the page underneath changes).
+          onClick={phone ? (event) => { if ((event.target as HTMLElement).closest('a')) setMenuOpen(false); } : undefined}
+          style={{ flex: phone ? '1 1 100%' : '0 0 200px', display: navHidden ? 'none' : 'flex', background: TEAK, color: 'var(--sg-paper-2)', padding: '24px 0', flexDirection: 'column', gap: 2 }}
         >
           <div style={{ padding: '0 20px 20px', fontWeight: 600, color: 'var(--sg-surface)', fontSize: 15, minHeight: 38 }} data-testid="shell-name">
             {shell?.name ?? ''}
@@ -135,7 +174,7 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
             Account · sign out
           </NavLink>
         </nav>
-        <main style={{ flex: '999 1 560px', minWidth: 0, padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>{children}</main>
+        <main style={{ flex: '999 1 560px', minWidth: 0, padding: phone ? '20px 16px' : '28px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>{children}</main>
       </div>
       <SiteFooter />
     </div>
