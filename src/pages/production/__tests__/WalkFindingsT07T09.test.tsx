@@ -138,7 +138,7 @@ describe('the production layout', () => {
       </MemoryRouter>,
     );
     await waitFor(() => expect(screen.getByTestId('shell-mark')).toBeInTheDocument());
-    expect(screen.getByTestId('dashboard-link')).toHaveAttribute('href', '/dashboard');
+    expect(screen.queryByTestId('dashboard-link')).toBeNull();
     expect(screen.getByTestId('shell-mark-link')).toHaveAttribute('href', '/dashboard');
   });
 
