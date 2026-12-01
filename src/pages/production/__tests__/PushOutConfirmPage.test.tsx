@@ -59,7 +59,7 @@ describe('the push-out confirmation', () => {
     await waitFor(() => expect(button).not.toBeDisabled());
     expect(screen.getByTestId('docket-payload').textContent).toContain('BC Batch120# 139');
     expect(screen.getByText('job-ticket-139.pdf')).toBeInTheDocument();
-    expect(screen.getByText('Blanks').nextSibling?.textContent).toBe('0');
+    expect(screen.getByText('Empty positions').nextSibling?.textContent).toBe('0');
     expect(screen.getByText('Docket send is OFF for this shop: confirming records this push-out on the batch; nothing is sent to DocketManager.')).toBeInTheDocument();
     expect(screen.getByTestId('confirm-leads')).toHaveTextContent('Records this push-out on the batch; nothing is sent');
     await userEvent.setup().click(button);

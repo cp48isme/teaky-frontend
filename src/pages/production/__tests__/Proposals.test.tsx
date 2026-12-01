@@ -72,7 +72,7 @@ describe('the proposals panel', () => {
     expect(within(card).getByTestId('proposal-reason')).toHaveTextContent('customer needs it Friday');
     const f = within(card).getByTestId('proposal-facts');
     expect(f).toHaveTextContent('Order W7001234');
-    expect(f).toHaveTextContent('taylor');
+    expect(f).toHaveTextContent('Taylor');
     expect(f).toHaveTextContent('Sprouts');
     expect(f).toHaveTextContent('2 · 500');
     expect(f).toHaveTextContent('12 / 24 · 80#');
@@ -225,8 +225,8 @@ describe('the proposals panel', () => {
     const card = await screen.findByTestId('proposal-push_short_run');
     const factsBox = within(card).getByTestId('proposal-facts');
     expect(factsBox).toHaveTextContent('Stays (oldest that fit)');
-    expect(factsBox).toHaveTextContent('12 slots');
-    expect(factsBox).toHaveTextContent('Back to the pool on approval (1 line, 12 slots)');
+    expect(factsBox).toHaveTextContent('12 positions');
+    expect(factsBox).toHaveTextContent('Back to the pool on approval (1 line, 12 positions)');
     expect(factsBox).toHaveTextContent('W-C · Business card, standard · 12');
   });
 });

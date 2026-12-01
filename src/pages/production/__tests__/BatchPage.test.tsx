@@ -68,7 +68,7 @@ describe('the batch page', () => {
     const top = screen.getByTestId('batch-facts');
     expect(within(top).getByTestId('scan-code')).toHaveTextContent('TK-101');
     expect(within(top).getByTestId('entity')).toHaveTextContent('SSUS');
-    expect(top).toHaveTextContent('8 / 24 · 16 blank');
+    expect(top).toHaveTextContent('8 / 24 · 16 empty');
     expect(top).toHaveTextContent('3 · 8');
     expect(within(top).getByTestId('batch-tags')).toHaveTextContent('rush');
     const rows = within(screen.getByTestId('batch-lines')).getAllByTestId('batch-line');

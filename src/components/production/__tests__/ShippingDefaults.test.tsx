@@ -32,7 +32,7 @@ describe('the shipping defaults block', () => {
   it('saves the three fields by sending the whole configuration back, patched, and says so beside the button', async () => {
     render(<ShippingDefaults />);
     await waitFor(() => expect(screen.getByTestId('shipping-ups_account')).not.toBeDisabled());
-    expect(screen.getByTestId('shipping-defaults-blank')).toHaveTextContent('Blank: UPS account, Billing option, Service');
+    expect(screen.getByTestId('shipping-defaults-blank')).toHaveTextContent('Not set: UPS account, Billing option, Service');
     await userEvent.type(screen.getByTestId('shipping-ups_account'), ' 1A2B3C ');
     await userEvent.type(screen.getByTestId('shipping-billing_option'), 'Bill to Third Party');
     await userEvent.type(screen.getByTestId('shipping-service_type'), 'GND');
