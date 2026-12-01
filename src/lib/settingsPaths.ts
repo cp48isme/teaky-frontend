@@ -16,7 +16,38 @@ export const SETTINGS_TABS: { slug: string; label: string; adminOnly?: boolean }
   { slug: 'integrations', label: 'Integrations' },
   { slug: 'stripe', label: 'Stripe' },
   { slug: 'audit-trail', label: 'Audit Trail' },
+  // One shell 2 of 5: the customers' portals and the hotel orders are Settings pages of the shop, not a second shell.
+  { slug: 'portals', label: 'Portals' },
+  { slug: 'hotel-orders', label: 'Hotel orders' },
 ];
+
+export const PORTALS_ROOT = `${SETTINGS_ROOT}/portals`;
+export const HOTEL_ORDERS_ROOT = `${SETTINGS_ROOT}/hotel-orders`;
+
+export function portalPath(portalId: string): string {
+  return `${PORTALS_ROOT}/${portalId}`;
+}
+export function portalProductsPath(portalId: string): string {
+  return `${PORTALS_ROOT}/${portalId}/products`;
+}
+/** A hotel order opens on the floor's order page (fe #153), with the list as the way back. */
+export function hotelOrderPath(orderId: string): string {
+  return `/production/orders/${orderId}?from=${encodeURIComponent(HOTEL_ORDERS_ROOT)}`;
+}
+
+/** Where the old `/portals/<rest>` and `/orders/<rest>` addresses go now (bookmarks, the manual, notifications). */
+export function redirectedLegacyPath(pathname: string, search = '', hash = ''): string | null {
+  const portals = pathname.match(/^\/portals(?:\/(.*))?$/);
+  if (portals) return `${PORTALS_ROOT}${portals[1] ? `/${portals[1]}` : ''}${search}${hash}`;
+  const orders = pathname.match(/^\/orders(?:\/(.*))?$/);
+  if (orders) {
+    const rest = orders[1] ?? '';
+    if (rest === '' || rest === 'new' || rest === 'entry') return `${HOTEL_ORDERS_ROOT}${rest ? `/${rest}` : ''}${search}${hash}`;
+    return `/production/orders/${rest}${search}${hash}`;
+  }
+  return null;
+}
+
 
 export function settingsPath(slug: string): string {
   return `${SETTINGS_ROOT}/${slug}`;

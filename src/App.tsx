@@ -44,6 +44,7 @@ import StripeOnboardingPage from './pages/StripeOnboardingPage';
 import AcceptInvitationPage from './pages/AcceptInvitationPage';
 import SettingsLayout from './pages/settings/SettingsLayout';
 import SettingsRedirect from './components/SettingsRedirect';
+import LegacyRedirect from './components/LegacyRedirect';
 import TeamPage from './pages/settings/TeamPage';
 import CompanyProfilePage from './pages/settings/CompanyProfilePage';
 import AdminPage from './pages/settings/AdminPage';
@@ -121,54 +122,9 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/portals"
-            element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <PortalsListPage />
-                </AppLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/portals/create"
-            element={
-              <ProtectedRoute>
-                <CreatePortalPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/portals/:portalId"
-            element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <PortalDetailPage />
-                </AppLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/portals/:portalId/products"
-            element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <ProductManagementPage />
-                </AppLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/portals/:portalId/products/reprice"
-            element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <ProductRepricePage />
-                </AppLayout>
-              </ProtectedRoute>
-            }
-          />
+          {/* One shell 2 of 5: the old portal addresses go to the Settings area. */}
+          <Route path="/portals/*" element={<LegacyRedirect />} />
+          <Route path="/portals" element={<LegacyRedirect />} />
           {/* The production side (canvas boards 1–5, 6 Nov 2026): its own shell, staff auth */}
           <Route
             path="/production/orders"
@@ -282,48 +238,27 @@ function App() {
             <Route path="integrations" element={<IntegrationsPage />} />
             <Route path="stripe" element={<StripeOnboardingPage />} />
             <Route path="audit-trail" element={<AuditTrailPage />} />
+            {/* One shell 2 of 5: the customers' portals and the hotel orders as Settings pages. */}
+            <Route path="portals" element={<PortalsListPage />} />
+            <Route path="portals/:portalId" element={<PortalDetailPage />} />
+            <Route path="portals/:portalId/products" element={<ProductManagementPage />} />
+            <Route path="portals/:portalId/products/reprice" element={<ProductRepricePage />} />
+            <Route path="hotel-orders" element={<PrinterOrdersPage />} />
+            <Route path="hotel-orders/new" element={<NewOrderOnBehalfPage />} />
+            <Route path="hotel-orders/entry" element={<OrderEntryPage />} />
           </Route>
-          {/* Printer admin order routes */}
+          {/* The portal wizard keeps its own full page, as before, at its new address. */}
           <Route
-            path="/orders"
+            path="/production/settings/portals/create"
             element={
               <ProtectedRoute>
-                <AppLayout>
-                  <PrinterOrdersPage />
-                </AppLayout>
+                <CreatePortalPage />
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/orders/new"
-            element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <NewOrderOnBehalfPage />
-                </AppLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/orders/entry"
-            element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <OrderEntryPage />
-                </AppLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/orders/:orderId"
-            element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <PrinterOrderDetailPage />
-                </AppLayout>
-              </ProtectedRoute>
-            }
-          />
+          {/* One shell 2 of 5: the old hotel-order addresses go to the Settings area (the list) or the floor's order page (an order). */}
+          <Route path="/orders/*" element={<LegacyRedirect />} />
+          <Route path="/orders" element={<LegacyRedirect />} />
           {/* Messages */}
           <Route
             path="/messages"

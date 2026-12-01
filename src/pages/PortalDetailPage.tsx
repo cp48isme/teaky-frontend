@@ -15,6 +15,7 @@ import Spinner from '../components/ui/Spinner';
 import Breadcrumbs from '../components/ui/Breadcrumbs';
 import SplitScreenLayout from '../components/layout/SplitScreenLayout';
 import { useAction } from '../hooks/useAction';
+import { PORTALS_ROOT, SETTINGS_ROOT, portalPath, portalProductsPath } from '../lib/settingsPaths';
 
 const CLASSIFICATION_LABELS: Record<CustomerClassification, string> = {
   existing: 'Existing (RGI account before Teaky)',
@@ -94,7 +95,7 @@ export default function PortalDetailPage() {
     setShowDuplicateModal(false);
     setDuplicateLocation('');
     setDuplicateSubdomain('');
-    navigate(`/portals/${newPortal.id}`);
+    navigate(portalPath(newPortal.id));
   };
 
   if (loading) {
@@ -109,7 +110,7 @@ export default function PortalDetailPage() {
     return (
       <div className="py-20 text-center">
         <p className="text-sm text-red-600">{error || 'Portal not found'}</p>
-        <Link to="/portals" className="mt-2 text-sm text-teak-dark hover:text-teak">
+        <Link to={PORTALS_ROOT} className="mt-2 text-sm text-teak-dark hover:text-teak">
           Back to portals
         </Link>
       </div>
@@ -128,8 +129,8 @@ export default function PortalDetailPage() {
       leftContent={
         <div className="space-y-6">
           <Breadcrumbs items={[
-            { label: 'Dashboard', to: '/dashboard' },
-            { label: 'Portals', to: '/portals' },
+            { label: 'Settings', to: SETTINGS_ROOT },
+            { label: 'Portals', to: PORTALS_ROOT },
             { label: portal.name },
           ]} />
           {/* Header */}
@@ -455,7 +456,7 @@ export default function PortalDetailPage() {
       {/* Actions */}
       <div className="flex gap-3">
         <Link
-          to={`/portals/${portal.id}/products`}
+          to={portalProductsPath(portal.id)}
           className="rounded-md bg-teak-dark px-4 py-2 text-sm font-medium text-white hover:bg-teak"
         >
           Manage Products

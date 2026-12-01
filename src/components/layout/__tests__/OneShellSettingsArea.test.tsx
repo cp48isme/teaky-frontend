@@ -65,6 +65,8 @@ describe('one shell: the Settings area inside the floor shell', () => {
       ['Integrations', '/production/settings/integrations'],
       ['Stripe', '/production/settings/stripe'],
       ['Audit Trail', '/production/settings/audit-trail'],
+      ['Portals', '/production/settings/portals'],
+      ['Hotel orders', '/production/settings/hotel-orders'],
     ]);
     expect(screen.getByTestId('page-sentence')).toHaveAttribute('data-page', 'settings-team');
     expect(screen.getByTestId('tab-body')).toHaveTextContent('team body');

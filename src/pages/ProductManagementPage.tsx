@@ -6,6 +6,7 @@ import Spinner from '../components/ui/Spinner';
 import Breadcrumbs from '../components/ui/Breadcrumbs';
 import ProductManagementGrid from '../components/products/ProductManagementGrid';
 import SplitScreenLayout from '../components/layout/SplitScreenLayout';
+import { PORTALS_ROOT, SETTINGS_ROOT, portalPath } from '../lib/settingsPaths';
 
 export default function ProductManagementPage() {
   const { portalId } = useParams<{ portalId: string }>();
@@ -42,9 +43,9 @@ export default function ProductManagementPage() {
         <div className="space-y-6">
           <Breadcrumbs
             items={[
-              { label: 'Dashboard', to: '/dashboard' },
-              { label: 'Portals', to: '/portals' },
-              { label: portal.name, to: `/portals/${portalId}` },
+              { label: 'Settings', to: SETTINGS_ROOT },
+              { label: 'Portals', to: PORTALS_ROOT },
+              { label: portal.name, to: portalPath(portalId) },
               { label: 'Products' },
             ]}
           />

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { listPortals } from '../api/portals';
 import type { Portal } from '../types/portal';
 import Spinner from '../components/ui/Spinner';
+import { PORTALS_ROOT, portalPath } from '../lib/settingsPaths';
 
 const STATUS_COLORS: Record<string, string> = {
   active: 'bg-green-100 text-green-800',
@@ -35,7 +36,7 @@ export default function PortalsListPage() {
       <div className="flex items-center justify-between">
         <h1 className="font-heading text-3xl font-extrabold text-brand-dark lg:text-4xl">Portals</h1>
         <Link
-          to="/portals/create"
+          to={`${PORTALS_ROOT}/create`}
           className="rounded-md bg-coral px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-coral/90"
         >
           + Create Portal
@@ -49,7 +50,7 @@ export default function PortalsListPage() {
             Create your first client portal to get started.
           </p>
           <Link
-            to="/portals/create"
+            to={`${PORTALS_ROOT}/create`}
             className="mt-6 inline-block rounded-md bg-coral px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-coral/90"
           >
             Create Portal
@@ -60,7 +61,7 @@ export default function PortalsListPage() {
           {portals.map((portal) => (
             <Link
               key={portal.id}
-              to={`/portals/${portal.id}`}
+              to={portalPath(portal.id)}
               className="block rounded-lg border border-gray-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow"
             >
               <div className="flex items-start justify-between">

@@ -7,6 +7,7 @@ import type { CreateOrderOnBehalfRequest, Order, OrderContact, ShippingAddress }
 import { money, priceNow } from '../lib/orderEntry';
 import type { Portal } from '../types/portal';
 import type { Product } from '../types/product';
+import { HOTEL_ORDERS_ROOT, hotelOrderPath } from '../lib/settingsPaths';
 
 /** Canvas board 6 — order entry, one system, reorder (day 5, 7 Nov 2026,
  * Part C) on the widened on-behalf path (#198): who / what / when, the
@@ -176,7 +177,7 @@ export default function OrderEntryPage() {
       {saved ? (
         <div role="status" className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
           Saved. Teaky number <span className="font-mono font-semibold">{saved.order_number}</span> — a Docket order when its batch is pushed out, a QuickBooks Estimate per shipment carrying this number.{' '}
-          <Link to={`/orders/${saved.id}`} className="underline">
+          <Link to={hotelOrderPath(saved.id)} className="underline">
             Open it
           </Link>
         </div>
@@ -392,7 +393,7 @@ export default function OrderEntryPage() {
         <button type="button" onClick={() => save(true)} disabled={saving} className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm">
           Save and start another for this property
         </button>
-        <Link to="/orders" className="text-sm text-gray-500 underline">
+        <Link to={HOTEL_ORDERS_ROOT} className="text-sm text-gray-500 underline">
           Discard
         </Link>
         <span className="ml-auto text-xs text-gray-500">On save: a Teaky number now, a Docket order when its batch is pushed out, a QuickBooks Estimate per shipment for Sue. No SnapForce step.</span>

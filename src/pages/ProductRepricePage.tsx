@@ -16,6 +16,7 @@ import type {
   RepriceLine,
   RepriceResult,
 } from '../types/product';
+import { PORTALS_ROOT, SETTINGS_ROOT, portalPath, portalProductsPath } from '../lib/settingsPaths';
 
 const ALL_CATEGORIES = '';
 
@@ -143,10 +144,10 @@ export default function ProductRepricePage() {
     <div className="space-y-6">
       <Breadcrumbs
         items={[
-          { label: 'Dashboard', to: '/dashboard' },
-          { label: 'Portals', to: '/portals' },
-          { label: portal.name, to: `/portals/${portalId}` },
-          { label: 'Products', to: `/portals/${portalId}/products` },
+          { label: 'Settings', to: SETTINGS_ROOT },
+          { label: 'Portals', to: PORTALS_ROOT },
+          { label: portal.name, to: portalPath(portalId) },
+          { label: 'Products', to: portalProductsPath(portalId) },
           { label: 'Bulk reprice' },
         ]}
       />
@@ -220,7 +221,7 @@ export default function ProductRepricePage() {
             {previewing ? 'Previewing…' : 'Preview changes'}
           </button>
           <Link
-            to={`/portals/${portalId}/products`}
+            to={portalProductsPath(portalId)}
             className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
             Back to products

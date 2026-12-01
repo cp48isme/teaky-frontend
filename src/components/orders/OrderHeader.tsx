@@ -2,6 +2,7 @@ import type { Order } from "../../types/order";
 import type { ReleaseDescription } from "../../lib/releaseCopy";
 import Breadcrumbs from "../ui/Breadcrumbs";
 import type { OrderStatusActions } from "../../hooks/orders/useOrderStatus";
+import { HOTEL_ORDERS_ROOT, SETTINGS_ROOT } from '../../lib/settingsPaths';
 
 const STATUS_COLORS: Record<string, string> = {
   submitted: "bg-blue-100 text-blue-800",
@@ -57,8 +58,8 @@ export default function OrderHeader({ order, release }: Omit<Props, "status">) {
     <>
       <Breadcrumbs
         items={[
-          { label: "Dashboard", to: "/dashboard" },
-          { label: "Orders", to: "/orders" },
+          { label: "Settings", to: SETTINGS_ROOT },
+          { label: "Hotel orders", to: HOTEL_ORDERS_ROOT },
           { label: order.order_number },
         ]}
       />
