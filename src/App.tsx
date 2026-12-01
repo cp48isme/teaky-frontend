@@ -10,6 +10,7 @@ import HelpPage from './pages/HelpPage';
 import ReportBugPage from './pages/ReportBugPage';
 import AccountPage from './pages/AccountPage';
 import AppLayout from './components/layout/AppLayout';
+import OperatorOnly from './components/OperatorOnly';
 import AllChannelOrdersPage from './pages/production/AllChannelOrdersPage';
 import WhereaboutsPage from './pages/production/WhereaboutsPage';
 import BatchesPage from './pages/production/BatchesPage';
@@ -108,9 +109,11 @@ function App() {
             path="/dashboard"
             element={
               <ProtectedRoute>
+                <OperatorOnly>
                 <AppLayout>
                   <DashboardPage />
                 </AppLayout>
+                </OperatorOnly>
               </ProtectedRoute>
             }
           />
@@ -264,9 +267,11 @@ function App() {
             path="/messages"
             element={
               <ProtectedRoute>
+                <OperatorOnly>
                 <AppLayout>
                   <MessageCenterPage />
                 </AppLayout>
+                </OperatorOnly>
               </ProtectedRoute>
             }
           />
@@ -275,9 +280,11 @@ function App() {
             path="/quotes"
             element={
               <ProtectedRoute>
+                <OperatorOnly>
                 <AppLayout>
                   <QuotesPage />
                 </AppLayout>
+                </OperatorOnly>
               </ProtectedRoute>
             }
           />
@@ -286,9 +293,11 @@ function App() {
             path="/analytics"
             element={
               <ProtectedRoute>
+                <OperatorOnly>
                 <AppLayout>
                   <AnalyticsPage />
                 </AppLayout>
+                </OperatorOnly>
               </ProtectedRoute>
             }
           />
@@ -297,9 +306,11 @@ function App() {
             path="/agents"
             element={
               <ProtectedRoute>
+                <OperatorOnly>
                 <AppLayout>
                   <AgentControlCenterPage />
                 </AppLayout>
+                </OperatorOnly>
               </ProtectedRoute>
             }
           />
@@ -307,9 +318,11 @@ function App() {
             path="/agents/:taskId"
             element={
               <ProtectedRoute>
+                <OperatorOnly>
                 <AppLayout>
                   <AgentTaskDetailPage />
                 </AppLayout>
+                </OperatorOnly>
               </ProtectedRoute>
             }
           />
@@ -318,9 +331,11 @@ function App() {
             path="/equipment"
             element={
               <ProtectedRoute>
+                <OperatorOnly>
                 <AppLayout>
                   <EquipmentPage />
                 </AppLayout>
+                </OperatorOnly>
               </ProtectedRoute>
             }
           />
