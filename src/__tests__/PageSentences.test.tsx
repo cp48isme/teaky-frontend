@@ -251,7 +251,7 @@ describe('every page opens with its sentence', () => {
     expect(pageSentence('settings-audit-trail')).toBe('Every recorded act on the shop, newest first.');
     expect(GUIDE_PAGES).toHaveLength(13);
     const provisional = Object.entries(PAGE_SENTENCES).filter(([, w]) => w.provisional).map(([k]) => k).sort();
-    expect(provisional).toEqual(['portals', 'settings-floor', 'settings-integrations', 'settings-notifications', 'settings-stripe', 'whereabouts']);
+    expect(provisional).toEqual(['portals', 'settings-floor', 'settings-hotel-orders', 'settings-integrations', 'settings-notifications', 'settings-portals', 'settings-stripe', 'whereabouts']);
   });
 
   it('Floor keeps the ruled lead line beneath the Guide\'s sentence', async () => {

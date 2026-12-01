@@ -10,7 +10,7 @@ For the person at a press, a cutter or the bench, and for whoever runs the Batch
 2. Type your **Email** and **Password** and press **Sign in**. If you have forgotten it, press **Forgot your password?** under the password box.
 3. Staff land on **Batches**. (A buyer lands on their ordering page, not here.)
 4. The dark bar across the top carries the shop's own mark with **Powered by Teaky** beside it, or Teaky's mark alone. Pressing the mark takes you to the Dashboard.
-5. The brown column on the left is the floor's menu: **← Dashboard**, **All Channel Orders**, **Batches**, **Held**, **Stocked goods**, **Products**, **Floor**, **Settings**, and at the bottom **Account · sign out**.
+5. The brown column on the left is the floor's menu: **All Channel Orders**, **Batches**, **Held**, **Stocked goods**, **Products**, **Floor**, **Settings**, and at the bottom **Account · sign out**.
 6. If your sign-in is read-only, the menu shows only **All Channel Orders**, **Batches** and **Held**, with the note **Read-only view**, and no button acts.
 
 ## Your account menu and dark mode
