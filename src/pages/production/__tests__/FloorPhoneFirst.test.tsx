@@ -150,6 +150,6 @@ describe('Floor, phone first', () => {
     await screen.findByTestId('station-card');
     await userEvent.click(screen.getByTestId('scan-arrived'));
     await waitFor(() => expect(screen.getByTestId('last-scan')).toHaveAttribute('data-outcome', 'arrived'));
-    expect(screen.getByTestId('last-scan')).toHaveTextContent('Arrived at Cut');
+    expect(screen.getByTestId('last-scan')).toHaveTextContent('Batch 139 arrived at Cut');
   });
 });

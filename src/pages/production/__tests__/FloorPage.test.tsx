@@ -61,7 +61,8 @@ describe('Floor, the station view', () => {
     expect(screen.getByTestId('scan-done')).toBeDisabled();
     await userEvent.click(arrived);
     await waitFor(() => expect(scanArrived).toHaveBeenCalledWith('u-139', 3, 'D.', 'Cutter'));
-    expect(await screen.findByText(/Batch 139 arrived at Cut — D\., Cutter/)).toBeTruthy();
+    // Ruling A (1 Dec 2026): one result sentence — batch, step, time, initials.
+    expect(await screen.findByText(/^Batch 139 arrived at Cut · \d{1,2}:\d{2}.* · D\.$/)).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('scan-done')).not.toBeDisabled());
     expect(screen.getByTestId('scan-done')).toHaveTextContent('Done — to Pack');
   });

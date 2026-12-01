@@ -6,7 +6,6 @@ import CameraScan from '../../components/production/CameraScan';
 import { ageText } from '../../lib/production';
 import { isScanCode } from '../../lib/scanCode';
 import type { RouteStep, StationScan, StationView } from '../../types/production';
-import ActionResult from '../../components/production/ActionResult';
 import PageSentence from '../../components/PageSentence';
 
 /** Board 3: the station view — one station per device, chosen once and
@@ -22,7 +21,15 @@ import PageSentence from '../../components/PageSentence';
  * large enough to read at arm's length; targets are at least 48 px; station
  * and initials are re-read from this browser's storage whenever the page
  * comes back after a lock/unlock; the field's placeholder is two words and
- * the sentence is a help line beneath it, so nothing clips at phone width. */
+ * the sentence is a help line beneath it, so nothing clips at phone width.
+ *
+ * Ruling A (1 Dec 2026, Clayton's phone walk of rev 48.3): one full-width
+ * result state carries the outcome and the batch number — green "Batch 101
+ * arrived at Prepress · 1:31 pm · CP" with a buzz where the phone has one, red
+ * "Refused — <the server's reason>", neutral after a look-up. A batch with no
+ * route says so in plain words ("…has no route yet, so nothing was recorded");
+ * "The route is finished" only when there are steps and every one is done. One
+ * intro sentence (the Guide's); the batch number once. */
 
 const STATION_KEY = 'teaky.floor.station';
 const PERSON_KEY = 'teaky.floor.person';
@@ -52,13 +59,65 @@ const mono: React.CSSProperties = { fontFamily: "'IBM Plex Mono', monospace" };
 const btn: React.CSSProperties = { padding: '14px 18px', borderRadius: 8, border: '1px solid var(--sg-muted-2)', background: 'var(--sg-paper)', color: 'var(--sg-ink)', fontWeight: 600, minHeight: 56, minWidth: 200, font: 'inherit', fontSize: 17, cursor: 'pointer' };
 const go: React.CSSProperties = { ...btn, background: colors.vein, borderColor: colors.vein, color: 'var(--sg-paper)' };
 const quiet: React.CSSProperties = { ...btn, minWidth: 0, minHeight: 48, fontSize: 15, fontWeight: 500, padding: '10px 14px' };
-const lastScanBox: React.CSSProperties = { borderRadius: 12, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 4 };
+const resultBox: React.CSSProperties = { width: '100%', boxSizing: 'border-box', borderRadius: 12, padding: '18px 18px', display: 'flex', flexDirection: 'column', gap: 6 };
 
-/** What the last scan did, in words a person reads from across the bench. */
+/** What the last scan did, in words a person reads from across the bench:
+ * one sentence, the batch number in it once. */
 export interface LastScan {
   outcome: 'arrived' | 'done' | 'held' | 'refused' | 'found';
-  batch: string;
-  detail: string;
+  sentence: string;
+}
+
+const RESULT_COLOURS: Record<LastScan['outcome'], { background: string; color: string }> = {
+  arrived: { background: 'var(--sg-chip-done)', color: 'var(--sg-chip-done-ink)' },
+  done: { background: 'var(--sg-chip-done)', color: 'var(--sg-chip-done-ink)' },
+  held: { background: 'var(--sg-chip-at)', color: 'var(--sg-chip-at-ink)' },
+  refused: { background: 'var(--sg-danger)', color: 'var(--sg-paper)' },
+  found: { background: 'var(--sg-muted-2)', color: 'var(--sg-paper)' },
+};
+
+const RESULT_LABELS: Record<LastScan['outcome'], string> = {
+  arrived: 'Recorded',
+  done: 'Recorded',
+  held: 'Held',
+  refused: 'Not recorded',
+  found: 'Found',
+};
+
+/** Where a batch's route stands: no steps at all, every step done, or a step
+ * still to come. Only "finished" may ever say the route is finished. */
+export type RouteStanding = 'none' | 'finished' | 'open';
+
+export function routeStanding(view: Pick<StationView, 'steps'>): RouteStanding {
+  if (view.steps.length === 0) return 'none';
+  return view.steps.every((s) => s.state === 'done' || s.state === 'skipped') ? 'finished' : 'open';
+}
+
+export function noRouteSentence(batchNumber: number | string): string {
+  return `Batch ${batchNumber} has no route yet, so nothing was recorded.`;
+}
+
+/** The scan's time on this device's clock, short: "1:31 pm". The server's
+ * instant when it reads as one, otherwise now. */
+export function clockTime(at?: string, now: () => Date = () => new Date()): string {
+  const parsed = at ? new Date(at) : null;
+  const when = parsed && !Number.isNaN(parsed.getTime()) ? parsed : now();
+  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(when).replace(/[\u202f\u00a0]/g, ' ').replace(/\b(AM|PM)\b/, (m) => m.toLowerCase());
+}
+
+/** "Refused — <the server's reason>"; a reason that already opens with
+ * "Refused" (the floor's 409s do) is shown as the server words it, not twice. */
+export function refusedSentence(reason: string): string {
+  return /^refused\b/i.test(reason.trim()) ? reason.trim() : `Refused — ${reason.trim()}`;
+}
+
+/** A short buzz on a recorded scan, where the phone has one; never throws. */
+export function buzz(nav: Navigator | undefined = typeof navigator === 'undefined' ? undefined : navigator) {
+  try {
+    if (nav && typeof nav.vibrate === 'function') nav.vibrate(120);
+  } catch {
+    /* a browser that refuses: the green state says it all */
+  }
 }
 
 function useNarrow(maxWidth = 480): boolean {
@@ -89,8 +148,6 @@ export default function FloorPage() {
   const [scan, setScan] = useState('');
   const [card, setCard] = useState<StationView | null>(null);
   const [scans, setScans] = useState<StationScan[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [holdNote, setHoldNote] = useState('');
   const [holding, setHolding] = useState(false);
@@ -138,8 +195,6 @@ export default function FloorPage() {
   async function lookUp(text: string) {
     const id = text.trim();
     if (!id) return;
-    setError(null);
-    setNotice(null);
     setBusy(true);
     try {
       // A ticket's barcode is the eight-character scan code: resolve it to its
@@ -154,12 +209,17 @@ export default function FloorPage() {
       const view = await getStationView(unitId);
       setCard(view);
       setScan('');
-      setLast({ outcome: 'found', batch: label ?? `Batch ${view.batch_number}`, detail: view.expected ? (view.expected_scan === 'arrived' ? `Next: arrived at ${view.expected.name}` : `Next: done with ${view.expected.name}`) : 'The route is finished' });
+      const batch = label ?? `Batch ${view.batch_number}`;
+      const standing = routeStanding(view);
+      const next = view.expected ? (view.expected_scan === 'arrived' ? `Next: arrived at ${view.expected.name}` : `Next: done with ${view.expected.name}`) : null;
+      setLast({
+        outcome: 'found',
+        sentence: standing === 'none' ? noRouteSentence(view.batch_number) : standing === 'finished' ? `${batch} · the route is finished, nothing is expected.` : `${batch} · ${next ?? 'nothing is expected at this step.'}`,
+      });
     } catch (e: unknown) {
       setCard(null);
       const words = e instanceof ApiError && e.status === 404 ? `No batch answers to "${id}" in this shop.` : e instanceof Error ? e.message : 'The scan was refused';
-      setError(words);
-      setLast({ outcome: 'refused', batch: id, detail: words });
+      setLast({ outcome: 'refused', sentence: refusedSentence(words) });
     } finally {
       setBusy(false);
     }
@@ -167,20 +227,21 @@ export default function FloorPage() {
 
   async function press(kind: 'arrived' | 'done') {
     if (!card?.expected) return;
-    setError(null);
-    setNotice(null);
     setBusy(true);
     try {
       const result = kind === 'arrived' ? await scanArrived(card.unit_id, card.expected.position, person, station) : await scanDone(card.unit_id, card.expected.position, person, station);
-      setNotice(kind === 'arrived' ? `Batch ${result.batch_number} arrived at ${result.step.name} — ${result.scanned_by}, ${station}.` : `Batch ${result.batch_number} done with ${result.step.name}${result.next_expected ? ` — next ${result.next_expected.name}` : ' — the route is finished'}.`);
-      setLast({ outcome: kind, batch: `Batch ${result.batch_number}`, detail: kind === 'arrived' ? `Arrived at ${result.step.name}` : `Done with ${result.step.name}${result.next_expected ? ` · next ${result.next_expected.name}` : ' · route finished'}` });
+      const stamp = `${clockTime(result.scanned_at)} · ${result.scanned_by || person}`;
+      setLast({
+        outcome: kind,
+        sentence: kind === 'arrived' ? `Batch ${result.batch_number} arrived at ${result.step.name} · ${stamp}` : `Batch ${result.batch_number} done with ${result.step.name} · ${stamp}${result.next_expected ? ` · next ${result.next_expected.name}` : ' · the route is finished'}`,
+      });
+      buzz();
       setCard(await getStationView(card.unit_id));
       await refreshScans();
     } catch (e: unknown) {
       // The server's own words: which scan it expected, and where.
       const words = e instanceof Error ? e.message : 'The scan was refused';
-      setError(words);
-      setLast({ outcome: 'refused', batch: `Batch ${card.batch_number}`, detail: words });
+      setLast({ outcome: 'refused', sentence: refusedSentence(words) });
       try {
         setCard(await getStationView(card.unit_id));
       } catch {
@@ -195,17 +256,15 @@ export default function FloorPage() {
   async function hold() {
     if (!card?.expected || holdNote.trim().length < 3) return;
     setBusy(true);
-    setError(null);
     try {
       const result = await holdFromStation(card.unit_id, card.expected.position, person, station, holdNote.trim());
-      setNotice(`Batch ${result.batch_number} held at ${result.step?.name ?? 'this step'} — it shows on Held with your name and the step.`);
-      setLast({ outcome: 'held', batch: `Batch ${result.batch_number}`, detail: `Held at ${result.step?.name ?? 'this step'}` });
+      setLast({ outcome: 'held', sentence: `Batch ${result.batch_number} held at ${result.step?.name ?? 'this step'} · ${clockTime()} · ${person} — it shows on Held with your name and the step.` });
       setHolding(false);
       setHoldNote('');
       setCard(await getStationView(card.unit_id));
       await refreshScans();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'The hold was refused');
+      setLast({ outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : 'The hold was refused') });
     } finally {
       setBusy(false);
     }
@@ -226,9 +285,6 @@ export default function FloorPage() {
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Floor</h1>
         <PageSentence page="floor" />
-        <p data-testid="floor-sentence" style={{ margin: 0, flexBasis: '100%', fontSize: 15, color: 'var(--sg-ink)' }}>
-          This screen is for the device at a station. Choose the station and your initials once; then scan each batch ticket when it arrives and when it leaves.
-        </p>
         {!choosing ? (
           <button type="button" onClick={() => setChoosing(true)} style={{ ...quiet, background: 'var(--sg-surface)', color: 'var(--sg-ink)', borderColor: 'var(--sg-line-2)', marginLeft: 'auto' }}>
             Station: {station} · you: {person} — change
@@ -264,10 +320,11 @@ export default function FloorPage() {
         <section style={{ ...dark, padding: narrow ? '18px 16px' : dark.padding }} aria-label={`Station ${station}`}>
           <CameraScan onScanned={(text) => lookUp(text).catch(() => undefined)} disabled={busy} />
           {last ? (
-            <div data-testid="last-scan" data-outcome={last.outcome} aria-live="polite" style={{ ...lastScanBox, background: last.outcome === 'refused' ? 'var(--sg-danger)' : last.outcome === 'held' ? 'var(--sg-chip-at)' : last.outcome === 'found' ? 'var(--sg-muted-2)' : 'var(--sg-chip-done)', color: last.outcome === 'found' || last.outcome === 'refused' ? 'var(--sg-paper)' : 'var(--sg-ink)' }}>
-              <span style={{ fontSize: 14, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.8 }}>Last scan</span>
-              <span style={{ ...mono, fontSize: narrow ? 30 : 34, fontWeight: 700, lineHeight: 1.1 }}>{last.batch}</span>
-              <span style={{ fontSize: narrow ? 20 : 22, fontWeight: 600 }}>{last.outcome === 'refused' ? `Refused — ${last.detail}` : last.detail}</span>
+            <div data-testid="last-scan" data-outcome={last.outcome} role={last.outcome === 'refused' ? 'alert' : 'status'} aria-live={last.outcome === 'refused' ? 'assertive' : 'polite'} style={{ ...resultBox, ...RESULT_COLOURS[last.outcome] }}>
+              <span style={{ fontSize: 14, textTransform: 'uppercase', letterSpacing: 1, opacity: 0.85 }}>{RESULT_LABELS[last.outcome]}</span>
+              <span data-testid={last.outcome === 'refused' ? 'floor-refusal' : 'result-sentence'} style={{ fontSize: narrow ? 22 : 26, fontWeight: 700, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
+                {last.sentence}
+              </span>
             </div>
           ) : null}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
@@ -296,14 +353,13 @@ export default function FloorPage() {
           <div id="floor-scan-help" data-testid="floor-scan-help" style={{ fontSize: 15, color: 'var(--sg-paper-muted)', marginTop: -6 }}>
             Scan the batch ticket's barcode when it arrives and when it leaves — with the camera above, a scanner, or the code typed here.
           </div>
-          {error ? <ActionResult kind="refused" testId="floor-refusal">{error}</ActionResult> : null}
-          {notice ? <ActionResult kind="done">{notice}</ActionResult> : null}
           {card ? (
             <div data-testid="station-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'baseline' }}>
-                <span style={{ ...mono, fontSize: 40, fontWeight: 700 }}>{card.batch_number}</span>
-                <span style={{ fontSize: 15, color: 'var(--sg-paper-line)' }}>
-                  {card.stock ?? 'stock —'} · {card.steps.length} steps · {card.docket_number ? `Docket ${card.docket_number}` : 'no Docket number yet'}
+                {last ? null : <span style={{ ...mono, fontSize: 22, fontWeight: 700 }}>Batch {card.batch_number}</span>}
+                <span data-testid="station-card-meta" style={{ fontSize: 15, color: 'var(--sg-paper-line)' }}>
+                  {card.stock ?? 'stock —'}
+                  {card.steps.length ? ` · ${card.steps.length} steps` : ''} · {card.docket_number ? `Docket ${card.docket_number}` : 'no Docket number yet'}
                   {card.held ? ' · HELD' : ''}
                 </span>
               </div>
@@ -328,8 +384,18 @@ export default function FloorPage() {
                       {card.expected_scan === 'done' ? expectedLabel : `Done with ${card.expected.name}`}
                     </button>
                   </>
+                ) : routeStanding(card) === 'none' ? (
+                  // The result state above already says it in full; the card
+                  // repeats it only when there is no result state to read.
+                  last ? null : (
+                    <span data-testid="station-no-route" style={{ color: 'var(--sg-paper-line)', fontSize: 17 }}>
+                      {noRouteSentence(card.batch_number)}
+                    </span>
+                  )
+                ) : routeStanding(card) === 'finished' ? (
+                  <span data-testid="station-finished" style={{ color: 'var(--sg-ok-line)' }}>The route is finished — nothing is expected.</span>
                 ) : (
-                  <span style={{ color: 'var(--sg-ok-line)' }}>The route is finished — nothing is expected.</span>
+                  <span style={{ color: 'var(--sg-paper-line)' }}>Nothing is expected at this batch right now.</span>
                 )}
                 {card.expected ? (
                   <button type="button" onClick={() => setHolding((h) => !h)} disabled={busy} style={{ ...quiet, marginLeft: narrow ? undefined : 'auto', width: narrow ? '100%' : undefined }}>
