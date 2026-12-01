@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearSession, setSession } from '../api/client';
-import { PAGE_SENTENCES, pageSentence } from '../lib/pageSentences';
+import { GUIDE_PAGES, PAGE_SENTENCES, pageSentence } from '../lib/pageSentences';
 import SettingsLayout from '../pages/settings/SettingsLayout';
 import { resetProductionShell } from '../hooks/useProductionShell';
 import type { BatchPage as BatchPageFacts } from '../types/batchPage';
@@ -230,8 +230,42 @@ describe('every page opens with its sentence', () => {
   it('every sentence says what the page is for and who uses it, as one line', () => {
     for (const [key, words] of Object.entries(PAGE_SENTENCES)) {
       expect(words.what, key).toMatch(/\.$/);
-      expect(words.who, key).toMatch(/\.$|\?"$/);
-      expect(pageSentence(key as keyof typeof PAGE_SENTENCES)).toBe(`${words.what} ${words.who}`);
+      if (words.who) expect(words.who, key).toMatch(/\.$|\?"$/);
+      expect(pageSentence(key as keyof typeof PAGE_SENTENCES)).toBe(words.who ? `${words.what} ${words.who}` : words.what);
     }
+  });
+
+  it("the Guide's lines are the sentences, verbatim (ruling 30 Nov 2026 night), and only the unnamed pages stay provisional", () => {
+    expect(pageSentence('orders')).toBe('Every line from every channel, the moment it arrives. For anyone asking what has come in and what it waits on.');
+    expect(pageSentence('batches')).toBe('The press schedule: pooled lines grouped by stock into runs of 24. For whoever decides what prints next.');
+    expect(pageSentence('batch')).toBe('One batch in full: its lines, what goes with it, its actions, its proposals, its record.');
+    expect(pageSentence('push-out')).toBe('The one confirmed decision that sends a batch to the press and to DocketManager.');
+    expect(pageSentence('proposals')).toBe('Asking before doing: an action with a reason, applied when a person approves it.');
+    expect(pageSentence('held')).toBe('Lines that cannot move yet, grouped by who clears them.');
+    expect(pageSentence('stocked-goods')).toBe('The pick list: catalogue items picked from the shelf and shipped, never printed.');
+    expect(pageSentence('products')).toBe('The product library and its stock rulings, with who ruled what.');
+    expect(pageSentence('floor')).toBe("This device's station: scan each batch ticket when it arrives and when it leaves.");
+    expect(pageSentence('settings-company')).toBe("The shop's name, mark and contact details; the reply-to on every invitation.");
+    expect(pageSentence('settings-team')).toBe('Invite people and set what they see.');
+    expect(pageSentence('settings-admin')).toBe('Members, roles, and the ledger of every admin act.');
+    expect(pageSentence('settings-audit-trail')).toBe('Every recorded act on the shop, newest first.');
+    expect(GUIDE_PAGES).toHaveLength(13);
+    const provisional = Object.entries(PAGE_SENTENCES).filter(([, w]) => w.provisional).map(([k]) => k).sort();
+    expect(provisional).toEqual(['portals', 'settings-floor', 'settings-integrations', 'settings-notifications', 'settings-stripe', 'whereabouts']);
+  });
+
+  it('Floor keeps the ruled lead line beneath the Guide\'s sentence', async () => {
+    const floor = floorPages.find((p) => p.key === 'floor')!;
+    render(
+      <MemoryRouter initialEntries={[floor.path]}>
+        <Routes>
+          <Route path={floor.route ?? floor.path} element={floor.element} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const lead = await screen.findByTestId('floor-sentence');
+    expect(lead).toHaveTextContent('This screen is for the device at a station. Choose the station and your initials once; then scan each batch ticket when it arrives and when it leaves.');
+    const sentence = screen.getByTestId('page-sentence');
+    expect(sentence.compareDocumentPosition(lead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
