@@ -79,12 +79,7 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
               Powered by <img src={TEAKY_WORDMARK} alt="Teaky" style={{ height: 30, width: 'auto', display: 'block' }} />
             </div>
           ) : null}
-          {/* Navigation (28 Nov 2026, kkqk 1a): the header link to the shop side, and the "?" to the manual. */}
-          {!readOnly ? (
-            <Link to="/dashboard" style={{ color: '#f5f0e8', fontSize: 14, fontWeight: 500, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 999, padding: '6px 12px' }} data-testid="to-admin-link">
-              ← Shop admin
-            </Link>
-          ) : null}
+          {/* One shell (rev 49 item 1, 3 of 5): no link to a second shell — the "?" to the manual, and the account menu. */}
           <HelpLink onDark />
           {/* The same account menu as the admin shell (dispatch 19 Nov 2026);
               Settings is staff's, a read-only reader gets Account and Sign out. */}
@@ -99,11 +94,6 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
           <div style={{ padding: '0 20px 20px', fontWeight: 600, color: 'var(--sg-surface)', fontSize: 15, minHeight: 38 }} data-testid="shell-name">
             {shell?.name ?? ''}
           </div>
-          {!readOnly ? (
-            <NavLink to="/dashboard" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-line-2)', textDecoration: 'none', borderBottom: '1px solid rgba(255,255,255,0.12)', marginBottom: 6 }} data-testid="dashboard-link">
-              ← Dashboard
-            </NavLink>
-          ) : null}
           {nav.map((item) =>
             item.built ? (
               <NavLink
