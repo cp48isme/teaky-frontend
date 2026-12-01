@@ -11,6 +11,7 @@ import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/product
 import type { BatchSummary } from '../../types/production';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
 import { heldOrderTargets } from './BatchesPage';
+import PageSentence from '../../components/PageSentence';
 
 /** Proposals, a floor page of its own (rev 48 walk, 30 Nov 2026, item 7).
  * Every proposal of the shop is made and decided here: the open batches and
@@ -44,6 +45,7 @@ export default function ProposalsPage({ readOnly = isShadowReader() }: { readOnl
     <ProductionLayout readOnly={readOnly}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Proposals</h1>
+        <PageSentence page="proposals" />
         <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
           {read ? `${open.length} open batch${open.length === 1 ? '' : 'es'} and ${heldOrderTargets(held).length} held order${heldOrderTargets(held).length === 1 ? '' : 's'} to propose for` : 'Reading the batches and the held orders…'}
         </span>
