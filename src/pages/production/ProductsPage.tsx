@@ -3,7 +3,7 @@ import { correctStock, getPressRunConfig, getSpecHistory, listSpecLibrary, markN
 import { specSourceWords } from '../../lib/plainWords';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import type { SpecHistoryEntry, SpecLibraryRow, SpecSource } from '../../types/production';
-import ShippingDefaults from '../../components/production/ShippingDefaults';
+import ShippingDefaults, { SHIPPING_DEFAULTS_ANCHOR } from '../../components/production/ShippingDefaults';
 import PageSentence from '../../components/PageSentence';
 
 /** Board 5: Products — the stock rulings screen (a27 item 4, ruling 20 Nov
@@ -88,6 +88,16 @@ export default function ProductsPage() {
       .then((c) => setShopStocks(Object.keys(c.docket_item_codes ?? {})))
       .catch(() => setShopStocks([]));
   }, []);
+
+  // Rev 48.1 walk (30 Nov 2026), item 5: `/production/products#shipping-defaults`
+  // landed on the product list. The block's own scroll ran when its config
+  // arrived, and the library's rows — a long table above the block — arrived
+  // after it and pushed the block below the fold. So the page scrolls to the
+  // anchor again once the rows are in, which is when the layout is final.
+  useEffect(() => {
+    if (rows.length === 0 || window.location.hash !== `#${SHIPPING_DEFAULTS_ANCHOR}`) return;
+    document.getElementById(SHIPPING_DEFAULTS_ANCHOR)?.scrollIntoView?.({ block: 'start' });
+  }, [rows]);
 
   const options = useMemo(() => stockOptions(rows, shopStocks), [rows, shopStocks]);
   const shown = useMemo(() => {
