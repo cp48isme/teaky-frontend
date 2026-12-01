@@ -73,7 +73,7 @@ describe('the batch page', () => {
     expect(within(top).getByTestId('batch-tags')).toHaveTextContent('rush');
     const rows = within(screen.getByTestId('batch-lines')).getAllByTestId('batch-line');
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByRole('link', { name: 'W7001' })).toHaveAttribute('href', '/orders/o1');
+    expect(within(rows[0]).getByRole('link', { name: 'W7001' })).toHaveAttribute('href', '/production/orders/o1?from=%2Fproduction%2Fbatches%2Fu-101&batch=101');
     expect(within(rows[1]).getByTestId('lane')).toHaveTextContent('Press run');
     expect(within(rows[1]).getByTestId('art')).toHaveTextContent('none');
     const goes = screen.getByTestId('goes-with-it');

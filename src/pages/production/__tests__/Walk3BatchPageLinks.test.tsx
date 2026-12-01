@@ -65,13 +65,13 @@ describe('the batch page links every line to where it goes', () => {
     );
     const rows = await screen.findAllByTestId('batch-line');
     const po = within(rows[0]!).getByTestId('line-order-link');
-    expect(po).toHaveAttribute('href', '/orders/o1');
+    expect(po).toHaveAttribute('href', '/production/orders/o1?from=%2Fproduction%2Fbatches%2Fu-101&batch=101');
     expect(po).toHaveTextContent('W7001');
     expect(po).toHaveStyle({ textDecoration: 'underline' });
-    expect(within(rows[0]!).getByTestId('line-art-link')).toHaveAttribute('href', '/orders/o1#order-files');
+    expect(within(rows[0]!).getByTestId('line-art-link')).toHaveAttribute('href', '/production/orders/o1?from=%2Fproduction%2Fbatches%2Fu-101&batch=101#order-files');
     expect(within(rows[0]!).getByTestId('line-art-link')).toHaveTextContent('1 file');
     const noArt = within(rows[1]!).getByTestId('line-art-link');
-    expect(noArt).toHaveAttribute('href', '/orders/o2#order-files');
+    expect(noArt).toHaveAttribute('href', '/production/orders/o2?from=%2Fproduction%2Fbatches%2Fu-101&batch=101#order-files');
     expect(noArt).toHaveTextContent('none — add art');
   });
 
