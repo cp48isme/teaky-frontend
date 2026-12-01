@@ -12,6 +12,8 @@ For RGI's administrator, signed in as the shop's **Printer Admin**: the portals,
 
 ## Your hotels: the portals
 
+*The tab opens with: "Your customers' branded ordering sites; their orders land on the same floor."*
+
 1. Press **Portals**. Each hotel is a card: its name, its status (active, draft, paused, archived), **Template** or **Multi-location**, its address (app.teakygrove.com/p/…).
 2. Press a hotel. **Details** shows **Slug**, **Type**, **Approval**, **Require PO**, **Customer classification** (Existing (RGI account before Teaky), Teaky-sold, RGI-sold) and **Revenue share rate**. The last two are set once, with **Set once** and **Confirm — set once**; "These cannot be changed in place afterwards."
 3. **Open storefront** shows the ordering page as the hotel sees it. **Manage Products** opens that hotel's catalogue (prices per pack, **Cost**, **Markup**, **Floor**, **Lead time**, **Outsourced**, **Max packs**, **Prev. DM order #**, **Status**).
@@ -20,12 +22,16 @@ For RGI's administrator, signed in as the shop's **Printer Admin**: the portals,
 
 ## Your team
 
+*The tab opens with: "Invite people and set what they see." Admin's reads "Members, roles, and the ledger of every admin act."*
+
 1. Press **Settings** → **Team**. **Invite Team Member**: the **Email**, the **Role** (Printer Admin, Portal Creator, Sales Rep, Sales Team Lead, Billing Contact, Portal Admin, Sub-Portal Admin), **Send Invite**.
 2. **Team Members** lists **Name**, **Email**, **Role**, **Portals** and **Actions**. **Edit** changes a name or role; **Admin…** opens the Admin tab.
 3. On **Admin**, deactivating, reactivating, removing or changing a role is a proposal with a reason: press **Deactivate**, **Reactivate**, **Change role** or **Remove** on the member, type **Why (kept with the record)**, press **Propose**. Under **Proposals**, **Approve** or **Decline** it (with the **Second approver** switch on, the proposer sees **Withdraw** and someone else approves).
 4. **Pending invitations** on the same tab offers **Resend** and **Revoke**, each as a proposal too.
 
 ## Orders across the hotels
+
+*The tab opens with: "Every order a hotel placed through its portal, searchable; each opens on the floor order page."*
 
 1. Press **Orders**. Every hotel's orders are in one list: **Order**, **RGI #**, **Portal**, **Date**, **Items**, **Total**, **Status**.
 2. **Search by order #, RGI # or portal** to find one hotel's orders.

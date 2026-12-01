@@ -49,7 +49,7 @@ For the person at a hotel who orders from the hotel's ordering page. Every word 
 2. A PO Box is refused: "We cannot ship to a PO Box; every shipment goes by UPS." Outside the US: "We ship within the United States today."
 3. **Freight** — "Shipped on the printer's carrier account. Billed at cost on your invoice; no freight is charged here."
 4. **PO number or reference** — "Most hotels need this on their invoice. A PO number or a name both work." Some ordering pages mark it **(required)**.
-5. **When do you need these by?** is optional. **Send proofs to (optional)** appears when something on the order needs a proof: "Leave blank and proofs go to …; you are copied either way." **Notes (optional)** go to the printer with the order.
+5. **When do you need these by?** is optional. **Send proofs to (optional)** appears when something on the order needs a proof: its help line says that if you leave it empty, proofs go to …; you are copied either way. **Notes (optional)** go to the printer with the order.
 6. "You will be invoiced for this order. No payment is taken now." Press **Place order — to be invoiced**.
 
 ## After you place the order

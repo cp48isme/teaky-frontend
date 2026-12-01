@@ -15,6 +15,8 @@ For the shop's administrator: the person who sets the shop up, keeps the team an
 
 ## Portals: one per hotel
 
+*The tab opens with: "Your customers' branded ordering sites; their orders land on the same floor."*
+
 1. Press **Portals**. Each card shows the portal's name, its status (active, draft, paused, archived), **Template** or **Multi-location** where it applies, its address (app.teakygrove.com/p/…), its type and when it was created. **+ Create Portal** starts a new one; with none yet: "No portals yet" and **Create Portal**.
 2. Press a portal. The header offers **Open storefront**, **Publish** (while the portal is a draft) and, on a template, **+ Duplicate for New Location**.
 3. **Details** lists **Slug**, **Type**, **Created Via**, **Approval**, **Self-Registration**, **Require PO**, **Customer classification** and **Revenue share rate**.
@@ -22,7 +24,7 @@ For the shop's administrator: the person who sets the shop up, keeps the team an
 5. **Branding** shows the **Logo** and the **Colors** ("No colors configured" when there are none).
 6. **Manage Products** opens the portal's products. **Open storefront →** opens the ordering page as a buyer sees it.
 7. **Invite Users**: type the address, choose **End User** or **Portal Admin**, press **Invite**. **Pending Invitations** lists what has been sent and not yet accepted.
-8. **Duplicate Portal** (from a template): type the **Location Name** and, if you want one, a **Custom Subdomain** ("Leave blank to auto-generate from location name"); press **Duplicate**. The new portal's page opens.
+8. **Duplicate Portal** (from a template): type the **Location Name** and, if you want one, a **Custom Subdomain** (left empty, one is made from the location name); press **Duplicate**. The new portal's page opens.
 
 ## Products on a portal
 
@@ -30,13 +32,15 @@ For the shop's administrator: the person who sets the shop up, keeps the team an
 2. **+ Add Product** adds a row named "New Product". **Import from File** uploads a file ("File uploaded. Processing will be implemented soon."). **Bulk reprice** opens the repricing page. **Group by category** groups the rows. **Missing DocketManager order #** keeps only products with none on file. **Search products...** filters by name, category or code.
 3. The columns are **Image**, **Name**, **Category**, **Price / pack**, **Cost**, **Markup**, **Floor**, **Pack size**, **Max packs**, **Lead time**, **Outsourced**, **Prev. DM order #**, **Status**, **Actions**. Press a cell to edit it; Enter saves, Escape cancels; the notice names the column ("Price saved", "Max packs saved").
 4. **Cost** is the vendor cost per pack, never shown to buyers; "cost not recorded" is amber. **Markup** is what the published price gives today; type a multiplier to re-price from cost. **Floor** is the lowest acceptable markup; below it the row reads **Below floor — decide** and offers **Keep price** ("Keep the hotel's price as it is and record today as its confirmed date").
-5. **Max packs** is the most a buyer may order per order ("no cap" when blank). **Lead time** is **2–5 days** or **7–10 days** ("not set" is amber and holds the order's group). **Outsourced** — "yes — its own group" — never shares a shipment.
+5. **Max packs** is the most a buyer may order per order ("no cap" when left empty). **Lead time** is **2–5 days** or **7–10 days** ("not set" is amber and holds the order's group). **Outsourced** — "yes — its own group" — never shares a shipment.
 6. **Status** is **Draft (not for sale)**, **Active (on the storefront)** or **Archived**. A draft cannot be activated without a price; the notice says why.
 7. **Options** opens **Options for …**: an **Option name** (for example "Locking system") and rows of **Label**, **Cost**, **Price / pack**, **Floor ×** and **Markup**; **+ Add option**, **Remove**, **Save options**. "The buyer must pick one; they see the label and price only."
 8. Tick rows to get **Change Category**, **Change Price** and **Delete Selected**. **Delete** on a row removes that product.
 9. **Bulk reprice**: "Sets each product's price to its cost plus a margin. Preview first; nothing changes until you apply. Prices set by hand are skipped unless you include them." Choose a **Category** (or **All categories**), type the **Margin over cost (%)**, tick **Also overwrite prices set by hand** if you mean to, and press **Preview changes**. Read the **Preview** table (**Product**, **Category**, **Cost**, **Current**, **New**, **Note** — "No cost on file" or "Price set by hand (locked)"); then press **Apply to N product(s)**. "Nothing has been written." until you do.
 
 ## Orders
+
+*The tab opens with: "Every order a hotel placed through its portal, searchable; each opens on the floor order page."*
 
 1. Press **Orders**. **New Order** opens a form to place an order on a hotel's behalf. **Search by order #, RGI # or portal**.
 2. The filters: **All**, **Missing RGI order #**, **Held for proof**, **Submitted**, **Pending Approval**, **Approved**, **In Production**, **Quality Check**, **Shipped**, **Delivered**, **Completed**, **Cancelled**.
@@ -63,6 +67,8 @@ For the shop's administrator: the person who sets the shop up, keeps the team an
 4. Rules that tag new orders by customer live on the floor's **Settings** page under **Tags by customer** (see "Floor settings" below).
 
 ## Settings
+
+*Each tab opens with its sentence. **Company** — "The shop's name, mark and contact details; the reply-to on every invitation." **Team** — "Invite people and set what they see." **Admin** — "Members, roles, and the ledger of every admin act." **Audit Trail** — "Every recorded act on the shop, newest first." **Notifications** — "What the system tells you and how." **Integrations** — "The connections to DocketManager and QuickBooks and what each has sent." **Stripe** — "How the shop takes payment through its portals."*
 
 Press **Settings**. The tabs are **Company**, **Team**, **Admin** (the shop's printer admin only), **Notifications**, **Integrations**, **Stripe** and **Audit Trail**.
 
@@ -95,7 +101,7 @@ Press **Settings**. The tabs are **Company**, **Team**, **Admin** (the shop's pr
 
 1. **MIS Integration** — choose the **MIS Provider**: None, DocketManager, Printavo, shopVOX, Manual / CSV Export, Webhook Integration. For DocketManager: **Account URL** and **API Key**. Tick **Auto-push orders on approval** if wanted. **Save Settings**; **Test Connection** answers "Connection successful!" or "Connection failed".
 2. With DocketManager: **Webhook Configuration** (the **Webhook URL** to give DocketManager, and a **Webhook Secret**) and **Queue Mapping** ("Map DocketManager queue names to Teaky order statuses."): type a **DM Queue Name**, choose a **Teaky Status**, press **Add**, then **Save Queue Mappings**.
-3. **Recent Sync Log**: press **Load** (then **Refresh**) for **Time**, **Action**, **Entity**, **Status**, **Error**.
+3. **Recent Sync Log**: press **Load** (then **Refresh**) for **Time**, **Action**, **Record**, **Status**, **Error**.
 4. **QuickBooks Online** — **Connect QuickBooks**; once connected, "Invoices are automatically created in QuickBooks when orders are placed."
 
 ### Stripe
@@ -110,8 +116,10 @@ The **Stripe** tab: "Connect your Stripe account to receive payments from orders
 
 ## Floor settings: the press, the bridge, the tags
 
+*The tab opens with: "How the floor behaves: how Batches opens, where the bridge writes files, which customers get which tags."*
+
 1. From the floor's menu press **Settings** (**Production settings**).
 2. **Batches opens as** — **Cards** or **List**: "The shop's default; a browser's own toggle on Batches overrides it there."
 3. **Bridge writes batch files to the job-tickets folder** — **Off** or **On**. "Off (the default): the bridge on the shop's PC is offered no batch files and writes nothing; it only keeps the Taylor session. Switching it on is a deliberate step taken together with the shop, and every change is recorded with who made it." There is no screen for the bridge's own token today; it is set up with Teaky.
 4. **Tags by customer** — **Add rule**, then the customer ("Customer, as the channel names it"), the channel (**Every channel**, taylor, inspire, pagedna) and the tags ("Tags, comma-separated"); **Save rules**. "Every rule needs a customer and at least one tag."
-5. The press run's own settings — the slots per batch, the sheets per run and the Docket item code for each stock — have no screen today. The stocks they name appear as the choices in the floor's **Products** dropdown.
+5. The press run's own settings — the positions per batch, the sheets per run and the Docket item code for each stock — have no screen today. The stocks they name appear as the choices in the floor's **Products** dropdown.
