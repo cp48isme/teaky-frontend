@@ -14,6 +14,26 @@ One line per thing a person can see, from rev 43 to rev 49: what you are looking
 | **Theme: System / Light / Dark** | the one shell | the round button with your initials → **Theme** | everyone on the floor |
 | The shop's own mark and **Powered by Teaky** | the one shell | the dark bar at the top of every page | everyone on the floor |
 
+## What each page is for — the line under its title
+
+| Page | Its sentence (the Teaky Floor Guide's line, as the screen shows it) |
+|---|---|
+| **All Channel Orders** | Every line from every channel, the moment it arrives. For anyone asking what has come in and what it waits on. |
+| **Batches** | The press schedule: pooled lines grouped by stock into runs of 24. For whoever decides what prints next. |
+| A batch's page | One batch in full: its lines, what goes with it, its actions, its proposals, its record. |
+| **Push out** | The one confirmed decision that sends a batch to the press and to DocketManager. |
+| **Proposals** | Asking before doing: an action with a reason, applied when a person approves it. |
+| **Held** | Lines that cannot move yet, grouped by who clears them. |
+| **Stocked goods** | The pick list: catalogue items picked from the shelf and shipped, never printed. |
+| **Products** | The product library and its stock rulings, with who ruled what. |
+| **Floor** | This device's station: scan each batch ticket when it arrives and when it leaves. |
+| **Settings** → **Company** | The shop's name, mark and contact details; the reply-to on every invitation. |
+| **Settings** → **Team** | Invite people and set what they see. |
+| **Settings** → **Admin** | Members, roles, and the ledger of every admin act. |
+| **Settings** → **Audit Trail** | Every recorded act on the shop, newest first. |
+
+The other pages (Where did this order go, Floor settings, Notifications, Integrations, Stripe, Portals, Hotel orders) carry a provisional line until the Guide names them.
+
 ## Orders, batches and what happens to them
 
 | What you are looking for | Shell | Page (how you get there) | Who sees it |
@@ -22,19 +42,19 @@ One line per thing a person can see, from rev 43 to rev 49: what you are looking
 | **Where did this order go** (its units, scans, what was pushed, what it waits on) | the floor | **All Channel Orders** → the order's **where** link | printer admin; read-only |
 | A batch: its lines, what goes with it (job ticket, imposed sheet, art), its actions, its proposals, its audit trail | the floor | **Batches** → the card or the row → the batch page | printer admin; read-only reads |
 | Batches as **Cards** or a **List**; **Open · Pushed out · Done · All**; the search | the floor | **Batches** | printer admin; read-only |
-| **Push out** a batch: the files, the blanks and the Docket order shown first; one **Confirm** | the floor | the batch page → **Push out** → the confirmation page | printer admin |
+| **Push out** a batch: the files, the empty positions and the Docket order shown first; one **Confirm** | the floor | the batch page → **Push out** → the confirmation page | printer admin |
 | Whether a push-out is **sent to DocketManager or only recorded** (the Docket send switch) | the floor | the banner on the push-out page; the switch itself is **Settings** → **Integrations** | printer admin |
 | **Mark done** (a batch finished by hand, with a reason) | the floor | the batch page → **Mark done…** | printer admin |
-| A **half batch** (12 slots), and what stays / what goes back to the pool | the floor | the batch page → **Propose a short run** → the proposal | printer admin |
-| **Proposals**: propose with a reason, approve, decline, withdraw; **Waiting** and **Decided** | the floor | **Batches** → **Proposals** (the one home); a batch's own proposals on its page | printer admin; read-only reads |
-| Propose something for a **held order** without finding it again | the floor | **Held** → the order's **Propose…** link (opens the form on Batches, filled in) | printer admin |
+| A **half batch** (12 positions), and what stays / what goes back to the pool | the floor | the batch page → **Propose a short run** → the proposal | printer admin |
+| **Proposals**: propose with a reason, approve, decline, withdraw; **Waiting** and **Decided** | the floor | **Proposals** in the floor's menu (the one home; **Batches** shows "N proposals waiting →"); a batch's own proposals on its page | printer admin; read-only reads |
+| Propose something for a **held order** without finding it again | the floor | **Held** → the order's **Propose…** link (opens the form on the Proposals page, filled in) | printer admin |
 | Why an action was **refused** | the floor | in words, beside the button that was pressed | printer admin |
 | **Held** orders: stock unknown, two stocks, oversize, proof not approved, missing art; **Split by stock**, **Always split** | the floor | **Held** | printer admin |
 | Tags on an order: the chips, the filter, editing them | the floor | **All Channel Orders** and **Batches** (the row's editor); the hotel order's page → **Details** | printer admin |
 | **Tags by customer** (the rule intake applies) | Settings | **Settings** → **Floor** → **Tags by customer** | printer admin |
 | **Stocked goods**: to pick / picked, **Mark picked…**, the shipping row file | the floor | **Stocked goods** | printer admin |
 | The **stock ruling** for a product (the one dropdown; the history behind **Details**) | the floor | **Products** | printer admin |
-| The station view: scan **Arrived** / **Done**, **hold this batch** | the floor | **Floor** | printer admin |
+| The station page: **Scan with the camera**, **Arrived** / **Done**, **hold this batch** | the floor | **Floor** | printer admin |
 | **Batches opens as** Cards or List for the whole shop; **Bridge writes batch files** off / on | Settings | **Settings** → **Floor** | printer admin |
 
 ## Settings — the hotels, the orders they place, the team, the shop
