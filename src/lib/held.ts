@@ -1,7 +1,7 @@
 import type { Path } from '../types/path';
 import type { HeldQueueEntry, HoldResolution, QueueHold } from '../types/releaseUnit';
 import type { Order } from '../types/order';
-import type { StockEvidence, TaylorPoolLine } from '../types/production';
+import type { LineHoldWarning, StockEvidence, TaylorPoolLine } from '../types/production';
 
 /** Board 4 (Held): two lists. "Waiting for a fact" clears itself when the
  * thing arrives — nobody decides it. "Needs a decision" has the facts and
@@ -158,4 +158,14 @@ export function onePressResolution(stock: string, evidence: StockEvidence[]): Ho
 export function stockChoices(leading: string | null, known: string[] = ['80#', '100#', '120#', '16 C2S']): string[] {
   const rest = known.filter((s) => s !== leading);
   return leading ? [leading, ...rest] : rest;
+}
+
+/** Holds on the batch's lines, in one sentence for the card: a warning that
+ * never stops a scan (backend #363). Before #363 any open hold showed as
+ * "HELD" and refused the scan; now HELD is the batch's own hold only, so the
+ * card says the line holds out loud instead of dropping them. */
+export function lineHoldSentence(holds: LineHoldWarning[]): string {
+  const titles = [...new Set(holds.map((h) => REASONS[h.reason]?.title ?? h.reason.replace(/_/g, ' ')))];
+  const lines = holds.length === 1 ? '1 line of this batch is' : `${holds.length} lines of this batch are`;
+  return `Heads up: ${lines} on hold (${titles.join(', ')}). The scan still counts; Held has the detail.`;
 }

@@ -245,7 +245,21 @@ export interface StationView {
   steps: RouteStep[];
   expected: RouteStep | null;
   expected_scan: 'arrived' | 'done' | null;
+  /** The batch's own hold ("Hold this batch"): a scan is refused while it is
+   * open (backend #363, ruling 1 Dec 2026, 16:00). A hold on one of its lines
+   * is not this; it comes in line_holds. */
   held: boolean;
+  /** Open holds on the batch's lines (e.g. no art file yet): a warning, never
+   * a refusal. Absent from a backend older than #363. */
+  line_holds?: LineHoldWarning[];
+}
+
+export interface LineHoldWarning {
+  hold_id: string;
+  line_item_id: string;
+  reason: string;
+  detail: string | null;
+  opened_at: string;
 }
 
 export interface StationScan {
