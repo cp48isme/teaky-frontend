@@ -6,6 +6,7 @@ import CameraScan from '../../components/production/CameraScan';
 import { ageText } from '../../lib/production';
 import { isScanCode } from '../../lib/scanCode';
 import type { RouteStep, StationScan, StationView } from '../../types/production';
+import { lineHoldSentence } from '../../lib/held';
 import PageSentence from '../../components/PageSentence';
 
 /** Board 3: the station view — one station per device, chosen once and
@@ -363,6 +364,11 @@ export default function FloorPage() {
                   {card.held ? ' · HELD' : ''}
                 </span>
               </div>
+              {card.line_holds?.length ? (
+                <div data-testid="station-line-holds" role="note" style={{ fontSize: 15, color: 'var(--sg-paper)', borderLeft: '3px solid var(--sg-danger)', paddingLeft: 10 }}>
+                  {lineHoldSentence(card.line_holds)}
+                </div>
+              ) : null}
               <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                 {card.steps.map((s) => (
                   <li key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
