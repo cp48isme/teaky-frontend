@@ -18,6 +18,7 @@ import GoesWithIt, { artText } from '../../components/production/GoesWithIt';
 import PageSentence from '../../components/PageSentence';
 import PathStrip from '../../components/production/PathStrip';
 import NoteButton from '../../components/production/NoteButton';
+import StepTimeline from '../../components/production/StepTimeline';
 import { addUnitNote } from '../../api/notes';
 
 export { artText };
@@ -248,6 +249,15 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
           ) : null}
 
           <ProposalsPanel targets={pushable(b) || !b.marked_done_at ? [{ target_kind: 'release_unit', target_id: unitId, label: batchName(b) }] : []} readOnly={readOnly} focusTargetId={unitId} />
+
+          {readOnly ? null : (
+            // Ruling 3 Dec 2026: each recorded step can be corrected; the
+            // original stays, marked, with the correction under it.
+            <section style={card} aria-labelledby="steps-heading" data-testid="batch-steps">
+              <h2 id="steps-heading" style={h2}>Steps recorded</h2>
+              <StepTimeline unitId={unitId} refreshKey={facts} onCorrected={() => void load()} />
+            </section>
+          )}
 
           <section style={card} aria-labelledby="audit-heading" data-testid="batch-audit">
             <h2 id="audit-heading" style={h2}>Audit trail</h2>
