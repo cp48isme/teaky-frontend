@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/client';
-import { getStationView, holdFromStation, listStationScans, resolveBarcode, scanArrived, scanDone } from '../../api/production';
+import { getStationView, holdFromStation, listStationScans, resolveBarcode, scanArrived, scanDone, undoScan } from '../../api/production';
+import { clearUnitHold } from '../../api/releaseUnits';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import CameraScan from '../../components/production/CameraScan';
 import { ageText } from '../../lib/production';
 import { isScanCode } from '../../lib/scanCode';
 import type { RouteStep, StationScan, StationView } from '../../types/production';
 import { lineHoldSentence } from '../../lib/held';
+import { UNDO_SECONDS, heldSentence, wantsFlash } from '../../lib/floorFeedback';
 import PageSentence from '../../components/PageSentence';
 
 /** Board 3: the station view — one station per device, chosen once and
@@ -65,7 +67,7 @@ const resultBox: React.CSSProperties = { width: '100%', boxSizing: 'border-box',
 /** What the last scan did, in words a person reads from across the bench:
  * one sentence, the batch number in it once. */
 export interface LastScan {
-  outcome: 'arrived' | 'done' | 'held' | 'refused' | 'found';
+  outcome: 'arrived' | 'done' | 'held' | 'refused' | 'found' | 'undone' | 'released';
   sentence: string;
 }
 
@@ -75,6 +77,8 @@ const RESULT_COLOURS: Record<LastScan['outcome'], { background: string; color: s
   held: { background: 'var(--sg-chip-at)', color: 'var(--sg-chip-at-ink)' },
   refused: { background: 'var(--sg-danger)', color: 'var(--sg-paper)' },
   found: { background: 'var(--sg-muted-2)', color: 'var(--sg-paper)' },
+  undone: { background: 'var(--sg-muted-2)', color: 'var(--sg-paper)' },
+  released: { background: 'var(--sg-chip-done)', color: 'var(--sg-chip-done-ink)' },
 };
 
 const RESULT_LABELS: Record<LastScan['outcome'], string> = {
@@ -83,6 +87,8 @@ const RESULT_LABELS: Record<LastScan['outcome'], string> = {
   held: 'Held',
   refused: 'Not recorded',
   found: 'Found',
+  undone: 'Undone',
+  released: 'Released',
 };
 
 /** Where a batch's route stands: no steps at all, every step done, or a step
@@ -153,6 +159,11 @@ export default function FloorPage() {
   const [holdNote, setHoldNote] = useState('');
   const [holding, setHolding] = useState(false);
   const [last, setLast] = useState<LastScan | null>(null);
+  // The Undo offer after this person's accepted scan here: which batch, until when.
+  const [undoable, setUndoable] = useState<{ unitId: string; until: number } | null>(null);
+  const [clock, setClock] = useState(() => Date.now());
+  const [releaseNote, setReleaseNote] = useState('');
+  const [flash, setFlash] = useState<'ok' | 'bad' | null>(null);
   const scanRef = useRef<HTMLInputElement>(null);
   const narrow = useNarrow();
 
@@ -176,6 +187,28 @@ export default function FloorPage() {
       window.removeEventListener('pageshow', reread);
     };
   }, []);
+
+  // The Undo countdown: one tick a second while the offer stands, then gone.
+  useEffect(() => {
+    if (!undoable) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setClock(now);
+      if (now >= undoable.until) setUndoable(null);
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [undoable]);
+
+  useEffect(() => {
+    if (!flash) return;
+    const timer = window.setTimeout(() => setFlash(null), 350);
+    return () => window.clearTimeout(timer);
+  }, [flash]);
+
+  function signal(kind: 'ok' | 'bad') {
+    if (kind === 'ok') buzz();
+    if (wantsFlash()) setFlash(kind);
+  }
 
   const refreshScans = useCallback(async () => {
     try {
@@ -209,6 +242,7 @@ export default function FloorPage() {
       }
       const view = await getStationView(unitId);
       setCard(view);
+      setUndoable(null);
       setScan('');
       const batch = label ?? `Batch ${view.batch_number}`;
       const standing = routeStanding(view);
@@ -221,6 +255,7 @@ export default function FloorPage() {
       setCard(null);
       const words = e instanceof ApiError && e.status === 404 ? `No batch answers to "${id}" in this shop.` : e instanceof Error ? e.message : 'The scan was refused';
       setLast({ outcome: 'refused', sentence: refusedSentence(words) });
+      signal('bad');
     } finally {
       setBusy(false);
     }
@@ -236,13 +271,16 @@ export default function FloorPage() {
         outcome: kind,
         sentence: kind === 'arrived' ? `Batch ${result.batch_number} arrived at ${result.step.name} · ${stamp}` : `Batch ${result.batch_number} done with ${result.step.name} · ${stamp}${result.next_expected ? ` · next ${result.next_expected.name}` : ' · the route is finished'}`,
       });
-      buzz();
+      signal('ok');
+      setUndoable({ unitId: card.unit_id, until: Date.now() + UNDO_SECONDS * 1000 });
+      setClock(Date.now());
       setCard(await getStationView(card.unit_id));
       await refreshScans();
     } catch (e: unknown) {
       // The server's own words: which scan it expected, and where.
       const words = e instanceof Error ? e.message : 'The scan was refused';
       setLast({ outcome: 'refused', sentence: refusedSentence(words) });
+      signal('bad');
       try {
         setCard(await getStationView(card.unit_id));
       } catch {
@@ -254,18 +292,62 @@ export default function FloorPage() {
     }
   }
 
+  async function undo() {
+    if (!undoable) return;
+    const unitId = undoable.unitId;
+    setBusy(true);
+    try {
+      const result = await undoScan(unitId, person, station);
+      setUndoable(null);
+      setLast({ outcome: 'undone', sentence: `Undone — batch ${result.batch_number} is back to ${result.step.name} (${result.step.state}) · ${clockTime(result.undone_at)} · ${result.scanned_by || person}` });
+      signal('ok');
+      setCard(await getStationView(unitId));
+      await refreshScans();
+    } catch (e: unknown) {
+      setUndoable(null);
+      setLast({ outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : 'The undo was refused') });
+      signal('bad');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function release() {
+    const holds = card?.batch_holds ?? [];
+    if (!card || !holds.length || releaseNote.trim().length < 3) return;
+    setBusy(true);
+    try {
+      for (const h of holds) {
+        await clearUnitHold(card.unit_id, h.hold_id, { evidence_kind: 'in_person', evidence_note: `${releaseNote.trim()} (${person}${station ? ` at ${station}` : ''})` });
+      }
+      setLast({ outcome: 'released', sentence: `Batch ${card.batch_number} released · ${clockTime()} · ${person} — “${releaseNote.trim()}”` });
+      setReleaseNote('');
+      signal('ok');
+      setCard(await getStationView(card.unit_id));
+      await refreshScans();
+    } catch (e: unknown) {
+      setLast({ outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : 'The release was refused') });
+      signal('bad');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function hold() {
     if (!card?.expected || holdNote.trim().length < 3) return;
     setBusy(true);
     try {
       const result = await holdFromStation(card.unit_id, card.expected.position, person, station, holdNote.trim());
-      setLast({ outcome: 'held', sentence: `Batch ${result.batch_number} held at ${result.step?.name ?? 'this step'} · ${clockTime()} · ${person} — it shows on Held with your name and the step.` });
+      setUndoable(null);
+      setLast({ outcome: 'held', sentence: `Batch ${result.batch_number} held at ${result.step?.name ?? 'this step'} · ${clockTime()} · ${person} — “${holdNote.trim()}” — it shows on Held with your name and the step.` });
+      signal('ok');
       setHolding(false);
       setHoldNote('');
       setCard(await getStationView(card.unit_id));
       await refreshScans();
     } catch (e: unknown) {
       setLast({ outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : 'The hold was refused') });
+      signal('bad');
     } finally {
       setBusy(false);
     }
@@ -283,6 +365,14 @@ export default function FloorPage() {
 
   return (
     <ProductionLayout footnote="The job ticket's barcode is the ticket code. The floor touches only Teaky; Docket keeps the record.">
+      {flash ? (
+        <div
+          data-testid="floor-flash"
+          data-kind={flash}
+          aria-hidden="true"
+          style={{ position: 'fixed', inset: 0, zIndex: 50, pointerEvents: 'none', background: flash === 'ok' ? 'var(--sg-ok, #2e7d32)' : 'var(--sg-danger)', opacity: 0.35 }}
+        />
+      ) : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Floor</h1>
         <PageSentence page="floor" />
@@ -326,6 +416,11 @@ export default function FloorPage() {
               <span data-testid={last.outcome === 'refused' ? 'floor-refusal' : 'result-sentence'} style={{ fontSize: narrow ? 22 : 26, fontWeight: 700, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
                 {last.sentence}
               </span>
+              {undoable && clock < undoable.until ? (
+                <button type="button" data-testid="floor-undo" onClick={() => undo().catch(() => undefined)} disabled={busy} style={{ ...quiet, alignSelf: 'flex-start', marginTop: 6 }}>
+                  Undo ({Math.max(1, Math.ceil((undoable.until - clock) / 1000))} s)
+                </button>
+              ) : null}
             </div>
           ) : null}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
@@ -364,6 +459,19 @@ export default function FloorPage() {
                   {card.held ? ' · HELD' : ''}
                 </span>
               </div>
+              {card.held ? (
+                <div data-testid="station-held" role="note" style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 17, color: 'var(--sg-paper)', borderLeft: '4px solid var(--sg-danger)', paddingLeft: 12 }}>
+                  <span data-testid="station-held-reason" style={{ fontWeight: 700 }}>
+                    {heldSentence(card.batch_number, card.batch_holds ?? [])}
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+                    <input aria-label="Release note" value={releaseNote} onChange={(e) => setReleaseNote(e.target.value)} placeholder="What was done (shows with your name)" style={{ flex: '1 1 260px', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--sg-muted-2)', background: 'var(--sg-ink)', color: 'var(--sg-paper)', font: 'inherit', minHeight: 44 }} />
+                    <button type="button" data-testid="station-release" onClick={() => release().catch(() => undefined)} disabled={busy || releaseNote.trim().length < 3 || !(card.batch_holds ?? []).length} style={{ ...quiet, width: narrow ? '100%' : undefined }}>
+                      Release batch {card.batch_number}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               {card.line_holds?.length ? (
                 <div data-testid="station-line-holds" role="note" style={{ fontSize: 15, color: 'var(--sg-paper)', borderLeft: '3px solid var(--sg-danger)', paddingLeft: 10 }}>
                   {lineHoldSentence(card.line_holds)}
@@ -381,7 +489,7 @@ export default function FloorPage() {
                 ))}
               </ol>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-                {card.expected && expectedLabel ? (
+                {card.held ? null : card.expected && expectedLabel ? (
                   <>
                     <button type="button" data-testid="scan-arrived" disabled={busy || card.expected_scan !== 'arrived'} onClick={() => press('arrived')} style={{ ...(card.expected_scan === 'arrived' ? go : btn), width: narrow ? '100%' : undefined }}>
                       Arrived at {card.expected.name}
@@ -403,13 +511,13 @@ export default function FloorPage() {
                 ) : (
                   <span style={{ color: 'var(--sg-paper-line)' }}>Nothing is expected at this batch right now.</span>
                 )}
-                {card.expected ? (
+                {card.expected && !card.held ? (
                   <button type="button" onClick={() => setHolding((h) => !h)} disabled={busy} style={{ ...quiet, marginLeft: narrow ? undefined : 'auto', width: narrow ? '100%' : undefined }}>
                     A problem? Hold this batch
                   </button>
                 ) : null}
               </div>
-              {holding && card.expected ? (
+              {holding && card.expected && !card.held ? (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                   <input aria-label="Why" value={holdNote} onChange={(e) => setHoldNote(e.target.value)} placeholder="What is wrong (shows on Held with your name and the step)" style={{ flex: '1 1 320px', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--sg-muted-2)', background: 'var(--sg-ink)', color: 'var(--sg-paper)', font: 'inherit', minHeight: 44 }} />
                   <button type="button" onClick={hold} disabled={busy || holdNote.trim().length < 3} style={{ ...quiet, width: narrow ? '100%' : undefined }}>
@@ -427,7 +535,8 @@ export default function FloorPage() {
               scans.slice(0, 6).map((s, i) => (
                 <span key={`${s.at}-${i}`} style={{ marginRight: 14 }}>
                   <span style={mono}>{s.batch_number ?? '?'}</span> {s.scan === 'refused' ? 'refused' : s.scan === 'hold' ? 'held' : s.scan}
-                  {s.step ? ` · ${s.step}` : ''} · {ageText(Math.max(0, Math.round((Date.now() - new Date(s.at).getTime()) / 1000)))} ago · {s.scanned_by}
+                  {s.step ? ` · ${s.step}` : ''}
+                  {s.scan === 'hold' && s.detail.startsWith('held: ') ? ` — ${s.detail.slice('held: '.length)}` : ''} · {ageText(Math.max(0, Math.round((Date.now() - new Date(s.at).getTime()) / 1000)))} ago · {s.scanned_by}
                 </span>
               ))
             ) : (

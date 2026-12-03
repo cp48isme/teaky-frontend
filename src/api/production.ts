@@ -1,6 +1,6 @@
 import { apiRequest, getAccessToken } from './client';
 import type { BatchPage } from '../types/batchPage';
-import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine,
+import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, ScanUndoResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine,
   MarkPickedResult,
   StockedGoodsUnit,
   BarcodeResolution,
@@ -111,6 +111,15 @@ export async function scanArrived(unitId: string, position: number, scannedBy: s
 
 export async function scanDone(unitId: string, position: number, scannedBy: string, station: string): Promise<ScanResult> {
   return apiRequest<ScanResult>(`/release-units/${unitId}/steps/${position}/done`, {
+    method: 'POST',
+    body: JSON.stringify({ scanned_by: scannedBy, station }),
+  });
+}
+
+/** Undo the last scan this person recorded at this station, within the
+ * server's window (ten seconds, backend #363); refused with the reason otherwise. */
+export async function undoScan(unitId: string, scannedBy: string, station: string): Promise<ScanUndoResult> {
+  return apiRequest<ScanUndoResult>(`/release-units/${unitId}/scans/undo`, {
     method: 'POST',
     body: JSON.stringify({ scanned_by: scannedBy, station }),
   });

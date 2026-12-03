@@ -237,6 +237,17 @@ export interface RouteStep {
   note: string | null;
 }
 
+/** An open hold on the batch itself, with what is wrong as the person wrote
+ * it (3 Dec 2026, R1–R3): the station shows it and releases it by its id. */
+export interface BatchHold {
+  hold_id: string;
+  reason: string;
+  why: string;
+  detail: string;
+  opened_by: string | null;
+  opened_at: string;
+}
+
 export interface StationView {
   unit_id: string;
   batch_number: number;
@@ -249,6 +260,8 @@ export interface StationView {
    * open (backend #363, ruling 1 Dec 2026, 16:00). A hold on one of its lines
    * is not this; it comes in line_holds. */
   held: boolean;
+  /** The batch's own open holds with their reasons (3 Dec 2026). */
+  batch_holds?: BatchHold[];
   /** Open holds on the batch's lines (e.g. no art file yet): a warning, never
    * a refusal. Absent from a backend older than #363. */
   line_holds?: LineHoldWarning[];
@@ -264,7 +277,7 @@ export interface LineHoldWarning {
 
 export interface StationScan {
   at: string;
-  scan: 'arrived' | 'done' | 'refused' | 'hold';
+  scan: 'arrived' | 'done' | 'refused' | 'hold' | 'undone';
   unit_id: string;
   batch_number: number | null;
   position: number | null;
@@ -279,6 +292,18 @@ export interface ScanResult {
   batch_number: number;
   step: RouteStep;
   scanned_at: string;
+  scanned_by: string;
+  station: string;
+  next_expected: RouteStep | null;
+}
+
+/** The ten-second Undo's answer (backend #363): the step moved back one. */
+export interface ScanUndoResult {
+  unit_id: string;
+  batch_number: number;
+  step: RouteStep;
+  undone_scan_id: string;
+  undone_at: string;
   scanned_by: string;
   station: string;
   next_expected: RouteStep | null;

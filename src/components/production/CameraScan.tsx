@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { colors } from './ProductionLayout';
+import { CAMERA_CONSTRAINTS, TICKET_FORMATS, torchControl, type TorchSwitch } from '../../lib/cameraConfig';
 
 /** The phone's camera as the scanner (rev 49, 30 Nov 2026, item 6). One big
  * button opens the camera; the decoder reads the ticket's Code 128 (and a QR
@@ -10,27 +11,34 @@ import { colors } from './ProductionLayout';
 
 export type CameraState = 'idle' | 'starting' | 'scanning' | 'unavailable' | 'denied';
 
-type Controls = { stop: () => void };
+type Controls = {
+  stop: () => void;
+  /** Present only when the camera reports a light (torch) it can switch. */
+  setTorch?: TorchSwitch;
+};
 
 export interface Decoder {
   /** Starts decoding from the chosen camera into `video`; `onText` fires once per read. */
   start(video: HTMLVideoElement, onText: (text: string) => void): Promise<Controls>;
 }
 
-/** The decoder behind the button: zxing's browser reader, limited to the two
- * symbologies a ticket could carry. Separated so a test can hand in a fake. */
+/** The decoder behind the button: zxing's browser reader, limited to the
+ * ticket's symbology. Separated so a test can hand in a fake. */
 export async function loadZxingDecoder(): Promise<Decoder> {
   const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([import('@zxing/browser'), import('@zxing/library')]);
   const hints = new Map();
-  hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.CODE_128, BarcodeFormat.QR_CODE]);
+  hints.set(
+    DecodeHintType.POSSIBLE_FORMATS,
+    TICKET_FORMATS.map((f) => BarcodeFormat[f]),
+  );
   hints.set(DecodeHintType.TRY_HARDER, true);
   const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 150 });
   return {
     async start(video, onText) {
-      const controls = await reader.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' } } }, video, (result) => {
+      const controls = await reader.decodeFromConstraints(CAMERA_CONSTRAINTS, video, (result) => {
         if (result) onText(result.getText());
       });
-      return { stop: () => controls.stop() };
+      return { stop: () => controls.stop(), setTorch: torchControl(video) };
     },
   };
 }
@@ -45,6 +53,7 @@ const quiet: React.CSSProperties = { minHeight: 48, borderRadius: 10, border: '1
 export default function CameraScan({ onScanned, disabled = false, loadDecoder = loadZxingDecoder }: { onScanned: (text: string) => void; disabled?: boolean; loadDecoder?: () => Promise<Decoder> }) {
   const [state, setState] = useState<CameraState>(() => (cameraAvailable() ? 'idle' : 'unavailable'));
   const [problem, setProblem] = useState<string | null>(null);
+  const [torch, setTorch] = useState<{ available: boolean; on: boolean }>({ available: false, on: false });
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<Controls | null>(null);
   const onScannedRef = useRef(onScanned);
@@ -53,6 +62,7 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
   function stop() {
     controlsRef.current?.stop();
     controlsRef.current = null;
+    setTorch({ available: false, on: false });
     setState((s) => (s === 'unavailable' ? s : 'idle'));
   }
 
@@ -71,9 +81,11 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
         handed = true;
         controlsRef.current?.stop();
         controlsRef.current = null;
+        setTorch({ available: false, on: false });
         setState('idle');
         onScannedRef.current(text);
       });
+      setTorch({ available: Boolean(controlsRef.current?.setTorch), on: false });
       setState('scanning');
     } catch (e: unknown) {
       controlsRef.current = null;
@@ -88,6 +100,19 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
         setState('idle');
         setProblem(`The camera could not start: ${e instanceof Error ? e.message : 'unknown'}. Use the scanner or type the ticket code below.`);
       }
+    }
+  }
+
+  async function toggleTorch() {
+    const set = controlsRef.current?.setTorch;
+    if (!set) return;
+    const on = !torch.on;
+    try {
+      await set(on);
+      setTorch({ available: true, on });
+    } catch {
+      // The browser said it had a light and then refused it: stop offering it.
+      setTorch({ available: false, on: false });
     }
   }
 
@@ -113,17 +138,22 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
           <div
             data-testid="camera-guide"
             aria-hidden="true"
-            style={{ position: 'absolute', left: '10%', right: '10%', top: '50%', height: '32%', transform: 'translateY(-50%)', border: '3px solid #fff', borderRadius: 10, boxShadow: '0 0 0 2px rgba(0,0,0,0.55), 0 0 0 9999px rgba(0,0,0,0.28)', pointerEvents: 'none' }}
+            style={{ position: 'absolute', left: '4%', right: '4%', top: '50%', height: '60%', transform: 'translateY(-50%)', border: '3px solid #fff', borderRadius: 10, boxShadow: '0 0 0 2px rgba(0,0,0,0.55), 0 0 0 9999px rgba(0,0,0,0.18)', pointerEvents: 'none' }}
           />
           <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 10, textAlign: 'center', color: '#fff', fontSize: 15, fontWeight: 600, textShadow: '0 1px 3px rgba(0,0,0,0.9)', pointerEvents: 'none' }}>
-            Barcode inside the box
+            Barcode anywhere in the frame
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 16, color: 'var(--sg-paper-line)' }} aria-live="polite">
             {state === 'starting' ? 'Starting the camera…' : 'Point at the ticket’s barcode; it reads on its own.'}
           </span>
-          <button type="button" data-testid="camera-close" onClick={stop} style={{ ...quiet, marginLeft: 'auto' }}>
+          {torch.available ? (
+            <button type="button" data-testid="camera-torch" aria-pressed={torch.on} onClick={() => toggleTorch().catch(() => undefined)} style={{ ...quiet, marginLeft: 'auto' }}>
+              {torch.on ? 'Light off' : 'Light on'}
+            </button>
+          ) : null}
+          <button type="button" data-testid="camera-close" onClick={stop} style={{ ...quiet, marginLeft: torch.available ? undefined : 'auto' }}>
             Close camera
           </button>
         </div>
