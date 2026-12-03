@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import StepTimeline from '../StepTimeline';
@@ -158,5 +158,23 @@ describe('StepTimeline', () => {
     await waitFor(() => expect(correctStepEvent).toHaveBeenCalledWith('u-7', 'a1', { corrected_by: 'AH', reason: 'other desk', person: 'DB', station: 'Prepress 2' }));
     expect(undoBackToStepEvent).not.toHaveBeenCalled();
     expect(await screen.findByTestId('step-correction-result')).toHaveTextContent(/station → Prepress 2/);
+  });
+
+  it("shows a time refused as out of order (ruling 5) in the server's words, naming the step to amend first", async () => {
+    const d1 = event({ event_id: 'd1' });
+    getStepEvents.mockResolvedValue(timeline([event({ event_id: 'a1', kind: 'arrived', to_state: 'at' }), d1, event({ event_id: 'a2', kind: 'arrived', position: 2, step: 'Press', to_state: 'at' })]));
+    const words = "Refused: the corrected time is after step 2 'Press' arrived — amend that arrival first; nothing was changed.";
+    correctStepEvent.mockRejectedValue(new Error(words));
+    render(<StepTimeline unitId="u-7" person="AH" />);
+    const rows = await screen.findAllByTestId('step-event');
+    await userEvent.click(within(rows[1]!).getByTestId('step-correct'));
+    await userEvent.click(screen.getByLabelText(/The time, person or station is wrong/));
+    fireEvent.change(screen.getByLabelText('The right time'), { target: { value: '2026-12-03T16:10' } });
+    await userEvent.type(screen.getByLabelText('Why'), 'scanned done too early');
+    await userEvent.click(screen.getByTestId('step-correct-save'));
+    await waitFor(() => expect(correctStepEvent).toHaveBeenCalledWith('u-7', 'd1', { corrected_by: 'AH', reason: 'scanned done too early', at: new Date('2026-12-03T16:10').toISOString() }));
+    expect(await screen.findByTestId('step-correct-refusal')).toHaveTextContent(words);
+    // The form stays open with the time as entered, so the person can amend the named step first or change it.
+    expect(screen.getByLabelText('The right time')).toHaveValue('2026-12-03T16:10');
   });
 });

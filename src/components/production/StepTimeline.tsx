@@ -10,7 +10,9 @@ import ActionResult from './ActionResult';
  * "void", with each correction under it (who, when, why). The form asks for
  * void or the right time/person/station (a scan) or the right words/station
  * (a hold or a release), and always why. Human-first (ruling 3 Dec evening):
- * any step's details are amended whatever followed it; "it did not happen"
+ * any step's details are amended while later steps exist — a corrected time
+ * stays between the recorded times either side of it, else the server
+ * refuses naming the step to amend first (ruling 5, 3 Dec late); "it did not happen"
  * on a step with later steps is "Undo back to this step" — it lists the later
  * steps it voids too, newest first, one reason, one confirm, all or none.
  * The server decides: its refusal is shown as it words it (never past a
