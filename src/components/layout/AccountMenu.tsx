@@ -1,11 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { logout as apiLogout } from '../../api/auth';
+import { sessionNavigation, switchOrganization } from '../../api/client';
 import { useOptionalAuth } from '../../contexts/AuthContext';
 import { initialsFor, labelFor, signedInIdentity, type SignedInIdentity } from '../../lib/identity';
 import { loadCurrentUser } from '../../lib/currentUser';
+import { useMyShops } from '../../hooks/useMyShops';
 import { useThemePreference, type ThemePreference } from '../../lib/theme';
 import type { MeResponse } from '../../types/auth';
+
+/** Where a switch of shop goes: a full load of the landing, which sends the
+ * person on to their own place in the new shop. The reload is the point — no
+ * page keeps another shop's data, and the session comes back through the
+ * server's remembered shop (ruling 3 Dec 2026). An object so tests can
+ * observe it. */
+export const shopNavigation = {
+  toHome(): void {
+    window.location.assign('/');
+  },
+};
 
 /** The account menu both shells share (dispatch 19 Nov 2026): the avatar with
  * the person's initials; the menu names the person — from GET /auth/me (the
@@ -13,7 +26,9 @@ import type { MeResponse } from '../../types/auth';
  * sign-in as the fallback only while that request is in flight or has
  * failed — never the user id. It offers Account, Settings (staff only where
  * the shell says so) and Sign out, which ends the session on the server at
- * once (#272) and clears this browser. */
+ * once (#272) and clears this browser. Shop selection (ruling 3 Dec 2026):
+ * the current shop's name is always shown beside the avatar, and a person who
+ * holds roles in more than one shop switches here. */
 export default function AccountMenu({ showSettings = true, onDark = false }: { showSettings?: boolean; onDark?: boolean }) {
   const auth = useOptionalAuth();
   const navigate = useNavigate();
@@ -44,6 +59,9 @@ export default function AccountMenu({ showSettings = true, onDark = false }: { s
   const identity: SignedInIdentity = me
     ? { email: me.email, displayName: me.display_name }
     : signedInIdentity();
+  const shops = useMyShops(`${auth?.ready}:${auth?.authenticated}`);
+  const currentShop = shops.find((shop) => shop.current) ?? null;
+  const [switching, setSwitching] = useState(false);
   const label = labelFor(identity);
   const initials = initialsFor(identity);
 
@@ -55,6 +73,17 @@ export default function AccountMenu({ showSettings = true, onDark = false }: { s
     navigate('/login');
   };
 
+  const handleSwitch = async (organizationId: string) => {
+    setSwitching(true);
+    // POST /auth/refresh naming the shop: the server checks the person holds
+    // it and remembers it. A refusal ends the session (the server clears the
+    // cookie), so the person signs in again.
+    const switched = await switchOrganization(organizationId);
+    setOpen(false);
+    if (switched) shopNavigation.toHome();
+    else sessionNavigation.toLogin();
+  };
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
@@ -64,7 +93,16 @@ export default function AccountMenu({ showSettings = true, onDark = false }: { s
   }, [open]);
 
   return (
-    <div ref={ref} className="relative" data-testid="account-menu">
+    <div ref={ref} className="relative flex items-center gap-2" data-testid="account-menu">
+      {currentShop ? (
+        <span
+          className={`max-w-[7rem] truncate text-sm font-medium sm:max-w-[14rem] ${onDark ? 'text-white/90' : 'text-bark'}`}
+          title={currentShop.name}
+          data-testid="current-shop-name"
+        >
+          {currentShop.name}
+        </span>
+      ) : null}
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -94,6 +132,27 @@ export default function AccountMenu({ showSettings = true, onDark = false }: { s
               </p>
             ) : null}
           </div>
+          {shops.length > 1 ? (
+            <div className="border-b border-gray-100 py-1" data-testid="switch-shop">
+              <p className="px-4 pt-1 text-xs uppercase tracking-wide text-gray-500">Switch shop</p>
+              {shops.map((shop) => (
+                <button
+                  key={shop.organization_id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={shop.current}
+                  disabled={shop.current || switching}
+                  onClick={() => void handleSwitch(shop.organization_id)}
+                  className={`block w-full truncate px-4 py-2 text-left text-sm transition ${shop.current ? 'font-medium text-teak-dark' : 'text-gray-700 hover:bg-gray-50'}`}
+                  title={shop.name}
+                  data-testid={`switch-shop-${shop.organization_id}`}
+                >
+                  {shop.current ? '✓ ' : ''}
+                  {shop.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <Link to="/account" role="menuitem" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-50">
             Account
           </Link>

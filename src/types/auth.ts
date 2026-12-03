@@ -22,3 +22,12 @@ export interface MeResponse {
   /** The shop has a production floor to show (press-run config, or a production unit exists). */
   has_floor?: boolean;
 }
+
+/** GET /auth/me/shops (ruling 3 Dec 2026): one shop the signed-in person
+ * holds a role in — for Switch shop and the shop name in the chrome. */
+export interface MyShop {
+  organization_id: string;
+  name: string;
+  /** The shop this session is in. */
+  current: boolean;
+}

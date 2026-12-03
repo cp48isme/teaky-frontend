@@ -35,7 +35,10 @@ export function isAuthenticated(): boolean {
   return accessToken !== null;
 }
 
-/** The organisation of the current access token, so a refresh keeps the session there (S86). */
+/** The organisation of the current access token, so a refresh keeps the
+ * session there (S86). Null after a page reload (no token in memory): the
+ * server then keeps the shop the session remembers — the one chosen at sign-in
+ * or by Switch shop (ruling 3 Dec 2026) — not the newest membership. */
 function currentOrganizationId(): string | null {
   const token = getAccessToken();
   if (!token) return null;
@@ -109,7 +112,9 @@ export async function bootstrapSession(): Promise<boolean> {
   return refreshAccessToken();
 }
 
-/** Re-issue the session inside `organizationId` (after accepting an invitation) (S86). */
+/** Re-issue the session inside `organizationId` (after accepting an
+ * invitation, S86; Switch shop, 3 Dec 2026). The server refuses a shop the
+ * person does not hold, and remembers the one it switches to. */
 export async function switchOrganization(organizationId: string): Promise<boolean> {
   // Never race a refresh already in flight: it would consume the same cookie token.
   if (inFlightRefresh) await inFlightRefresh;
