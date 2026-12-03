@@ -10,9 +10,11 @@ import type { StationEvent, StepTimeline as Timeline } from '../../../types/prod
 
 const getStepEvents = vi.fn();
 const correctStepEvent = vi.fn();
+const undoBackToStepEvent = vi.fn();
 vi.mock('../../../api/stepEvents', () => ({
   getStepEvents: (...a: unknown[]) => getStepEvents(...a),
   correctStepEvent: (...a: unknown[]) => correctStepEvent(...a),
+  undoBackToStepEvent: (...a: unknown[]) => undoBackToStepEvent(...a),
 }));
 
 function event(over: Partial<StationEvent> = {}): StationEvent {
@@ -28,6 +30,7 @@ const timeline = (events: StationEvent[]): Timeline => ({ unit_id: 'u-7', batch_
 beforeEach(() => {
   getStepEvents.mockReset();
   correctStepEvent.mockReset();
+  undoBackToStepEvent.mockReset();
 });
 
 describe('StepTimeline', () => {
@@ -93,5 +96,67 @@ describe('StepTimeline', () => {
     render(<StepTimeline unitId="u-7" readOnly />);
     await screen.findByTestId('step-event');
     expect(screen.queryByTestId('step-correct')).toBeNull();
+  });
+
+  it('offers "Undo back to this step" on an older step: lists the later steps, newest first, and voids them all on one confirm', async () => {
+    const a1 = event({ event_id: 'a1', kind: 'arrived', to_state: 'at' });
+    const d1 = event({ event_id: 'd1' });
+    const a2 = event({ event_id: 'a2', kind: 'arrived', position: 2, step: 'Press', to_state: 'at' });
+    const gone = event({ event_id: 'x2', kind: 'arrived', position: 2, step: 'Press', undone: true });
+    const d2 = event({ event_id: 'd2', position: 2, step: 'Press' });
+    getStepEvents.mockResolvedValue(timeline([a1, d1, a2, gone, d2]));
+    undoBackToStepEvent.mockResolvedValue({ corrections: [], voided: [], steps: [], next_expected: null, reopened_hold_ids: [] });
+    const onCorrected = vi.fn();
+    render(<StepTimeline unitId="u-7" person="AH" onCorrected={onCorrected} />);
+    const rows = await screen.findAllByTestId('step-event');
+    await userEvent.click(within(rows[1]!).getByTestId('step-correct'));
+
+    expect(screen.getByLabelText(/It did not happen — undo back to this step/)).toBeChecked();
+    const listed = within(screen.getByTestId('undo-back-list')).getAllByTestId('undo-back-step');
+    // Newest first; the undone scan is not listed.
+    expect(listed.map((li) => li.textContent)).toEqual([expect.stringMatching(/^Done with step 2 Press/), expect.stringMatching(/^Arrived at step 2 Press/)]);
+    expect(screen.getByTestId('step-correct-save')).toHaveTextContent('Undo back: mark these 3 steps void');
+
+    await userEvent.type(screen.getByLabelText('Why'), 'the whole run was the wrong ticket');
+    await userEvent.click(screen.getByTestId('step-correct-save'));
+    await waitFor(() => expect(undoBackToStepEvent).toHaveBeenCalledTimes(1));
+    expect(undoBackToStepEvent).toHaveBeenCalledWith('u-7', 'd1', { corrected_by: 'AH', reason: 'the whole run was the wrong ticket' });
+    expect(correctStepEvent).not.toHaveBeenCalled();
+    expect(onCorrected).toHaveBeenCalled();
+    expect(await screen.findByTestId('step-correction-result')).toHaveTextContent(/Undone back to: Done with step 1 Prepress .+ 3 steps marked void · by AH · why: the whole run was the wrong ticket/);
+  });
+
+  it("shows an undo-back refusal in the server's words", async () => {
+    getStepEvents.mockResolvedValue(timeline([event({ event_id: 'd1' }), event({ event_id: 'a2', kind: 'arrived', position: 2, step: 'Press' })]));
+    const words = "Refused: undoing back to step 1 'Prepress' (done) stopped at the release — batch 7 is held; nothing was changed.";
+    undoBackToStepEvent.mockRejectedValue(new Error(words));
+    render(<StepTimeline unitId="u-7" person="AH" />);
+    const rows = await screen.findAllByTestId('step-event');
+    await userEvent.click(within(rows[0]!).getByTestId('step-correct'));
+    await userEvent.type(screen.getByLabelText('Why'), 'wrong ticket');
+    await userEvent.click(screen.getByTestId('step-correct-save'));
+    expect(await screen.findByTestId('step-correct-refusal')).toHaveTextContent(words);
+  });
+
+  it('amends an older step (person and station) whatever was recorded after it', async () => {
+    const a1 = event({ event_id: 'a1', kind: 'arrived', to_state: 'at' });
+    getStepEvents.mockResolvedValue(timeline([a1, event({ event_id: 'd1' }), event({ event_id: 'a2', kind: 'arrived', position: 2, step: 'Press' })]));
+    correctStepEvent.mockResolvedValue({
+      correction: { correction_id: 'c1', event_id: 'a1', void: false, at: null, person: 'DB', note: null, station: 'Prepress 2', reason: 'other desk', corrected_by: 'AH', corrected_by_user_id: 'u', corrected_at: '2026-12-03T17:00:00Z' },
+      event: a1, steps: [], next_expected: null, reopened_hold_id: null,
+    });
+    render(<StepTimeline unitId="u-7" person="AH" />);
+    const rows = await screen.findAllByTestId('step-event');
+    await userEvent.click(within(rows[0]!).getByTestId('step-correct'));
+    await userEvent.click(screen.getByLabelText(/The time, person or station is wrong/));
+    expect(screen.queryByTestId('undo-back-list')).toBeNull();
+    await userEvent.type(screen.getByLabelText('The right person'), 'DB');
+    await userEvent.type(screen.getByLabelText('The right station'), 'Prepress 2');
+    await userEvent.type(screen.getByLabelText('Why'), 'other desk');
+    expect(screen.getByTestId('step-correct-save')).toHaveTextContent('Save correction');
+    await userEvent.click(screen.getByTestId('step-correct-save'));
+    await waitFor(() => expect(correctStepEvent).toHaveBeenCalledWith('u-7', 'a1', { corrected_by: 'AH', reason: 'other desk', person: 'DB', station: 'Prepress 2' }));
+    expect(undoBackToStepEvent).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('step-correction-result')).toHaveTextContent(/station → Prepress 2/);
   });
 });

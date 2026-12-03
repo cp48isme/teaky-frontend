@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { correctable, correctionRequest, correctionSentence, eventMark, eventSentence, type CorrectionForm } from '../stepCorrections';
+import { correctable, correctionRequest, correctionSentence, eventMark, eventSentence, laterStanding, type CorrectionForm } from '../stepCorrections';
 import type { StationEvent, StepCorrection } from '../../types/production';
 
 /** Correct any recorded step (ruling 3 Dec 2026): the words for an original
@@ -53,5 +53,26 @@ describe('the request a correction makes', () => {
     expect(correctionRequest('arrived', form({ mode: 'amend' }))).toBe('Give the right time or the right person, or mark it void.');
     expect(correctionRequest('held', form({ mode: 'amend', note: ' plate scratched at the gripper ' }))).toEqual({ corrected_by: 'AH', reason: 'wrong ticket', note: 'plate scratched at the gripper' });
     expect(correctionRequest('released', form({ mode: 'amend', note: '  ' }))).toBe('Give the right words, or mark it void.');
+  });
+});
+
+describe('human-first (ruling 3 Dec evening)', () => {
+  it('lists the steps "Undo back to this step" voids besides this one: every later standing step, newest first', () => {
+    const a1 = event({ event_id: 'a1', kind: 'arrived' });
+    const d1 = event({ event_id: 'd1' });
+    const undone = event({ event_id: 'x', kind: 'arrived', undone: true });
+    const a2 = event({ event_id: 'a2', kind: 'arrived', position: 2 });
+    const d2void = event({ event_id: 'd2', position: 2, voided: true });
+    const all = [a1, d1, undone, a2, d2void];
+    expect(laterStanding(all, a1).map((e) => e.event_id)).toEqual(['a2', 'd1']);
+    expect(laterStanding(all, a2)).toEqual([]);
+  });
+
+  it('amends the station on any kind of step, alone or with the other details', () => {
+    expect(correctionRequest('done', form({ mode: 'amend', station: ' Prepress 2 ' }))).toEqual({ corrected_by: 'AH', reason: 'wrong ticket', station: 'Prepress 2' });
+    expect(correctionRequest('held', form({ mode: 'amend', station: 'Press' }))).toEqual({ corrected_by: 'AH', reason: 'wrong ticket', station: 'Press' });
+    expect(correctionRequest('held', form({ mode: 'amend', station: 'Press', note: 'plate scratched' }))).toEqual({ corrected_by: 'AH', reason: 'wrong ticket', station: 'Press', note: 'plate scratched' });
+    const c: StepCorrection = { correction_id: 'c1', event_id: 'e1', void: false, at: null, person: null, note: null, station: 'Prepress 2', reason: 'other desk', corrected_by: 'AH', corrected_by_user_id: 'u', corrected_at: '2026-12-03T17:00:00Z' };
+    expect(correctionSentence(c)).toMatch(/^station → Prepress 2 · by AH/);
   });
 });

@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { correctStepEvent, getStepEvents } from '../../api/stepEvents';
+import { correctStepEvent, getStepEvents, undoBackToStepEvent } from '../../api/stepEvents';
 import type { StationEvent } from '../../types/production';
-import { correctable, correctionRequest, correctionSentence, eventMark, eventSentence, type CorrectionForm } from '../../lib/stepCorrections';
+import { correctable, correctionRequest, correctionSentence, eventMark, eventSentence, laterStanding, MIN_REASON, type CorrectionForm } from '../../lib/stepCorrections';
 import ActionResult from './ActionResult';
 
 /** Correct any recorded step (Guardian ruling 3 Dec 2026): the batch's
  * recorded steps, oldest first — arrived, done, held, released — each with
  * Correct. A corrected step keeps its original line, marked "corrected" or
  * "void", with each correction under it (who, when, why). The form asks for
- * void or the right time/person (a scan) or the right words (a hold or a
- * release), and always why. The server decides: its refusal is shown as it
- * words it (later steps first; never past a hold). Used on the batch page
- * (computer) and on the floor (phone, `dark`). */
+ * void or the right time/person/station (a scan) or the right words/station
+ * (a hold or a release), and always why. Human-first (ruling 3 Dec evening):
+ * any step's details are amended whatever followed it; "it did not happen"
+ * on a step with later steps is "Undo back to this step" — it lists the later
+ * steps it voids too, newest first, one reason, one confirm, all or none.
+ * The server decides: its refusal is shown as it words it (never past a
+ * hold). Used on the batch page (computer) and on the floor (phone, `dark`). */
 
-const EMPTY: Omit<CorrectionForm, 'correctedBy'> = { mode: 'void', at: '', person: '', note: '', reason: '' };
+const EMPTY: Omit<CorrectionForm, 'correctedBy'> = { mode: 'void', at: '', person: '', note: '', station: '', reason: '' };
 
 export default function StepTimeline({
   unitId,
@@ -62,7 +65,39 @@ export default function StepTimeline({
     setNotice(null);
   }
 
-  async function submit(e: StationEvent) {
+  async function undoBack(e: StationEvent, later: StationEvent[]) {
+    const reason = form.reason.trim();
+    const by = form.correctedBy.trim();
+    if (!by) {
+      setRefusal('Say who is correcting it.');
+      return;
+    }
+    if (reason.length < MIN_REASON) {
+      setRefusal('Say why — a few words.');
+      return;
+    }
+    setBusy(true);
+    setRefusal(null);
+    try {
+      const result = await undoBackToStepEvent(unitId, e.event_id, { corrected_by: by, reason });
+      setOpen(null);
+      setNotice(
+        `Undone back to: ${eventSentence(e)} — ${later.length + 1} steps marked void · by ${by} · why: ${reason}${result.reopened_hold_ids.length ? ' · the hold is open again' : ''}`,
+      );
+      await load();
+      onCorrected?.();
+    } catch (err: unknown) {
+      setRefusal(err instanceof Error ? err.message : 'Undo back was refused');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit(e: StationEvent, later: StationEvent[]) {
+    if (form.mode === 'void' && later.length) {
+      await undoBack(e, later);
+      return;
+    }
     const request = correctionRequest(e.kind, form);
     if (typeof request === 'string') {
       setRefusal(request);
@@ -106,6 +141,7 @@ export default function StepTimeline({
         {events.map((e) => {
           const mark = eventMark(e);
           const scan = e.kind === 'arrived' || e.kind === 'done';
+          const later = open === e.event_id ? laterStanding(events, e) : [];
           return (
             <li key={e.event_id} data-testid="step-event" data-kind={e.kind} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 15 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'baseline' }}>
@@ -135,20 +171,34 @@ export default function StepTimeline({
                   data-testid="step-correct-form"
                   onSubmit={(ev) => {
                     ev.preventDefault();
-                    void submit(e);
+                    void submit(e, later);
                   }}
                   style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'end', padding: '8px 0' }}
                 >
                   <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'flex', gap: 14, flexBasis: '100%' }}>
                     <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                       <input type="radio" name={`mode-${e.event_id}`} checked={form.mode === 'void'} onChange={() => setForm({ ...form, mode: 'void' })} />
-                      It did not happen (void)
+                      {later.length ? 'It did not happen — undo back to this step' : 'It did not happen (void)'}
                     </label>
                     <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                       <input type="radio" name={`mode-${e.event_id}`} checked={form.mode === 'amend'} onChange={() => setForm({ ...form, mode: 'amend' })} />
-                      {scan ? 'The time or person is wrong' : 'The words are wrong'}
+                      {scan ? 'The time, person or station is wrong' : 'The words are wrong, or the station'}
                     </label>
                   </fieldset>
+                  {form.mode === 'void' && later.length ? (
+                    <div data-testid="undo-back-list" style={{ flexBasis: '100%', fontSize: 14 }}>
+                      <div>
+                        Undo back to this step: these {later.length} later {later.length === 1 ? 'step is' : 'steps are'} marked void too, newest first, then this one. All or none.
+                      </div>
+                      <ol style={{ margin: '4px 0 0', paddingLeft: 20, color: muted }}>
+                        {later.map((x) => (
+                          <li key={x.event_id} data-testid="undo-back-step">
+                            {eventSentence(x)}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  ) : null}
                   {form.mode === 'amend' && scan ? (
                     <>
                       <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
@@ -167,6 +217,12 @@ export default function StepTimeline({
                       <input aria-label="The right words" value={form.note} onChange={(ev) => setForm({ ...form, note: ev.target.value })} style={field} />
                     </label>
                   ) : null}
+                  {form.mode === 'amend' ? (
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
+                      The right station
+                      <input aria-label="The right station" value={form.station ?? ''} onChange={(ev) => setForm({ ...form, station: ev.target.value })} placeholder={e.station} style={{ ...field, width: 160 }} />
+                    </label>
+                  ) : null}
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, flex: '1 1 240px' }}>
                     Why (required)
                     <input aria-label="Why" value={form.reason} onChange={(ev) => setForm({ ...form, reason: ev.target.value })} placeholder="What was wrong" style={field} />
@@ -176,7 +232,7 @@ export default function StepTimeline({
                     <input aria-label="Corrected by" value={form.correctedBy} onChange={(ev) => setForm({ ...form, correctedBy: ev.target.value })} style={{ ...field, width: 100 }} />
                   </label>
                   <button type="submit" data-testid="step-correct-save" disabled={busy} style={button}>
-                    Save correction
+                    {form.mode === 'void' && later.length ? `Undo back: mark these ${later.length + 1} steps void` : 'Save correction'}
                   </button>
                   <button type="button" onClick={() => setOpen(null)} disabled={busy} style={button}>
                     Cancel

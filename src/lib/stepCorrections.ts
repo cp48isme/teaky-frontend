@@ -36,14 +36,28 @@ export function correctionSentence(c: StepCorrection): string {
   if (c.void) changes.push('marked void — it did not happen');
   if (c.at) changes.push(`time → ${shortTime(c.at)}`);
   if (c.person) changes.push(`person → ${c.person}`);
+  if (c.station) changes.push(`station → ${c.station}`);
   if (c.note) changes.push(`words → “${c.note}”`);
   return `${changes.join('; ')} · by ${c.corrected_by} · ${shortTime(c.corrected_at)} · why: ${c.reason}`;
 }
 
-/** Correct is offered on every step that still stands; the server refuses,
- * in words, what it will not take (later steps first, never past a hold). */
+/** Correct is offered on every step that still stands, however old: its
+ * details are amended whatever followed (ruling 3 Dec evening); the server
+ * refuses, in words, what it will not take (never past a hold). */
 export function correctable(e: StationEvent): boolean {
   return !e.undone && !e.voided;
+}
+
+/** The steps "Undo back to this step" voids besides this one: every step
+ * recorded after it that still stands, newest first — the order the server
+ * voids them in. `events` is the timeline, oldest first. */
+export function laterStanding(events: StationEvent[], e: StationEvent): StationEvent[] {
+  const index = events.findIndex((x) => x.event_id === e.event_id);
+  if (index < 0) return [];
+  return events
+    .slice(index + 1)
+    .filter(correctable)
+    .reverse();
 }
 
 export interface CorrectionForm {
@@ -52,6 +66,8 @@ export interface CorrectionForm {
   at: string;
   person: string;
   note: string;
+  /** The station's label as it should read; any kind of step. */
+  station?: string;
   reason: string;
   correctedBy: string;
 }
@@ -67,6 +83,8 @@ export function correctionRequest(kind: StationEvent['kind'], form: CorrectionFo
   if (reason.length < MIN_REASON) return 'Say why — a few words.';
   if (form.mode === 'void') return { corrected_by: by, reason, void: true };
   const out: StepCorrectionRequest = { corrected_by: by, reason };
+  const station = (form.station ?? '').trim();
+  if (station) out.station = station;
   if (kind === 'arrived' || kind === 'done') {
     if (form.at) {
       const when = new Date(form.at);
@@ -74,11 +92,13 @@ export function correctionRequest(kind: StationEvent['kind'], form: CorrectionFo
       out.at = when.toISOString();
     }
     if (form.person.trim()) out.person = form.person.trim();
-    if (!out.at && !out.person) return 'Give the right time or the right person, or mark it void.';
+    if (!out.at && !out.person && !out.station) return 'Give the right time or the right person, or mark it void.';
   } else {
     const note = form.note.trim();
-    if (note.length < MIN_REASON) return 'Give the right words, or mark it void.';
-    out.note = note;
+    if (note || !out.station) {
+      if (note.length < MIN_REASON) return 'Give the right words, or mark it void.';
+      out.note = note;
+    }
   }
   return out;
 }

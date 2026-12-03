@@ -393,6 +393,8 @@ export interface StepCorrection {
   at: string | null;
   person: string | null;
   note: string | null;
+  /** The station's label as it should read (ruling 3 Dec evening). */
+  station?: string | null;
   reason: string;
   corrected_by: string;
   corrected_by_user_id: string;
@@ -416,6 +418,7 @@ export interface StationEvent {
   voided: boolean;
   effective_at: string;
   effective_by: string;
+  effective_station?: string;
   effective_note: string | null;
 }
 
@@ -433,6 +436,24 @@ export interface StepCorrectionRequest {
   at?: string;
   person?: string;
   note?: string;
+  station?: string;
+}
+
+/** "Undo back to this step" (ruling 3 Dec evening; POST
+ * …/step-events/{event_id}/undo-back): void this step and every step after
+ * it that still stands, newest first, one reason, all or none. */
+export interface StepUndoBackRequest {
+  corrected_by: string;
+  reason: string;
+}
+
+export interface StepUndoBackResult {
+  /** One per voided step, newest first. */
+  corrections: StepCorrection[];
+  voided: StationEvent[];
+  steps: RouteStep[];
+  next_expected: RouteStep | null;
+  reopened_hold_ids: string[];
 }
 
 export interface StepCorrectionResult {
