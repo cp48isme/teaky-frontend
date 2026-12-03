@@ -1,0 +1,23 @@
+/** The floor's feedback helpers (3 Dec 2026 walk: R1, R4, R7), kept out of
+ * the page so the page file exports components only. */
+
+/** The Undo window, the server's (backend #363: ten seconds, the same person,
+ * the same station, the batch's last scan). The button shows for this long. */
+export const UNDO_SECONDS = 10;
+
+/** "Batch 101 is held: <why>" for every open hold on the batch itself. */
+export function heldSentence(batchNumber: number, holds: { why: string; opened_by: string | null }[]): string {
+  const why = holds.map((h) => `${h.why}${h.opened_by ? ` (${h.opened_by})` : ''}`).join('; ');
+  return `Batch ${batchNumber} is held: ${why || 'no reason given'} — release it first.`;
+}
+
+/** A brief full-screen colour on every recorded or refused action (3 Dec 2026,
+ * R7): the phone's feedback where it has no buzz (iPhone Safari has no
+ * navigator.vibrate). Off under prefers-reduced-motion. */
+export function wantsFlash(win: Pick<Window, 'matchMedia'> | undefined = typeof window === 'undefined' ? undefined : window): boolean {
+  try {
+    return !(win && typeof win.matchMedia === 'function' && win.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch {
+    return true;
+  }
+}
