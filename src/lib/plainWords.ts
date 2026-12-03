@@ -36,6 +36,7 @@ export const PLAIN_WORD_RULES: readonly PlainWordRule[] = [
   { forbidden: 'hotel_portal', replacement: 'hotel portal', reason: 'a channel code is the system\'s name for the channel' },
   { forbidden: 'press_run', replacement: 'press run', reason: 'a channel code is the system\'s name for the channel' },
   { forbidden: 'stocked_goods', replacement: 'stocked goods', reason: 'a channel code is the system\'s name for the channel' },
+  { forbidden: 'custom_job', replacement: 'custom job', reason: 'a lane code is the system\'s name for the lane' },
 ];
 
 export interface ForbiddenWordFinding {
@@ -84,6 +85,8 @@ export function channelWords(code: string | null | undefined): string {
       return 'press run';
     case 'stocked_goods':
       return 'stocked goods';
+    case 'custom_job':
+      return 'custom job';
     default:
       return (code as string).replace(/_/g, ' ');
   }

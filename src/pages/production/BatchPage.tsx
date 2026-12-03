@@ -19,6 +19,7 @@ import PageSentence from '../../components/PageSentence';
 import PathStrip from '../../components/production/PathStrip';
 import NoteButton from '../../components/production/NoteButton';
 import { addUnitNote } from '../../api/notes';
+import { laneWords } from '../../lib/lanes';
 
 export { artText };
 
@@ -36,9 +37,9 @@ export function pushable(b: BatchSummary): boolean {
   return !b.cancelled && !b.marked_done_at && !b.docket_number && !PUSH_OUT_BLOCKED_STATES.has(b.release_state ?? '') && b.used > 0;
 }
 
+/** The lane in plain words (one mapping, `lib/lanes`); never a raw code. */
 export function laneText(lane: string | null): string {
-  if (!lane) return '—';
-  return lane === 'stocked_goods' ? 'Stocked goods' : lane === 'press_run' ? 'Press run' : lane;
+  return laneWords(lane);
 }
 
 /** The batch's name: its number, or — for a unit that has none yet (a per-order unit) — its ticket code. */

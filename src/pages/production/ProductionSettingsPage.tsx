@@ -7,6 +7,8 @@ import { isShadowReader } from '../../lib/roles';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import type { CustomerTagRule, ProductionSettings } from '../../types/production';
 import type { ProductionView } from '../../lib/productionView';
+import LaneRoutesEditor from '../../components/production/LaneRoutesEditor';
+import type { LaneRouteMap } from '../../lib/lanes';
 
 /** Production settings (t08, 19 Nov 2026): the shop's list-view default (a26)
  * and, beside it, the customer → tags rules the intake applies (#264) —
@@ -83,6 +85,21 @@ export function ProductionSettingsPanel({ readOnly = isShadowReader() }: { readO
     }
   }
 
+  async function saveRoutes(routes: LaneRouteMap) {
+    if (!settings) return;
+    setBusy(true);
+    setNotice(null);
+    setError(null);
+    try {
+      setSettings(await updateProductionSettings({ ...settings, lane_routes: routes }));
+      setNotice('Routes saved. New batches get them; batches already made keep theirs. This change is recorded.');
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'The routes were refused');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function setRule(i: number, patch: Partial<CustomerTagRule>) {
     setRules((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   }
@@ -144,6 +161,11 @@ export function ProductionSettingsPanel({ readOnly = isShadowReader() }: { readO
               ))}
             </div>
             <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>Off (the default): the bridge on the shop's PC is offered no batch files and writes nothing; it only keeps the Taylor session. Switching it on is a deliberate step taken together with the shop, and every change is recorded with who made it.</div>
+          </section>
+          <section style={card} aria-labelledby="lane-routes" data-testid="lane-routes">
+            <h2 id="lane-routes" style={{ margin: 0, fontSize: 16 }}>Route for each lane</h2>
+            <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>The stations a new batch goes through, in order, for each lane. Change them here; no ticket to us is needed.</div>
+            <LaneRoutesEditor key={JSON.stringify(settings?.lane_routes ?? null)} routes={settings ? (settings.lane_routes ?? {}) : null} busy={busy} onSave={saveRoutes} />
           </section>
           <section style={card} aria-labelledby="tag-rules" data-testid="tag-rules">
             <h2 id="tag-rules" style={{ margin: 0, fontSize: 16 }}>Tags by customer</h2>

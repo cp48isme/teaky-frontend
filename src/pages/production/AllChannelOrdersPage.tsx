@@ -13,6 +13,7 @@ import TagEditor from '../../components/production/TagEditor';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { EMPTY_TAG_FILTER, cycleTag, passesTagFilter, tagFilterText, tagMode, tagUniverse, type TagFilter } from '../../lib/tags';
 import PageSentence from '../../components/PageSentence';
+import { LANES, LANE_WORDS, isLane, laneWords, rowLane, type Lane } from '../../lib/lanes';
 
 /** Board 1: every line from every channel in one list, the moment it is
  * placed. Rows come from the RGI portal's orders and the Taylor pool; PageDNA
@@ -23,8 +24,8 @@ export interface OrderRow {
   received: string; // ISO
   age: number; // seconds since the customer placed it
   channel: 'Taylor' | 'RGI portal' | 'PageDNA' | 'Email';
-  /** t10 e (23 Nov 2026): the production lane — a press run, or stocked goods (pick and pack, never a press run). */
-  lane: 'press_run' | 'stocked_goods';
+  /** t10 e (23 Nov 2026): the production lane's code — a press run, stocked goods (pick and pack, never a press run) or a custom job (3 Dec 2026); shown only through `laneWords`. */
+  lane: string;
   order: string;
   /** 20 Nov 2026: who the order is for — the Taylor grid's customer, the portal order's for_whom. */
   customer: string;
@@ -68,10 +69,15 @@ const CHANNEL_PILL: Record<OrderRow['channel'], { background: string; color: str
   'RGI portal': { background: 'var(--sg-ok-bg)', color: 'var(--sg-ok)' },
   Email: { background: 'var(--sg-paper-3)', color: 'var(--sg-warn)' },
 };
-const LANE_PILL: Record<OrderRow['lane'], { background: string; color: string; text: string }> = {
-  press_run: { background: 'var(--sg-pill)', color: 'var(--sg-muted-2)', text: 'Press run' },
-  stocked_goods: { background: 'var(--sg-ok-bg)', color: 'var(--sg-ok-2)', text: 'Stocked goods' },
+const LANE_PILL: Record<Lane, { background: string; color: string }> = {
+  press_run: { background: 'var(--sg-pill)', color: 'var(--sg-muted-2)' },
+  stocked_goods: { background: 'var(--sg-ok-bg)', color: 'var(--sg-ok-2)' },
+  custom_job: { background: 'var(--sg-accent2-bg)', color: 'var(--sg-accent2)' },
 };
+
+function lanePill(code: string): { background: string; color: string } {
+  return isLane(code) ? LANE_PILL[code] : { background: 'var(--sg-paper-3)', color: 'var(--sg-ink)' };
+}
 const STATUS_PILL: Record<OrderRow['statusKind'], { background: string; color: string }> = {
   placed: { background: 'var(--sg-ok-bg)', color: 'var(--sg-ok)' },
   held: { background: 'var(--sg-danger-bg)', color: 'var(--sg-danger)' },
@@ -117,7 +123,7 @@ export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Da
         age: ageSeconds(order.placed_at, now),
         channel: 'RGI portal',
         // Item 1a (23 Nov 2026): the stored lane; a line written before the backfill is a press run.
-        lane: li.lane === 'stocked_goods' ? 'stocked_goods' : 'press_run',
+        lane: rowLane(li.lane),
         order: order.po_number || order.order_number,
         customer: order.for_whom?.name ?? '',
         line: String(order.line_items.indexOf(li) + 1),
@@ -144,7 +150,7 @@ export function rowsFromTaylor(lines: TaylorPoolLine[], now: Date): OrderRow[] {
     received: l.received_at,
     age: ageSeconds(l.source_created_at, now),
     channel: 'Taylor',
-    lane: l.lane === 'stocked_goods' ? 'stocked_goods' : 'press_run',
+    lane: rowLane(l.lane),
     order: l.po,
     customer: l.customer ?? '',
     line: String(l.line_no),
@@ -229,8 +235,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
     const q = search.trim().toLowerCase();
     return all.filter((r) => {
       if (channel !== 'All' && r.channel !== channel) return false;
-      if (lane === 'Stocked goods' && r.lane !== 'stocked_goods') return false;
-      if (lane === 'Press run' && r.lane !== 'press_run') return false;
+      if (lane !== 'All' && laneWords(r.lane) !== lane) return false;
       if (show === 'Waiting and held' && r.statusKind === 'released') return false;
       if (show === 'In an open batch' && !(r.batch && r.statusKind !== 'released')) return false;
       if (show === 'Pushed out' && r.statusKind !== 'released') return false;
@@ -272,7 +277,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
           Lane
           <select aria-label="Lane" value={lane} onChange={(e) => setLane(e.target.value)} style={selectStyle}>
-            {['All', 'Press run', 'Stocked goods'].map((c) => (
+            {['All', ...LANES.map((l) => LANE_WORDS[l])].map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
@@ -373,7 +378,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
                   <span style={{ ...pill, ...CHANNEL_PILL[r.channel] }}>{r.channel}</span>
                 </td>
                 <td style={tdStyle}>
-                  <span style={{ ...pill, ...LANE_PILL[r.lane] }} data-testid="lane">{LANE_PILL[r.lane].text}</span>
+                  <span style={{ ...pill, ...lanePill(r.lane) }} data-testid="lane">{laneWords(r.lane)}</span>
                 </td>
                 <td style={{ ...tdStyle, ...mono }}>
                   {r.orderId ? (
