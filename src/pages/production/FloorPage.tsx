@@ -10,6 +10,7 @@ import type { RouteStep, StationScan, StationView } from '../../types/production
 import { lineHoldSentence } from '../../lib/held';
 import { UNDO_SECONDS, heldSentence, wantsFlash } from '../../lib/floorFeedback';
 import PageSentence from '../../components/PageSentence';
+import { currentStationName, stepLabel } from '../../lib/stations';
 
 /** Board 3: the station view — one station per device, chosen once and
  * remembered in this browser; a scan field that takes keyboard-wedge input
@@ -361,7 +362,9 @@ export default function FloorPage() {
     setChoosing(false);
   }
 
-  const expectedLabel = card?.expected ? (card.expected_scan === 'arrived' ? `Arrived at ${card.expected.name}` : `Done — ${card.steps.find((s) => s.position === card.expected!.position + 1)?.name ? `to ${card.steps.find((s) => s.position === card.expected!.position + 1)!.name}` : 'route finished'}`) : null;
+  // W9 (3 Dec 2026): a step not yet reached reads as the station's current name.
+  const nameNow = (recorded: string) => currentStationName(recorded, card?.station_names);
+  const expectedLabel = card?.expected ? (card.expected_scan === 'arrived' ? `Arrived at ${nameNow(card.expected.name)}` : `Done — ${card.steps.find((s) => s.position === card.expected!.position + 1)?.name ? `to ${nameNow(card.steps.find((s) => s.position === card.expected!.position + 1)!.name)}` : 'route finished'}`) : null;
 
   return (
     <ProductionLayout footnote="The job ticket's barcode is the ticket code. The floor touches only Teaky; Docket keeps the record.">
@@ -481,7 +484,7 @@ export default function FloorPage() {
                 {card.steps.map((s) => (
                   <li key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={stepPill(s)}>
-                      {s.position} · {s.name}
+                      {s.position} · {stepLabel(s, card.station_names)}
                       {s.state === 'at' ? ' — here' : s.state === 'done' ? ' ✓' : s.state === 'skipped' ? ' (skipped)' : ''}
                     </span>
                     {s.position < card.steps.length ? <span style={{ color: 'var(--sg-muted)' }}>→</span> : null}
@@ -492,10 +495,10 @@ export default function FloorPage() {
                 {card.held ? null : card.expected && expectedLabel ? (
                   <>
                     <button type="button" data-testid="scan-arrived" disabled={busy || card.expected_scan !== 'arrived'} onClick={() => press('arrived')} style={{ ...(card.expected_scan === 'arrived' ? go : btn), width: narrow ? '100%' : undefined }}>
-                      Arrived at {card.expected.name}
+                      Arrived at {nameNow(card.expected.name)}
                     </button>
                     <button type="button" data-testid="scan-done" disabled={busy || card.expected_scan !== 'done'} onClick={() => press('done')} style={{ ...(card.expected_scan === 'done' ? go : btn), width: narrow ? '100%' : undefined }}>
-                      {card.expected_scan === 'done' ? expectedLabel : `Done with ${card.expected.name}`}
+                      {card.expected_scan === 'done' ? expectedLabel : `Done with ${nameNow(card.expected.name)}`}
                     </button>
                   </>
                 ) : routeStanding(card) === 'none' ? (

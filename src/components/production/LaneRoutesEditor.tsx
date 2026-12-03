@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { LANE_SENTENCES, STATION_NAMES, changedLanes, isLane, laneWords, lanesOf, moveStep, routeWords, type LaneRouteMap } from '../../lib/lanes';
+import { currentStationName } from '../../lib/stations';
+import type { StationLabel } from '../../types/customJob';
 
 /** The default route per lane (L11, 3 Dec 2026: "shop admins edit the lane
  * defaults themselves"; ruling 1 Dec 2026, station B). Each lane in plain
@@ -18,13 +20,18 @@ export default function LaneRoutesEditor({
   routes,
   busy,
   onSave,
+  stationNames,
 }: {
   /** The routes as the server holds them; null while the settings load. */
   routes: LaneRouteMap | null;
   busy: boolean;
   /** Writes the whole map; resolves on success, rejects with the server's words. */
   onSave: (routes: LaneRouteMap) => Promise<void>;
+  /** W9: the shop's current station names; a route keeps the known names and shows these. */
+  stationNames?: StationLabel[];
 }) {
+  const shown = (station: string) => currentStationName(station, stationNames);
+  const inWords = (steps: readonly string[]) => routeWords(steps.map(shown));
   const [draft, setDraft] = useState<LaneRouteMap>(routes ?? {});
   const [confirming, setConfirming] = useState(false);
   const [adding, setAdding] = useState<Record<string, string>>({});
@@ -73,7 +80,7 @@ export default function LaneRoutesEditor({
                     >
                       {STATION_NAMES.filter((s) => s === step || !steps.includes(s)).map((s) => (
                         <option key={s} value={s}>
-                          {s}
+                          {shown(s)}
                         </option>
                       ))}
                     </select>
@@ -96,7 +103,7 @@ export default function LaneRoutesEditor({
                 <select aria-label={`Station to add to ${words}`} value={pick} disabled={busy} style={field} onChange={(e) => setAdding((all) => ({ ...all, [lane]: e.target.value }))}>
                   {free.map((s) => (
                     <option key={s} value={s}>
-                      {s}
+                      {shown(s)}
                     </option>
                   ))}
                 </select>
@@ -114,7 +121,7 @@ export default function LaneRoutesEditor({
           <ul style={{ margin: 0, paddingLeft: 20 }}>
             {changed.map((lane) => (
               <li key={lane} data-testid="lane-route-change">
-                {laneWords(lane)}: {routeWords(routes?.[lane] ?? [])} becomes {routeWords(draft[lane] ?? [])}
+                {laneWords(lane)}: {inWords(routes?.[lane] ?? [])} becomes {inWords(draft[lane] ?? [])}
               </li>
             ))}
           </ul>

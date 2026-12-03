@@ -1,3 +1,4 @@
+import type { StationLabel } from './customJob';
 import type { Path } from './path';
 /** The production side (day 2, 6 Nov 2026): what the Batches and
  * All Channel Orders screens read. Mirrors models/schemas/docket_send.py
@@ -267,6 +268,10 @@ export interface StationView {
   /** Open holds on the batch's lines (e.g. no art file yet): a warning, never
    * a refusal. Absent from a backend older than #363. */
   line_holds?: LineHoldWarning[];
+  /** W9 (3 Dec 2026): the shop's current name for each known station; a
+   * recorded step keeps its name and shows the current one beside it.
+   * Absent from a backend older than #376. */
+  station_names?: StationLabel[];
 }
 
 export interface LineHoldWarning {
