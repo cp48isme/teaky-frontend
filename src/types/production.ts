@@ -379,3 +379,66 @@ export interface BarcodeResolution {
   order_number: string | null;
   reference: string | null;
 }
+
+/** Correct any recorded step (Guardian ruling 3 Dec 2026; backend
+ * GET /release-units/{id}/step-events, POST …/step-events/{event_id}/corrections).
+ * A correction is a new record naming the event — who, when, why, and void or
+ * the corrected values; the original stays and shows, marked corrected. */
+export type StationEventKind = 'arrived' | 'done' | 'held' | 'released';
+
+export interface StepCorrection {
+  correction_id: string;
+  event_id: string;
+  void: boolean;
+  at: string | null;
+  person: string | null;
+  note: string | null;
+  reason: string;
+  corrected_by: string;
+  corrected_by_user_id: string;
+  corrected_at: string;
+}
+
+export interface StationEvent {
+  event_id: string;
+  kind: StationEventKind;
+  recorded_at: string;
+  happened_at: string;
+  recorded_by: string;
+  station: string;
+  position: number | null;
+  step: string | null;
+  to_state: string | null;
+  note: string | null;
+  hold_id: string | null;
+  undone: boolean;
+  corrections: StepCorrection[];
+  voided: boolean;
+  effective_at: string;
+  effective_by: string;
+  effective_note: string | null;
+}
+
+export interface StepTimeline {
+  unit_id: string;
+  batch_number: number;
+  held: boolean;
+  events: StationEvent[];
+}
+
+export interface StepCorrectionRequest {
+  corrected_by: string;
+  reason: string;
+  void?: boolean;
+  at?: string;
+  person?: string;
+  note?: string;
+}
+
+export interface StepCorrectionResult {
+  correction: StepCorrection;
+  event: StationEvent;
+  steps: RouteStep[];
+  next_expected: RouteStep | null;
+  reopened_hold_id: string | null;
+}

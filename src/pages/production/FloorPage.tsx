@@ -10,6 +10,7 @@ import type { RouteStep, StationScan, StationView } from '../../types/production
 import { lineHoldSentence } from '../../lib/held';
 import { UNDO_SECONDS, heldSentence, wantsFlash } from '../../lib/floorFeedback';
 import PageSentence from '../../components/PageSentence';
+import StepTimeline from '../../components/production/StepTimeline';
 
 /** Board 3: the station view — one station per device, chosen once and
  * remembered in this browser; a scan field that takes keyboard-wedge input
@@ -164,6 +165,8 @@ export default function FloorPage() {
   const [clock, setClock] = useState(() => Date.now());
   const [releaseNote, setReleaseNote] = useState('');
   const [flash, setFlash] = useState<'ok' | 'bad' | null>(null);
+  // The recorded steps are read only when a person opens them (Correct, 3 Dec 2026).
+  const [stepsOpen, setStepsOpen] = useState(false);
   const scanRef = useRef<HTMLInputElement>(null);
   const narrow = useNarrow();
 
@@ -517,6 +520,24 @@ export default function FloorPage() {
                   </button>
                 ) : null}
               </div>
+              {/* Ruling 3 Dec 2026: Undo is the quick path; Correct is any time after. */}
+              <details data-testid="station-steps" style={{ fontSize: 15 }} onToggle={(ev) => setStepsOpen((ev.currentTarget as HTMLDetailsElement).open)}>
+                <summary style={{ cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', color: 'var(--sg-paper-line)' }}>Steps recorded — correct one</summary>
+                {stepsOpen ? (
+                <StepTimeline
+                  unitId={card.unit_id}
+                  person={person}
+                  dark
+                  refreshKey={card}
+                  onCorrected={() => {
+                    setUndoable(null);
+                    getStationView(card.unit_id)
+                      .then(setCard)
+                      .catch(() => undefined);
+                  }}
+                />
+                ) : null}
+              </details>
               {holding && card.expected && !card.held ? (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                   <input aria-label="Why" value={holdNote} onChange={(e) => setHoldNote(e.target.value)} placeholder="What is wrong (shows on Held with your name and the step)" style={{ flex: '1 1 320px', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--sg-muted-2)', background: 'var(--sg-ink)', color: 'var(--sg-paper)', font: 'inherit', minHeight: 44 }} />
