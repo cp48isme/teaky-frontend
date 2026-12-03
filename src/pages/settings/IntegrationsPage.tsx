@@ -23,6 +23,7 @@ import {
 } from '../../types/mis';
 import type { QuickBooksStatus } from '../../types/quickbooks';
 import Spinner from '../../components/ui/Spinner';
+import { resolveAutoPushForProvider } from '../../lib/autoPush';
 
 const MIS_PROVIDERS = [
   { value: '', label: 'None' },
@@ -44,29 +45,6 @@ const TEAKY_STATUSES = [
   'cancelled',
 ];
 
-// Resolve the auto_push toggle value when the user switches the provider
-// dropdown. Switch-back to the originally-loaded provider restores the saved
-// value from in-memory settings (no refetch). Any other transition defaults
-// to BE's auto_push_on_approval=true. CSV/Webhook providers don't carry the
-// field — the toggle isn't rendered for them, so the default is harmless.
-function resolveAutoPushForProvider(
-  newProvider: string,
-  settings: MISSettings | null,
-): boolean {
-  if (
-    settings === null ||
-    settings.mis_config === null ||
-    newProvider !== settings.mis_provider
-  ) {
-    return true;
-  }
-  const cfg = settings.mis_config;
-  if (isDMConfig(cfg) || isPrintavoConfig(cfg) || isShopVOXConfig(cfg)) {
-    return cfg.auto_push_on_approval;
-  }
-  return true;
-}
-
 export default function IntegrationsPage() {
   const [settings, setSettings] = useState<MISSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,7 +57,8 @@ export default function IntegrationsPage() {
   // DocketManager config
   const [accountUrl, setAccountUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
-  const [autoPush, setAutoPush] = useState(true);
+  // Off until a person turns it on (Guardian 3 Dec 2026).
+  const [autoPush, setAutoPush] = useState(false);
   const [webhookSecret, setWebhookSecret] = useState('');
 
   // Printavo config
