@@ -20,6 +20,9 @@ export const REASONS: Record<string, { kind: HeldKind; title: string; waitingOn:
   lead_time_band_missing: { kind: 'decision', title: 'Lead time unknown', waitingOn: 'you', clears: 'One press' },
   person_hold: { kind: 'decision', title: 'Held by a person', waitingOn: 'a person', clears: 'Cleared by hand' },
   batch_pending: { kind: 'fact', title: 'Waiting for its batch', waitingOn: 'the channel', clears: 'Clears when the batch forms' },
+  // Ruling 4b (3 Dec 2026): a push-out refused for its Docket setup — a custom job whose order names no
+  // channel, or more than one — is a hold a person sees here, with the refusal (naming the order) as its detail.
+  needs_config: { kind: 'decision', title: 'Docket setup missing', waitingOn: 'you', clears: 'Correct it, then push out again' },
 };
 
 export interface HeldRow {
