@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { colors } from './ProductionLayout';
-import { CAMERA_CONSTRAINTS, TICKET_FORMATS, torchControl, type TorchSwitch } from '../../lib/cameraConfig';
+import { CAMERA_CONSTRAINTS, DECODER_NAME, grantedResolution, ticketHints, torchControl, type CameraDiagnostics, type TorchSwitch } from '../../lib/cameraConfig';
 
 /** The phone's camera as the scanner (rev 49, 30 Nov 2026, item 6). One big
  * button opens the camera; the decoder reads the ticket's Code 128 (and a QR
@@ -15,6 +15,8 @@ type Controls = {
   stop: () => void;
   /** Present only when the camera reports a light (torch) it can switch. */
   setTorch?: TorchSwitch;
+  /** F16: what the decoder has done so far, for the "Details" line. */
+  diagnostics?: () => CameraDiagnostics;
 };
 
 export interface Decoder {
@@ -26,19 +28,23 @@ export interface Decoder {
  * ticket's symbology. Separated so a test can hand in a fake. */
 export async function loadZxingDecoder(): Promise<Decoder> {
   const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([import('@zxing/browser'), import('@zxing/library')]);
-  const hints = new Map();
-  hints.set(
-    DecodeHintType.POSSIBLE_FORMATS,
-    TICKET_FORMATS.map((f) => BarcodeFormat[f]),
-  );
-  hints.set(DecodeHintType.TRY_HARDER, true);
-  const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 150 });
+  const reader = new BrowserMultiFormatReader(ticketHints(BarcodeFormat as unknown as Record<string, number>, DecodeHintType), { delayBetweenScanAttempts: 150 });
   return {
     async start(video, onText) {
-      const controls = await reader.decodeFromConstraints(CAMERA_CONSTRAINTS, video, (result) => {
+      let frames = 0;
+      let lastError: string | null = null;
+      const controls = await reader.decodeFromConstraints(CAMERA_CONSTRAINTS, video, (result, error) => {
+        frames += 1;
+        // NotFoundException is "no barcode in this frame", the usual case; the
+        // name says it all. Anything else is worth seeing.
+        if (error) lastError = error.name || error.message || 'error';
         if (result) onText(result.getText());
       });
-      return { stop: () => controls.stop(), setTorch: torchControl(video) };
+      return {
+        stop: () => controls.stop(),
+        setTorch: torchControl(video),
+        diagnostics: () => ({ decoder: DECODER_NAME, resolution: grantedResolution(video), frames, lastError }),
+      };
     },
   };
 }
@@ -54,6 +60,8 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
   const [state, setState] = useState<CameraState>(() => (cameraAvailable() ? 'idle' : 'unavailable'));
   const [problem, setProblem] = useState<string | null>(null);
   const [torch, setTorch] = useState<{ available: boolean; on: boolean }>({ available: false, on: false });
+  const [details, setDetails] = useState<CameraDiagnostics | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<Controls | null>(null);
   const onScannedRef = useRef(onScanned);
@@ -67,6 +75,15 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
   }
 
   useEffect(() => () => controlsRef.current?.stop(), []);
+
+  // F16: the Details line refreshes once a second while it is open.
+  useEffect(() => {
+    if (!showDetails) return;
+    const read = () => setDetails(controlsRef.current?.diagnostics?.() ?? null);
+    read();
+    const id = window.setInterval(read, 1000);
+    return () => window.clearInterval(id);
+  }, [showDetails, state]);
 
   async function open() {
     setProblem(null);
@@ -153,11 +170,21 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
               {torch.on ? 'Light off' : 'Light on'}
             </button>
           ) : null}
+          <button type="button" data-testid="camera-details-toggle" aria-expanded={showDetails} onClick={() => setShowDetails((v) => !v)} style={{ ...quiet, minHeight: 40, fontSize: 14, fontWeight: 500 }}>
+            Details
+          </button>
           <button type="button" data-testid="camera-close" onClick={stop} style={{ ...quiet, marginLeft: torch.available ? undefined : 'auto' }}>
             Close camera
           </button>
         </div>
       </div>
+      {scanning && showDetails ? (
+        <div data-testid="camera-details" style={{ fontSize: 12, color: 'var(--sg-paper-muted)', fontFamily: 'ui-monospace, Menlo, monospace' }}>
+          {details
+            ? `${details.decoder} · ${details.resolution ?? 'size not known yet'} · ${details.frames} frame${details.frames === 1 ? '' : 's'} tried · last error ${details.lastError ?? 'none'}`
+            : 'The camera has not reported yet.'}
+        </div>
+      ) : null}
       {problem ? (
         <div role="status" data-testid="camera-problem" style={{ fontSize: 15, color: 'var(--sg-paper-line)' }}>
           {problem}

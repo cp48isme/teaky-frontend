@@ -38,12 +38,9 @@ describe('the scanner reads the ticket the backend prints', () => {
     expect(decode(TICKET_FORMATS.map((f) => BarcodeFormat[f]))).toBe(TICKET_CODE);
   });
 
-  it('asks for the back camera at full HD with continuous focus', () => {
-    const video = CAMERA_CONSTRAINTS.video as MediaTrackConstraints;
-    expect(video.facingMode).toEqual({ ideal: 'environment' });
-    expect(video.width).toEqual({ ideal: 1920 });
-    expect(video.height).toEqual({ ideal: 1080 });
-    expect(video.advanced).toEqual([{ focusMode: 'continuous' }]);
+  it("asks for the back camera and nothing more: 48.4's request (F16, 4 Dec 2026)", () => {
+    // DEPLOY 1 also asked for 1920×1080 and advanced focusMode, and the iPhone stopped reading.
+    expect(CAMERA_CONSTRAINTS).toEqual({ video: { facingMode: { ideal: 'environment' } } });
   });
 });
 
