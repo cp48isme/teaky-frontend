@@ -29,8 +29,8 @@ describe('PathStrip', () => {
     expect(lit[0]).toHaveAttribute('data-path-step', 'pushed_out');
     expect(strip.querySelectorAll('[data-path-step]').length).toBe(6);
     expect(screen.getByTestId('path-strip-current')).toHaveTextContent('Pushed out · 1 h ago');
-    expect(screen.getByTestId('path-strip-waiting')).toHaveTextContent('waits on next 1 Press · on the floor · and 1 more');
-    expect(strip).toHaveAccessibleName('Path: Pushed out, since 1 h ago; waits on next 1 Press · on the floor · and 1 more');
+    expect(screen.getByTestId('path-strip-waiting')).toHaveTextContent('waits on next 1 Press · on the floor; held: Proof not approved yet · 1 d · on the buyer');
+    expect(strip).toHaveAccessibleName('Path: Pushed out, since 1 h ago; waits on next 1 Press · on the floor; held: Proof not approved yet · 1 d · on the buyer');
   });
 
   it('shows a cancelled thing as cancelled alone and renders nothing without a path', () => {

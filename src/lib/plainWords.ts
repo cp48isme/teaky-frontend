@@ -35,7 +35,22 @@ export const PLAIN_WORD_RULES: readonly PlainWordRule[] = [
   { forbidden: 'scanner or phone', replacement: 'then scan each batch ticket when it arrives and when it leaves', reason: 'say what the device does' },
   { forbidden: 'hotel_portal', replacement: 'hotel portal', reason: 'a channel code is the system\'s name for the channel' },
   { forbidden: 'press_run', replacement: 'press run', reason: 'a channel code is the system\'s name for the channel' },
-  { forbidden: 'stocked_goods', replacement: 'stocked goods', reason: 'a channel code is the system\'s name for the channel' },
+  { forbidden: 'stocked_goods', replacement: 'stocked goods', reason: 'a channel code is the system\'s name for the channel' },  { forbidden: 'person_hold', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'awaiting_proof', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'art_missing', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'art_ambiguous', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'art_preflight', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'stock_unknown', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'stock_mixed', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'exceeds_capacity', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'lead_time_band_missing', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'batch_pending', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'class_unknown', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'needs_price', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'ship_to_incomplete', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'ship_to_unparsed', replacement: 'the hold in words', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'release_unit_held_from_station', replacement: 'Batch held', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
+  { forbidden: 'release_unit_hold_cleared', replacement: 'Hold released', reason: 'a hold code is the system\'s name for why (floor walk 4 Dec 2026, F2)' },
 ];
 
 export interface ForbiddenWordFinding {

@@ -30,10 +30,11 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
   },
   projects: [
-    { name: 'chromium', testIgnore: /floor-webkit\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium', testIgnore: /(floor|batch-phone)-webkit\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     // The floor on a phone (4 Dec 2026): Safari's engine at an iPhone's size.
     // Needs the seeded batches routed (backfill_lane_routes.py --apply).
-    { name: 'webkit-iphone', testMatch: /floor-webkit\.spec\.ts/, use: { ...devices['iPhone 13'] } },
+    // The batch page at 390 px (floor walk 4 Dec 2026, F1): no sideways scroll.
+    { name: 'webkit-iphone', testMatch: /(floor|batch-phone)-webkit\.spec\.ts/, use: { ...devices['iPhone 13'] } },
   ],
   webServer: {
     command: 'npx vite --port 5173 --strictPort',

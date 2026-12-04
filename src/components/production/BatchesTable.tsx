@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { BatchSummary } from '../../types/production';
 import { ageText } from '../../lib/production';
@@ -5,6 +6,7 @@ import { colors } from './ProductionLayout';
 import { sortBatches, slotsText, stateText, type SortKey } from '../../lib/batchesList';
 import BatchTagEditor from './BatchTagEditor';
 import PathStrip from './PathStrip';
+import HeldNotice from './HeldNotice';
 
 /** The list form of the batches (a26, 18 Nov 2026; design
  * production-list-view-2026-11-18): one row per batch, the same facts as the
@@ -38,6 +40,7 @@ export default function BatchesTable({
   onSort,
   shopTags = [],
   onTagsWritten = () => {},
+  onReleased,
   emptyText = 'No batches to show.',
 }: {
   batches: BatchSummary[];
@@ -48,6 +51,8 @@ export default function BatchesTable({
   shopTags?: readonly string[];
   /** After a bulk write: the page re-reads the batches. */
   onTagsWritten?: () => void;
+  /** After a hold is released from a row (floor walk 4 Dec 2026, F5). */
+  onReleased?: () => void | Promise<void>;
   /** Walk t09 (20 Nov 2026): the page names the search when it empties the list. */
   emptyText?: string;
 }) {
@@ -75,8 +80,8 @@ export default function BatchesTable({
           {rows.map((b) => {
             const pct = b.capacity ? Math.round((b.used / b.capacity) * 100) : 0;
             return (
+              <Fragment key={b.unit_id}>
               <tr
-                key={b.unit_id}
                 data-testid="batch-row"
                 title={readOnly ? undefined : 'Open batch'}
                 style={readOnly ? undefined : { cursor: 'pointer' }}
@@ -111,6 +116,14 @@ export default function BatchesTable({
                   <PathStrip path={b.path} compact testId="batch-row-path" />
                 </td>
               </tr>
+              {b.holds?.length ? (
+                <tr data-testid="batch-row-held">
+                  <td style={td} colSpan={HEADERS.length}>
+                    <HeldNotice unitId={b.unit_id} name={b.batch_number != null ? `Batch ${b.batch_number}` : 'This unit'} holds={b.holds} canRelease={!readOnly} onReleased={onReleased ?? onTagsWritten} />
+                  </td>
+                </tr>
+              ) : null}
+              </Fragment>
             );
           })}
           {rows.length === 0 ? (

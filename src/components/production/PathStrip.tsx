@@ -1,5 +1,6 @@
 import { ageSeconds, ageText } from '../../lib/production';
 import { PATH_STEPS, pathStepLabel, type Path } from '../../types/path';
+import { holdReasonWords } from '../../lib/holds';
 
 /** The path strip (C1, step-in report 28 Nov 2026): every order, unit and
  * batch shows the one path — received → pooled → batched → pushed out → in
@@ -10,13 +11,22 @@ import { PATH_STEPS, pathStepLabel, type Path } from '../../types/path';
 
 const STEP_INDEX: Record<string, number> = Object.fromEntries(PATH_STEPS.map((s, i) => [s.step, i]));
 
+/** One wait in words: a hold's code becomes the shop's words (floor walk
+ * 4 Dec 2026, F2: "hold person_hold" read as a code). */
+export function waitWords(what: string): string {
+  const hold = /^hold (\S+)$/.exec(what);
+  return hold ? `held: ${holdReasonWords(hold[1]!)}` : what;
+}
+
+/** Every wait, in words — never "and N more" (F2). */
 export function waitingText(path: Path): string {
-  const first = path.waiting_on[0];
-  if (!first) return '';
-  const since = first.since ? ` · ${ageText(ageSeconds(first.since))}` : '';
-  const who = first.on_whom ? ` · on ${first.on_whom}` : '';
-  const more = path.waiting_on.length > 1 ? ` · and ${path.waiting_on.length - 1} more` : '';
-  return `waits on ${first.what}${since}${who}${more}`;
+  if (!path.waiting_on.length) return '';
+  const each = path.waiting_on.map((w) => {
+    const since = w.since ? ` · ${ageText(ageSeconds(w.since))}` : '';
+    const who = w.on_whom ? ` · on ${w.on_whom}` : '';
+    return `${waitWords(w.what)}${since}${who}`;
+  });
+  return `waits on ${each.join('; ')}`;
 }
 
 export default function PathStrip({ path, compact = false, testId = 'path-strip' }: { path: Path | null | undefined; compact?: boolean; testId?: string }) {
@@ -35,7 +45,7 @@ export default function PathStrip({ path, compact = false, testId = 'path-strip'
   }
   return (
     <div data-testid={testId} data-step={path.step} aria-label={label} style={{ display: 'flex', flexDirection: compact ? 'row' : 'column', flexWrap: 'wrap', alignItems: compact ? 'center' : 'flex-start', gap: compact ? 8 : 4, fontSize: compact ? 12 : 13 }}>
-      <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', alignItems: 'center', gap: compact ? 3 : 0 }} aria-hidden="true">
+      <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', rowGap: 4, alignItems: 'center', gap: compact ? 3 : 0, maxWidth: '100%' }} aria-hidden="true">
         {PATH_STEPS.map((s, i) => {
           const done = i < lit;
           const current = i === lit;
@@ -70,7 +80,7 @@ export default function PathStrip({ path, compact = false, testId = 'path-strip'
         {sinceText ? <span style={{ color: 'var(--sg-muted, #6b7280)', fontWeight: 400 }}> · {sinceText}</span> : null}
       </span>
       {waiting ? (
-        <span data-testid={`${testId}-waiting`} style={{ color: 'var(--sg-muted, #6b7280)' }}>
+        <span data-testid={`${testId}-waiting`} style={{ color: 'var(--sg-muted, #6b7280)', overflowWrap: 'anywhere', minWidth: 0 }}>
           {waiting}
         </span>
       ) : null}

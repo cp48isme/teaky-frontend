@@ -12,6 +12,22 @@ export interface FillCandidateSummary {
   line_item_ids: string[];
 }
 
+/** An open hold on a batch or one of its lines, in words (mirrors OpenHold in
+ * models/schemas/docket_send.py). */
+export interface OpenHold {
+  hold_id: string;
+  reason: string;
+  why: string;
+  opened_by: string | null;
+  opened_at: string;
+  /** "step 2 Press" for a hold opened from a station. */
+  step: string | null;
+  /** null: a hold on the batch itself. */
+  line_item_id: string | null;
+  order_id: string | null;
+  order_ref: string | null;
+}
+
 export interface BatchSummary {
   unit_id: string;
   batch_number: number;
@@ -49,6 +65,8 @@ export interface BatchSummary {
   line_item_ids: string[];
   /** C1 (step-in report, 28 Nov 2026): where the batch stands and what it waits on. */
   path?: Path | null;
+  /** Floor walk 4 Dec 2026 (F2/F3/F5): the open holds, the batch's own first. */
+  holds?: OpenHold[];
 }
 
 export interface PushOutFile {
@@ -246,6 +264,8 @@ export interface BatchHold {
   detail: string;
   opened_by: string | null;
   opened_at: string;
+  /** "step 2 Press" (floor walk 4 Dec 2026). */
+  step?: string | null;
 }
 
 export interface StationView {
