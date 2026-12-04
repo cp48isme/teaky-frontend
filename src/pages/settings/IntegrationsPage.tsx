@@ -497,6 +497,11 @@ export default function IntegrationsPage() {
             >
               {saving ? 'Saving...' : 'Save Settings'}
             </button>
+            {!saving && reason.trim() === '' ? (
+              <span role="status" data-testid="save-reason-hint" className="text-sm text-amber-700">
+                Add a reason for this change.
+              </span>
+            ) : null}
 
             {provider && (
               <button

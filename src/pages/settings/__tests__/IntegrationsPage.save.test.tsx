@@ -66,11 +66,13 @@ describe('saving the MIS settings', () => {
     renderPage(saved);
     const save = await screen.findByRole('button', { name: 'Save Settings' });
     expect(save).toBeDisabled();
+    expect(screen.getByTestId('save-reason-hint')).toHaveTextContent('Add a reason for this change.');
 
     fireEvent.change(screen.getByLabelText('Reason for this change'), {
       target: { value: '  Set auto-push explicitly  ' },
     });
     expect(save).toBeEnabled();
+    expect(screen.queryByTestId('save-reason-hint')).toBeNull();
     fireEvent.click(save);
 
     await waitFor(() => expect(updateMISSettings).toHaveBeenCalledTimes(1));
