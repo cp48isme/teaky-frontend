@@ -228,6 +228,13 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
           </Link>
         </div>
       ) : null}
+      {!readOnly ? (
+        <div style={{ fontSize: 14 }}>
+          <Link to="/production/custom-jobs" style={{ color: colors.vein, fontWeight: 500 }} data-testid="custom-jobs-link">
+            Custom jobs waiting for push-out →
+          </Link>
+        </div>
+      ) : null}
       {view === 'list' ? (
         <BatchesTable batches={shown} readOnly={readOnly} emptyText={emptyText} shopTags={shopTags} onTagsWritten={loadBatches} sort={sort} onSort={(key) => setSort((s) => (s.key === key ? { key, direction: s.direction === 'asc' ? 'desc' : 'asc' } : { key, direction: key === 'oldest' || key === 'batch' ? 'desc' : 'asc' }))} />
       ) : null}

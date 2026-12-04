@@ -7,6 +7,11 @@ import { isShadowReader } from '../../lib/roles';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import type { CustomerTagRule, ProductionSettings } from '../../types/production';
 import type { ProductionView } from '../../lib/productionView';
+import LaneRoutesEditor from '../../components/production/LaneRoutesEditor';
+import type { LaneRouteMap } from '../../lib/lanes';
+import LaneDefaultsEditor from '../../components/production/LaneDefaultsEditor';
+import { getLaneDefaults, renameStation, setCustomJobDocketItem } from '../../api/laneDefaults';
+import type { LaneDefaults } from '../../types/customJob';
 
 /** Production settings (t08, 19 Nov 2026): the shop's list-view default (a26)
  * and, beside it, the customer → tags rules the intake applies (#264) —
@@ -42,6 +47,18 @@ export function ProductionSettingsPanel({ readOnly = isShadowReader() }: { readO
   const [notice, setNotice] = useState<string | null>(null);
   const [noRole, setNoRole] = useState(false);
   const [busy, setBusy] = useState(false);
+  // L11 (3 Dec 2026): the lane defaults a shop admin sets, read on their own so
+  // a failure leaves the rest of the page as it is.
+  const [laneDefaults, setLaneDefaults] = useState<LaneDefaults | null>(null);
+  const [laneDefaultsFailed, setLaneDefaultsFailed] = useState(false);
+
+  useEffect(() => {
+    if (readOnly) return;
+    Promise.resolve()
+      .then(() => getLaneDefaults())
+      .then(setLaneDefaults)
+      .catch(() => setLaneDefaultsFailed(true));
+  }, [readOnly]);
 
   useEffect(() => {
     if (readOnly) return;
@@ -78,6 +95,36 @@ export function ProductionSettingsPanel({ readOnly = isShadowReader() }: { readO
       setNotice(on ? 'On: the bridge on the shop\'s PC will write each batch\'s files to the job-tickets folder. This change is recorded.' : 'Off: the bridge is offered no batch files and writes nothing. This change is recorded.');
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'The setting was refused');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveRoutes(routes: LaneRouteMap) {
+    if (!settings) return;
+    setBusy(true);
+    setNotice(null);
+    setError(null);
+    try {
+      setSettings(await updateProductionSettings({ ...settings, lane_routes: routes }));
+      setNotice('Routes saved. New batches get them; batches already made keep theirs. This change is recorded.');
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'The routes were refused');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeLaneDefault(run: () => Promise<LaneDefaults>, done: string) {
+    setBusy(true);
+    setNotice(null);
+    setError(null);
+    try {
+      setLaneDefaults(await run());
+      setNotice(done);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'The change was refused');
+      throw e;
     } finally {
       setBusy(false);
     }
@@ -144,6 +191,25 @@ export function ProductionSettingsPanel({ readOnly = isShadowReader() }: { readO
               ))}
             </div>
             <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>Off (the default): the bridge on the shop's PC is offered no batch files and writes nothing; it only keeps the Taylor session. Switching it on is a deliberate step taken together with the shop, and every change is recorded with who made it.</div>
+          </section>
+          <section style={card} aria-labelledby="lane-routes" data-testid="lane-routes">
+            <h2 id="lane-routes" style={{ margin: 0, fontSize: 16 }}>Route for each lane</h2>
+            <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>The stations a new batch goes through, in order, for each lane. Change them here; no ticket to us is needed.</div>
+            <LaneRoutesEditor key={JSON.stringify(settings?.lane_routes ?? null)} routes={settings ? (settings.lane_routes ?? {}) : null} busy={busy} onSave={saveRoutes} stationNames={laneDefaults?.stations} />
+          </section>
+          <section style={card} aria-labelledby="lane-defaults" data-testid="lane-defaults">
+            <h2 id="lane-defaults" style={{ margin: 0, fontSize: 16 }}>Custom jobs and station names</h2>
+            <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>Set here by the shop, each with a short reason; every change is recorded with your name.</div>
+            {laneDefaultsFailed ? (
+              <div style={{ color: 'var(--sg-muted)' }} data-testid="lane-defaults-unread">The custom-job and station settings could not be read just now.</div>
+            ) : (
+              <LaneDefaultsEditor
+                defaults={laneDefaults}
+                busy={busy}
+                onSetDocketItem={(code, reason) => changeLaneDefault(() => setCustomJobDocketItem(code, reason), code ? `Custom jobs now go to Docket as item ${code}. This change is recorded.` : 'The Docket item for custom jobs is cleared; custom jobs are not pushed out until it is set. This change is recorded.')}
+                onRenameStation={(station, name, reason) => changeLaneDefault(() => renameStation(station, name, reason), name ? `${station} is now called ${name}. Steps already recorded keep their name. This change is recorded.` : `${station} has its known name again. This change is recorded.`)}
+              />
+            )}
           </section>
           <section style={card} aria-labelledby="tag-rules" data-testid="tag-rules">
             <h2 id="tag-rules" style={{ margin: 0, fontSize: 16 }}>Tags by customer</h2>
