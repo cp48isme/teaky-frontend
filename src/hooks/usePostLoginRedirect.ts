@@ -71,7 +71,10 @@ export async function serverHome(): Promise<string | null> {
 }
 
 /**
- * Returns a function that navigates to the right place after login.
+ * Where a signed-in person goes: their own place in the shop their session is
+ * in. The one decision, shared by sign-in (usePostLoginRedirect) and Switch
+ * shop (AccountMenu, ruling 4 Dec 2026: after a switch the person goes to
+ * their own home in the new shop, never '/'). Never the site root.
  *
  * Order of precedence (buyer-journey item 1, 2026-09-25; belq, 30 Oct 2026;
  * the server's answer, 26 Nov 2026):
@@ -93,72 +96,55 @@ export async function serverHome(): Promise<string | null> {
  * 4. No role the app knows → the chooser, which says so. Never the site root:
  *    the public landing page carries a sign-in form, and a signed-in user
  *    reading one concludes their account is broken.
+ * No session at all → /login.
  */
+export async function signedInDestination(next?: string | null): Promise<string> {
+  const token = getAccessToken();
+  if (!token) return '/login';
+
+  const claims = readClaims(token);
+  const explicitNext = safeNextPath(next);
+  if (explicitNext) return explicitNext;
+
+  const home = await serverHome();
+  if (home) return home;
+
+  const roles = claims?.roles ?? [];
+  // A shadow_reader (dispatch 16 Nov 2026, item 5) reads the production screens and nothing else.
+  if (isShadowReader(roles)) return '/production/batches';
+  if (isBuyerUser(roles) || !isPrinterUser(roles)) return await buyerDestination();
+
+  if (!claims?.org) return '/dashboard';
+
+  try {
+    const org = await getMyOrganization();
+    if (org.is_managed) return '/dashboard';
+  } catch {
+    // Not knowable — fall through to the portal and profile rules.
+  }
+  try {
+    const portals = await listPortals();
+    if (portals.length > 0) return '/dashboard';
+  } catch {
+    // Not knowable — fall through to the profile rule.
+  }
+  try {
+    const profile = await getCompanyProfileByOrg(claims.org);
+    return profile.is_wizard_complete ? '/dashboard' : '/get-started';
+  } catch {
+    // No profile yet — go to wizard
+    return '/get-started';
+  }
+}
+
+/** Returns a function that navigates to the right place after login
+ * (signedInDestination decides where). */
 export function usePostLoginRedirect() {
   const navigate = useNavigate();
 
   return useCallback(
     async (next?: string | null) => {
-      const token = getAccessToken();
-      if (!token) {
-        navigate('/login');
-        return;
-      }
-
-      const claims = readClaims(token);
-      const explicitNext = safeNextPath(next);
-      if (explicitNext) {
-        navigate(explicitNext);
-        return;
-      }
-
-      const home = await serverHome();
-      if (home) {
-        navigate(home);
-        return;
-      }
-
-      const roles = claims?.roles ?? [];
-      // A shadow_reader (dispatch 16 Nov 2026, item 5) reads the production screens and nothing else.
-      if (isShadowReader(roles)) {
-        navigate('/production/batches');
-        return;
-      }
-      if (isBuyerUser(roles) || !isPrinterUser(roles)) {
-        navigate(await buyerDestination());
-        return;
-      }
-
-      if (!claims?.org) {
-        navigate('/dashboard');
-        return;
-      }
-
-      try {
-        const org = await getMyOrganization();
-        if (org.is_managed) {
-          navigate('/dashboard');
-          return;
-        }
-      } catch {
-        // Not knowable — fall through to the portal and profile rules.
-      }
-      try {
-        const portals = await listPortals();
-        if (portals.length > 0) {
-          navigate('/dashboard');
-          return;
-        }
-      } catch {
-        // Not knowable — fall through to the profile rule.
-      }
-      try {
-        const profile = await getCompanyProfileByOrg(claims.org);
-        navigate(profile.is_wizard_complete ? '/dashboard' : '/get-started');
-      } catch {
-        // No profile yet — go to wizard
-        navigate('/get-started');
-      }
+      navigate(await signedInDestination(next));
     },
     [navigate],
   );

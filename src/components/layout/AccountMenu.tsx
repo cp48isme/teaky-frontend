@@ -6,17 +6,20 @@ import { useOptionalAuth } from '../../contexts/AuthContext';
 import { initialsFor, labelFor, signedInIdentity, type SignedInIdentity } from '../../lib/identity';
 import { loadCurrentUser } from '../../lib/currentUser';
 import { useMyShops } from '../../hooks/useMyShops';
+import { signedInDestination } from '../../hooks/usePostLoginRedirect';
 import { useThemePreference, type ThemePreference } from '../../lib/theme';
 import type { MeResponse } from '../../types/auth';
 
-/** Where a switch of shop goes: a full load of the landing, which sends the
- * person on to their own place in the new shop. The reload is the point — no
- * page keeps another shop's data, and the session comes back through the
+/** Where a switch of shop goes: a full load of the person's own home in the
+ * new shop (ruling 4 Dec 2026) — staff to their production or admin home, a
+ * buyer to their portal — decided by signedInDestination, the same rule
+ * sign-in uses; never '/', the public landing page. The reload is the point —
+ * no page keeps another shop's data, and the session comes back through the
  * server's remembered shop (ruling 3 Dec 2026). An object so tests can
  * observe it. */
 export const shopNavigation = {
-  toHome(): void {
-    window.location.assign('/');
+  toHome(home: string): void {
+    window.location.assign(home);
   },
 };
 
@@ -78,9 +81,12 @@ export default function AccountMenu({ showSettings = true, onDark = false }: { s
     // POST /auth/refresh naming the shop: the server checks the person holds
     // it and remembers it. A refusal ends the session (the server clears the
     // cookie), so the person signs in again.
+    // The home is read with the new session (its shop and its roles there),
+    // so a person who is staff in one shop and a buyer in another lands on
+    // the right side of each.
     const switched = await switchOrganization(organizationId);
     setOpen(false);
-    if (switched) shopNavigation.toHome();
+    if (switched) shopNavigation.toHome(await signedInDestination());
     else sessionNavigation.toLogin();
   };
 
