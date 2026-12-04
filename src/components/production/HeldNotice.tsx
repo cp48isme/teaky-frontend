@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RequiredHint from '../ui/RequiredHint';
 import { Link } from 'react-router-dom';
 import { clearUnitHold } from '../../api/releaseUnits';
 import { ASK_ADMIN_NEXT_STEP, RELEASE_NEXT_STEP, holdFix, holdReasonWords, holdWhat, holdWhoWhenWhere } from '../../lib/holds';
@@ -113,6 +114,7 @@ export default function HeldNotice({
               >
                 Release {name}
               </button>
+              <RequiredHint when={!busy && note.trim().length < RELEASE_NOTE_MIN} testId="held-release-hint">Add a short note about what was done (3 characters or more).</RequiredHint>
             </div>
           </div>
         ) : (

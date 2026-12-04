@@ -1,4 +1,5 @@
 import type { Order } from "../../types/order";
+import RequiredHint from '../ui/RequiredHint';
 import type { ReleaseDescription } from "../../lib/releaseCopy";
 import type { OrderReleaseActions } from "../../hooks/orders/useOrderRelease";
 import ReleaseUnitsPanel from "./ReleaseUnitsPanel";
@@ -96,6 +97,7 @@ export default function OrderReleasePanel({
               >
                 It is there — record the number
               </button>
+              <RequiredHint when={!releasing && !linkNumber.trim()} testId="link-number-hint">Type the Docket number first.</RequiredHint>
               <button
                 onClick={handleReleaseNotFound}
                 disabled={releasing}

@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import RequiredHint from '../../components/ui/RequiredHint';
 import ActionResult from '../../components/production/ActionResult';
 import {
   approveAdminProposal,
@@ -247,6 +248,7 @@ export default function AdminPage() {
         <button type="button" className="rounded bg-teak-dark px-3 py-1 text-sm text-white disabled:opacity-50" disabled={busy || reason.trim().length < 3} onClick={submit} data-testid="propose-submit">
           Propose
         </button>
+        <RequiredHint when={!busy && reason.trim().length < 3} testId="propose-hint">Add a reason (3 characters or more).</RequiredHint>
         <button type="button" className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={closeForm}>
           Cancel
         </button>

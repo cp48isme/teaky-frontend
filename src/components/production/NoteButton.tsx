@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RequiredHint from '../ui/RequiredHint';
 import type { FormEvent } from 'react';
 import ActionResult from './ActionResult';
 import { colors } from './ProductionLayout';
@@ -72,6 +73,7 @@ export default function NoteButton({ save, onRecorded, what = 'this batch' }: { 
             <button type="submit" disabled={busy || !text.trim()} style={{ ...btn, ...btnPrimary }} data-testid="note-save">
               {busy ? 'Saving…' : 'Save note'}
             </button>
+            <RequiredHint when={!busy && !text.trim()} testId="note-hint">Write the note first.</RequiredHint>
             <button type="button" onClick={() => { setOpen(false); setText(''); setRefusal(null); }} style={btn} data-testid="note-cancel">
               Cancel
             </button>

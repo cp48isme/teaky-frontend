@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import RequiredHint from '../../components/ui/RequiredHint';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listPrinterOrders } from '../../api/orders';
 import { getBatchPage, getProductionSettings, getSpecSuggestion, listTaylorPool, updateProductionSettings } from '../../api/production';
@@ -174,6 +175,7 @@ function DecisionCard({
             <button type="button" disabled={busy || !other.trim()} onClick={() => onAnswer(other.trim(), evidence)} style={btn}>
               Use it
             </button>
+            <RequiredHint when={!busy && !other.trim()} testId="other-stock-hint">Type another stock to use it.</RequiredHint>
           </div>
           <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
             One press: the stock is written to the library as your assertion (with these evidence rows attached), the hold closes, and the line is placed. Next time this product arrives there is no hold.

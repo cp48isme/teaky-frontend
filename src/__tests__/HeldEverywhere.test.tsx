@@ -275,3 +275,37 @@ describe('a held batch reads as held on every screen', () => {
     expect(within(notice).getByTestId('held-release')).toBeInTheDocument();
   });
 });
+
+describe('Batches: sort and filter by batch number (F7)', () => {
+  beforeEach(() => {
+    resetProductionShell();
+    localStorage.clear();
+    setSession({ access_token: token(['printer_admin']), token_type: 'bearer', expires_in: 900 });
+  });
+  afterEach(() => {
+    cleanup();
+    clearSession();
+  });
+
+  const older = { ...batch, unit_id: 'u-7', batch_number: 7, oldest_line_age_seconds: 2 * 86400 } as unknown as BatchSummary;
+  const newer = { ...batch, unit_id: 'u-120', batch_number: 120, oldest_line_age_seconds: 3600 } as unknown as BatchSummary;
+  const middle = { ...batch, unit_id: 'u-15', batch_number: 15, oldest_line_age_seconds: 9 * 86400 } as unknown as BatchSummary;
+
+  async function numbersShown(): Promise<string[]> {
+    const links = await screen.findAllByTestId('batch-number-link');
+    return links.map((l) => l.textContent ?? '');
+  }
+
+  it('oldest first by default; one tap sorts by number; the box keeps the numbers that start with it', async () => {
+    vi.mocked(listBatches).mockResolvedValue([newer, older, middle]);
+    renderAt('/production/batches', '/production/batches', <BatchesPage readOnly={false} />);
+    expect(await numbersShown()).toEqual(['15', '7', '120']);
+    await userEvent.click(screen.getByRole('button', { name: 'Batch number' }));
+    expect(screen.getByRole('button', { name: 'Batch number' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await numbersShown()).toEqual(['7', '15', '120']);
+    vi.mocked(listBatches).mockResolvedValue([newer, older, middle]);
+    await userEvent.click(screen.getByRole('button', { name: 'Oldest first' }));
+    await userEvent.type(screen.getByLabelText('Batch number'), '1');
+    expect(await numbersShown()).toEqual(['15', '120']);
+  });
+});

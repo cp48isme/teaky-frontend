@@ -10,7 +10,7 @@ import HeldNotice from '../../components/production/HeldNotice';
 import { batchLevelHolds, isHeld } from '../../lib/holds';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import { matchesSearch } from '../../lib/productionSearch';
-import type { SortKey } from '../../lib/batchesList';
+import { sortBatches, type SortKey } from '../../lib/batchesList';
 import { cycleTag, EMPTY_TAG_FILTER, passesTagFilter, tagMode, tagUniverse, type TagFilter } from '../../lib/tags';
 import { readViewPreference, resolveView, writeViewPreference, type ProductionView } from '../../lib/productionView';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
@@ -158,9 +158,17 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
   const held = useMemo(() => batches.filter((b) => isHeld(b) && !b.cancelled && !b.marked_done_at), [batches]);
   const bySection = show === 'Open' ? open : show === 'Held' ? held : show === 'Pushed out' ? pushedOut : show === 'Done' ? done : batches;
   const tags = useMemo(() => tagUniverse(batches.map((b) => b.tags)), [batches]);
+  // Floor walk 4 Dec 2026 (F7): a batch-number box, and the cards keep the
+  // list's order (oldest first by default; one tap sorts by number).
+  const [numberFilter, setNumberFilter] = useState('');
   const shown = useMemo(
-    () => bySection.filter((b) => passesTagFilter(tagFilter, b.tags) && matchesSearch(search, [b.batch_number, b.scan_code, b.stock, b.oldest_line_ref, b.docket_number, ...(b.business_entities ?? []), ...(b.tags ?? [])])),
-    [bySection, tagFilter, search],
+    () =>
+      sortBatches(
+        bySection.filter((b) => passesTagFilter(tagFilter, b.tags) && matchesSearch(search, [b.batch_number, b.scan_code, b.stock, b.oldest_line_ref, b.docket_number, ...(b.business_entities ?? []), ...(b.tags ?? [])]) && (!numberFilter.trim() || String(b.batch_number ?? '').startsWith(numberFilter.trim()))),
+        sort.key,
+        sort.direction,
+      ),
+    [bySection, tagFilter, search, numberFilter, sort],
   );
   const nextNumber = batches.reduce((m, b) => Math.max(m, b.batch_number), 0) + 1;
   const [first, ...rest] = shown;
@@ -206,6 +214,14 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
           </select>
         </label>
         <ProductionSearch value={search} onChange={setSearch} />
+        <input aria-label="Batch number" inputMode="numeric" value={numberFilter} onChange={(e) => setNumberFilter(e.target.value.replace(/\D/g, ''))} placeholder="Batch #" style={{ width: 90, padding: '7px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, font: 'inherit' }} data-testid="batch-number-filter" />
+        <div role="group" aria-label="Sort" style={{ display: 'flex', gap: 2, fontSize: 13 }} data-testid="sort-toggle">
+          {([['oldest', 'Oldest first'], ['batch', 'Batch number']] as const).map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={sort.key === key} onClick={() => setSort({ key, direction: key === 'oldest' ? 'desc' : 'asc' })} style={{ padding: '6px 10px', border: '1px solid var(--sg-line-2)', background: sort.key === key ? colors.stem : 'var(--sg-surface)', color: sort.key === key ? 'var(--sg-surface)' : 'var(--sg-ink)', font: 'inherit', cursor: 'pointer', borderRadius: key === 'oldest' ? '6px 0 0 6px' : '0 6px 6px 0' }}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       {tags.length ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: 14 }} data-testid="tag-chips">
@@ -242,7 +258,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
       {view === 'list' ? (
         <BatchesTable batches={shown} readOnly={readOnly} emptyText={emptyText} shopTags={shopTags} onTagsWritten={loadBatches} onReleased={loadBatches} sort={sort} onSort={(key) => setSort((s) => (s.key === key ? { key, direction: s.direction === 'asc' ? 'desc' : 'asc' } : { key, direction: key === 'oldest' || key === 'batch' ? 'desc' : 'asc' }))} />
       ) : null}
-      {view === 'cards' && first ? <BatchCard batch={first} featured={show === 'Open'} readOnly={readOnly} refusal={cardRefusals[first.unit_id]} onOpen={() => navigate(`/production/batches/${first.unit_id}`)} onPushOut={() => navigate(`/production/batches/${first.unit_id}/push-out`)} onHalfBatch={() => halfBatch(first)} onMarkDone={() => setMarkingDone(first)} onReleased={loadBatches} /> : view === 'cards' ? <div style={{ color: 'var(--sg-muted)' }} data-testid="no-batches">{emptyText}</div> : null}
+      {view === 'cards' && first ? <BatchCard batch={first} featured={show === 'Open' && sort.key === 'oldest'} readOnly={readOnly} refusal={cardRefusals[first.unit_id]} onOpen={() => navigate(`/production/batches/${first.unit_id}`)} onPushOut={() => navigate(`/production/batches/${first.unit_id}/push-out`)} onHalfBatch={() => halfBatch(first)} onMarkDone={() => setMarkingDone(first)} onReleased={loadBatches} /> : view === 'cards' ? <div style={{ color: 'var(--sg-muted)' }} data-testid="no-batches">{emptyText}</div> : null}
       {view === 'cards' && rest.length ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
           {rest.map((b) => (
