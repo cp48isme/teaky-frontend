@@ -1,9 +1,11 @@
 /** The floor's feedback helpers (3 Dec 2026 walk: R1, R4, R7), kept out of
  * the page so the page file exports components only. */
 
-/** The Undo window, the server's (backend #363: ten seconds, the same person,
- * the same station, the batch's last scan). The button shows for this long. */
-export const UNDO_SECONDS = 10;
+/** The Undo window, seconds (Clayton's word, 4 Dec 2026 16:42: 20, was 10). Matches
+ * the server's SCAN_UNDO_SECONDS; each scan result also carries the server's
+ * own `undo_seconds`, which the countdown uses when present. Same person, same
+ * station, the batch's last scan (backend #363). */
+export const UNDO_SECONDS = 20;
 
 /** "Batch 101 is held: <why>" for every open hold on the batch itself. */
 export function heldSentence(batchNumber: number, holds: { why: string; opened_by: string | null }[]): string {

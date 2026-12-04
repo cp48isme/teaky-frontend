@@ -315,9 +315,11 @@ export interface ScanResult {
   scanned_by: string;
   station: string;
   next_expected: RouteStep | null;
+  /** The server's Undo window for this scan, seconds (F9, 4 Dec 2026). */
+  undo_seconds?: number;
 }
 
-/** The ten-second Undo's answer (backend #363): the step moved back one. */
+/** The Undo's answer (20 s window since 4 Dec 2026, Clayton's word) (backend #363): the step moved back one. */
 export interface ScanUndoResult {
   unit_id: string;
   batch_number: number;
