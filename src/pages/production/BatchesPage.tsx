@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useMyShops } from '../../hooks/useMyShops';
+import { sessionKey } from '../../api/client';
+import { NoFloorRole } from '../../components/production/ShopRefusal';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { getProductionSettings, listBatches, markHalfBatch } from '../../api/production';
 import MarkDoneDialog, { markedDoneText } from '../../components/production/MarkDoneDialog';
@@ -17,7 +20,7 @@ import ProductionLayout, { colors } from '../../components/production/Production
 import { ageText, slotStrip } from '../../lib/production';
 import { channelLabel } from './AllChannelOrdersPage';
 import { currentUserId, isShadowReader } from '../../lib/roles';
-import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
+import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { type ProposalTarget } from '../../components/production/ProposalsPanel';
 import { useProposalsWaiting } from '../../components/production/ProductionLayout';
 import type { BatchSummary, MarkDoneResult } from '../../types/production';
@@ -75,6 +78,8 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
   const [batches, setBatches] = useState<BatchSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [noRole, setNoRole] = useState(false);
+  // F11 (walk 4 Dec 2026): the counts name the session's own shop, never a stored one.
+  const currentShop = useMyShops(sessionKey()).find((shop) => shop.current) ?? null;
   const [show, setShow] = useState('Open');
   // a26 (18 Nov 2026): cards or list — the shop's default, overridden by this browser's toggle.
   const [shopDefault, setShopDefault] = useState<ProductionView | null>(null);
@@ -184,7 +189,8 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Batches</h1>
         <PageSentence page="batches" />
-        <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
+        <span style={{ color: 'var(--sg-muted)', fontSize: 14 }} data-testid="batches-counts">
+          {currentShop ? <span data-testid="batches-shop" style={{ color: 'var(--sg-ink)', fontWeight: 600 }}>{currentShop.name} · </span> : null}
           {open.length} open · {open.filter((b) => b.full).length} full and ready · next number {nextNumber}
         </span>
         {held.length ? (
@@ -247,7 +253,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
       {notice ? <ActionResult kind="done">{notice}</ActionResult> : null}
       {markingDone ? <MarkDoneDialog batch={markingDone} onApplied={(result) => markedDone(markingDone, result)} onRefused={(reason) => { setMarkingDone(null); setError(reason); }} onCancel={() => setMarkingDone(null)} /> : null}
-      {noRole ? <div role="status" style={{ color: 'var(--sg-muted)' }} data-testid="no-floor-role">{NO_FLOOR_ROLE}</div> : null}
+      {noRole ? <NoFloorRole /> : null}
       {!readOnly ? (
         <div style={{ fontSize: 14 }} data-testid="proposals-waiting-line">
           <Link to="/production/proposals" style={{ color: colors.vein, fontWeight: 500 }}>

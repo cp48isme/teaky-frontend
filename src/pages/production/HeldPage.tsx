@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import RequiredHint from '../../components/ui/RequiredHint';
+import { NoFloorRole } from '../../components/production/ShopRefusal';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listPrinterOrders } from '../../api/orders';
 import { getBatchPage, getProductionSettings, getSpecSuggestion, listTaylorPool, updateProductionSettings } from '../../api/production';
@@ -16,7 +17,7 @@ import type { OpenHold, ProductionSettings, SpecSuggestion, StockEvidence, Taylo
 import type { HeldQueueEntry } from '../../types/releaseUnit';
 import type { BatchPage } from '../../types/batchPage';
 import { isShadowReader } from '../../lib/roles';
-import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
+import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { approvalHref, proposeHref } from '../../components/production/ProposalsPanel';
 import PageSentence from '../../components/PageSentence';
 
@@ -415,7 +416,7 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
         )}
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
-      {noRole ? <div role="status" style={{ color: 'var(--sg-muted)' }} data-testid="no-floor-role">{NO_FLOOR_ROLE}</div> : null}
+      {noRole ? <NoFloorRole /> : null}
       {notice ? <ActionResult kind="done">{notice}</ActionResult> : null}
       {batchParam ? (
         <div style={{ fontSize: 14, color: 'var(--sg-muted)' }} data-testid="held-batch-filter">

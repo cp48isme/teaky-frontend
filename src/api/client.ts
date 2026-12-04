@@ -50,6 +50,23 @@ function currentOrganizationId(): string | null {
   }
 }
 
+/** Who and which shop the current session is, as "<sub>:<org>" from the
+ * access token; null when signed out. Anything cached per session (the
+ * production shell, the organisation) is keyed by it, so a new sign-in or a
+ * switch of shop never shows the last one's (walk 4 Dec 2026, F11). */
+export function sessionKey(): string | null {
+  const token = getAccessToken();
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')));
+    const sub = typeof payload.sub === 'string' ? payload.sub : '';
+    const org = typeof payload.org === 'string' ? payload.org : '';
+    return `${sub}:${org}`;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * One refresh at a time (bead 672f, 2 Nov 2026). The server rotates the refresh
  * token on every use, so when several requests meet a 401 at once — the

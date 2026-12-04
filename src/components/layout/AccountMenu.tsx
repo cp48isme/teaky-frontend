@@ -8,6 +8,7 @@ import { loadCurrentUser } from '../../lib/currentUser';
 import { useMyShops } from '../../hooks/useMyShops';
 import { signedInDestination } from '../../hooks/usePostLoginRedirect';
 import { useThemePreference, type ThemePreference } from '../../lib/theme';
+import { forgetSessionCaches } from '../../lib/sessionCaches';
 import type { MeResponse } from '../../types/auth';
 
 /** Where a switch of shop goes: a full load of the person's own home in the
@@ -22,6 +23,16 @@ export const shopNavigation = {
     window.location.assign(home);
   },
 };
+
+/** Switch the session to another of the person's shops and land on their
+ * home there (a full load), or sign in again when the server refuses. Shared
+ * by the account menu and the wrong-shop notice (walk 4 Dec 2026, F12). */
+export async function switchToShop(organizationId: string): Promise<void> {
+  const switched = await switchOrganization(organizationId);
+  forgetSessionCaches();
+  if (switched) shopNavigation.toHome(await signedInDestination());
+  else sessionNavigation.toLogin();
+}
 
 /** The account menu both shells share (dispatch 19 Nov 2026): the avatar with
  * the person's initials; the menu names the person — from GET /auth/me (the
@@ -73,6 +84,7 @@ export default function AccountMenu({ showSettings = true, onDark = false }: { s
     // Through the provider when there is one (it flips the guarded routes);
     // the API's own sign-out otherwise.
     await (auth ? auth.logout() : apiLogout());
+    forgetSessionCaches();
     navigate('/login');
   };
 
@@ -84,10 +96,8 @@ export default function AccountMenu({ showSettings = true, onDark = false }: { s
     // The home is read with the new session (its shop and its roles there),
     // so a person who is staff in one shop and a buyer in another lands on
     // the right side of each.
-    const switched = await switchOrganization(organizationId);
     setOpen(false);
-    if (switched) shopNavigation.toHome(await signedInDestination());
-    else sessionNavigation.toLogin();
+    await switchToShop(organizationId);
   };
 
   useEffect(() => {
@@ -101,12 +111,20 @@ export default function AccountMenu({ showSettings = true, onDark = false }: { s
   return (
     <div ref={ref} className="relative flex items-center gap-2" data-testid="account-menu">
       {currentShop ? (
+        // F14 (walk 4 Dec 2026): which shop, in the header of every staff
+        // page, labelled, from the session's own shops — never a stored name.
         <span
-          className={`max-w-[7rem] truncate text-sm font-medium sm:max-w-[14rem] ${onDark ? 'text-white/90' : 'text-bark'}`}
-          title={currentShop.name}
-          data-testid="current-shop-name"
+          className={`flex min-w-0 items-baseline gap-1 rounded-full px-2 py-0.5 ${onDark ? 'bg-white/10' : 'bg-stone-100'}`}
+          data-testid="current-shop"
         >
-          {currentShop.name}
+          <span className={`text-xs uppercase tracking-wide ${onDark ? 'text-white/70' : 'text-gray-500'}`}>Shop</span>
+          <span
+            className={`max-w-[9rem] truncate text-sm font-semibold sm:max-w-[16rem] ${onDark ? 'text-white' : 'text-bark'}`}
+            title={currentShop.name}
+            data-testid="current-shop-name"
+          >
+            {currentShop.name}
+          </span>
         </span>
       ) : null}
       <button

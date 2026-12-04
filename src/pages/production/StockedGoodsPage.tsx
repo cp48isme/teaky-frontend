@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+import { NoFloorRole } from '../../components/production/ShopRefusal';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { downloadShippingCsv, listStockedGoodsUnits, markPicked } from '../../api/production';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import { ageText } from '../../lib/production';
 import { currentUserId, isShadowReader } from '../../lib/roles';
-import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
+import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import type { MarkPickedResult, StockedGoodsLine, StockedGoodsUnit } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
 import PageSentence from '../../components/PageSentence';
@@ -154,7 +155,7 @@ export default function StockedGoodsPage({ readOnly = isShadowReader() }: { read
         </p>
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
-      {noRole ? <div role="status" style={{ color: '#4b5563' }} data-testid="no-floor-role">{NO_FLOOR_ROLE}</div> : null}
+      {noRole ? <NoFloorRole color="#4b5563" /> : null}
       {picking ? (
         <div role="dialog" aria-modal="true" aria-label={`Mark PO ${picking.unit.po} picked`} style={{ position: 'fixed', inset: 0, background: 'rgba(28, 25, 23, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 50 }} data-testid="mark-picked-dialog">
           <div style={{ ...card, maxWidth: 560, width: '100%', boxShadow: '0 12px 32px rgba(0,0,0,0.25)' }}>

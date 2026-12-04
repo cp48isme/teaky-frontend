@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { NoFloorRole } from './ShopRefusal';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { approveProposal, declineProposal, listProposals, proposeAction } from '../../api/proposals';
 import { listMembers } from '../../api/team';
 import { colors } from './ProductionLayout';
 import { ageText, ageSeconds } from '../../lib/production';
 import { currentUserId } from '../../lib/roles';
-import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
+import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { KIND_LABEL, factsText, nameOf, refusalWords, type TargetNames } from '../../lib/proposalsCopy';
 import type { ActionProposal, ActionProposalKind, ActionProposalTarget, PushAloneReason } from '../../types/proposals';
 import ActionResult from './ActionResult';
@@ -413,7 +414,7 @@ export default function ProposalsPanel({ targets, readOnly = false, focusTargetI
         </div>
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
-      {noRole ? <div role="status" style={{ color: 'var(--sg-muted)' }} data-testid="no-floor-role">{NO_FLOOR_ROLE}</div> : null}
+      {noRole ? <NoFloorRole actions={false} /> : null}
       {notice ? <ActionResult kind="done">{notice}</ActionResult> : null}
       {readOnly ? (
         <div style={{ fontSize: 13, color: 'var(--sg-muted)' }} data-testid="proposals-read-only-note">

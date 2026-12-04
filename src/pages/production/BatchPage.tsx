@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import ShopRefusal, { NoFloorRole } from '../../components/production/ShopRefusal';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getBatchPage } from '../../api/production';
 import { listShopTags } from '../../api/orders';
@@ -12,7 +13,7 @@ import { ageText } from '../../lib/production';
 import { currentUserId, isShadowReader } from '../../lib/roles';
 import HeldNotice from '../../components/production/HeldNotice';
 import { holdReasonWords } from '../../lib/holds';
-import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
+import { isNoFloorRole, isNotInThisShop, loadFailureText } from '../../lib/productionAccess';
 import type { BatchPage as BatchPageFacts, BatchPageAuditEntry } from '../../types/batchPage';
 import type { BatchSummary } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
@@ -108,6 +109,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
   const [facts, setFacts] = useState<BatchPageFacts | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [noRole, setNoRole] = useState(false);
+  const [notHere, setNotHere] = useState(false);
   const [shopTags, setShopTags] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -116,7 +118,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
   const load = useCallback(() => {
     return getBatchPage(unitId)
       .then(setFacts)
-      .catch((e: unknown) => (isNoFloorRole(e) ? setNoRole(true) : setError(loadFailureText(e, 'Could not load the batch'))));
+      .catch((e: unknown) => (isNoFloorRole(e) ? setNoRole(true) : isNotInThisShop(e) ? setNotHere(true) : setError(loadFailureText(e, 'Could not load the batch'))));
   }, [unitId]);
   useEffect(() => {
     void load();
@@ -143,8 +145,9 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
         </Link>
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
-      {noRole ? <div role="status" style={{ color: 'var(--sg-muted)' }} data-testid="no-floor-role">{NO_FLOOR_ROLE}</div> : null}
-      {!facts && !error && !noRole ? <div style={{ color: 'var(--sg-muted)' }}>Loading…</div> : null}
+      {noRole ? <NoFloorRole /> : null}
+      {notHere ? <ShopRefusal kind="not-member" what="batch" /> : null}
+      {!facts && !error && !noRole && !notHere ? <div style={{ color: 'var(--sg-muted)' }}>Loading…</div> : null}
       {facts && b ? (
         <>
           {b.holds?.length ? (

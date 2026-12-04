@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { NoFloorRole } from '../../components/production/ShopRefusal';
 import { Link } from 'react-router-dom';
 import { listPrinterOrders, listShopTags, updateOrder } from '../../api/orders';
 import { listBatches, listTaylorPool } from '../../api/production';
@@ -10,7 +11,7 @@ import type { Order } from '../../types/order';
 import type { BatchSummary, TaylorPoolLine } from '../../types/production';
 import { isShadowReader } from '../../lib/roles';
 import TagEditor from '../../components/production/TagEditor';
-import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
+import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { EMPTY_TAG_FILTER, cycleTag, passesTagFilter, tagFilterText, tagMode, tagUniverse, type TagFilter } from '../../lib/tags';
 import PageSentence from '../../components/PageSentence';
 
@@ -334,7 +335,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
         <Tile label="Order → received" value={taylor.length ? 'minutes' : '—'} note="was 3.5 days by weekly pull" />
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
-      {noRole ? <div role="status" style={{ color: 'var(--sg-muted)' }} data-testid="no-floor-role">{NO_FLOOR_ROLE}</div> : null}
+      {noRole ? <NoFloorRole /> : null}
       <div style={{ background: 'var(--sg-surface)', border: '1px solid var(--sg-line)', borderRadius: 8, overflowX: 'auto' }}>
         <table style={{ borderCollapse: 'collapse', width: '100%' }}>
           <thead>

@@ -12,3 +12,11 @@ export function isNoFloorRole(e: unknown): boolean {
 export function loadFailureText(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : fallback;
 }
+
+/** A page's own thing (a batch by its id) not found in the session's shop
+ * (walk 4 Dec 2026, F12): a link from another shop, or one that no longer
+ * exists. Tenant reads answer 404, never 403, so nothing is learned about
+ * another shop; the page says who is signed in and the ways on. */
+export function isNotInThisShop(e: unknown): boolean {
+  return e instanceof ApiError && e.status === 404;
+}
