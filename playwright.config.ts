@@ -8,7 +8,8 @@ import { defineConfig, devices } from '@playwright/test';
  * asserts what happened — a result, a refusal, a form, a landing — never
  * what merely rendered.
  *
- *   E2E_CREDS=/path/creds.json npx playwright test
+ *   E2E_CREDS=/path/creds.json npx playwright test --project=chromium
+ *   E2E_CREDS=/path/creds.json npx playwright test --project=webkit-iphone
  *
  * The vite dev server proxies /api to the backend on :8000; locally a running
  * one is reused, in CI this config starts it.
@@ -28,7 +29,12 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     ...devices['Desktop Chrome'],
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', testIgnore: /floor-webkit\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    // The floor on a phone (4 Dec 2026): Safari's engine at an iPhone's size.
+    // Needs the seeded batches routed (backfill_lane_routes.py --apply).
+    { name: 'webkit-iphone', testMatch: /floor-webkit\.spec\.ts/, use: { ...devices['iPhone 13'] } },
+  ],
   webServer: {
     command: 'npx vite --port 5173 --strictPort',
     url: 'http://localhost:5173/',

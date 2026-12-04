@@ -144,7 +144,7 @@ jobs:
           nohup uv run python -m server.main > "$RUNNER_TEMP/backend.log" 2>&1 &
           curl -sf --retry 40 --retry-delay 2 --retry-connrefused --retry-all-errors -o /dev/null http://127.0.0.1:8000/healthcheck
           test -f scripts/seed_screenshot_shop.py || { echo "backend main has no scripts/seed_screenshot_shop.py yet (printer-agent2's seed PR); nothing to test against"; exit 1; }
-          uv run python scripts/seed_screenshot_shop.py --out "$RUNNER_TEMP/e2e-creds.json"
+          uv run python scripts/seed_screenshot_shop.py --out "$RUNNER_TEMP/e2e-creds.json" --batches 3
 
       - uses: actions/setup-node@v4
         if: steps.gate.outputs.ok == 'true'
@@ -156,13 +156,30 @@ jobs:
         if: steps.gate.outputs.ok == 'true'
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
 
       - name: Critical clicks
         if: steps.gate.outputs.ok == 'true'
         env:
           E2E_CREDS: ${{ runner.temp }}/e2e-creds.json
-        run: npx playwright test
+        run: npx playwright test --project=chromium
+
+      # The floor on a phone (4 Dec 2026): WebKit at an iPhone's size, after
+      # the critical clicks on the same shop. The seeded batches get their
+      # lane's route first (the backend's one-time backfill), so the station
+      # has a step to expect; the test takes a batch whose route has not started.
+      - name: Route the seeded batches
+        if: steps.gate.outputs.ok == 'true'
+        working-directory: backend
+        run: |
+          org_id=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).org_id)" "$RUNNER_TEMP/e2e-creds.json")
+          uv run python scripts/backfill_lane_routes.py --organization-id "$org_id" --apply
+
+      - name: Floor on WebKit (iPhone)
+        if: steps.gate.outputs.ok == 'true'
+        env:
+          E2E_CREDS: ${{ runner.temp }}/e2e-creds.json
+        run: npx playwright test --project=webkit-iphone
 
       - name: Backend log on failure
         if: failure() && steps.gate.outputs.ok == 'true'
