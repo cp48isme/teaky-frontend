@@ -1,5 +1,5 @@
 import { REASONS } from './held';
-import type { CustomJobLine } from '../types/customJob';
+import type { CustomJobLine, RouteEditStep, RouteStepRead } from '../types/customJob';
 import type { QueueHold } from '../types/releaseUnit';
 
 /** The custom-job list and the lane defaults in words (DRAFT, 3 Dec 2026). Pure. */
@@ -20,4 +20,15 @@ export const MIN_REASON = 3;
 
 export function reasonOk(reason: string): boolean {
   return reason.trim().length >= MIN_REASON;
+}
+
+/** The reason an Accept of a DocketManager suggestion carries: a person accepted it. */
+export const ACCEPT_REASON = 'Accepted the DocketManager suggestion';
+
+/** The route as it stands, as the edit's steps, with one vendor step added at the end. Pure. */
+export function withVendorStep(route: RouteStepRead[], step: { name: string; vendorName: string; days: number }): RouteEditStep[] {
+  return [
+    ...route.map((s): RouteEditStep => (s.owner_kind === 'vendor' ? { name: s.name, owner_kind: 'vendor', vendor_name: s.vendor_name } : { name: s.name, owner_kind: 'station' })),
+    { name: step.name, owner_kind: 'vendor', vendor_name: step.vendorName, lead_time_days: step.days },
+  ];
 }

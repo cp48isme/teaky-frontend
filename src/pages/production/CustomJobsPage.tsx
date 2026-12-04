@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { listCustomJobs } from '../../api/laneDefaults';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import ActionResult from '../../components/production/ActionResult';
+import JobSpecPanel from '../../components/production/JobSpecPanel';
+import VendorStepPanel from '../../components/production/VendorStepPanel';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { holdWords, lineWords } from '../../lib/customJobs';
 import type { CustomJobWaiting } from '../../types/customJob';
@@ -64,6 +66,10 @@ export default function CustomJobsPage() {
             <div style={{ fontSize: 13, color: 'var(--sg-muted)' }} data-testid="custom-job-why">
               Why a custom job: {job.why}
             </div>
+            {job.lines.map((l) => (
+              <JobSpecPanel key={l.line_item_id} lineItemId={l.line_item_id} />
+            ))}
+            {job.route_edit ? <VendorStepPanel unitId={job.unit_id} route={job.route ?? []} routeEdit={job.route_edit} /> : null}
             {job.open_holds.length ? (
               <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--sg-warn)', fontSize: 14 }} data-testid="custom-job-holds">
                 {job.open_holds.map((h) => (
