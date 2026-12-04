@@ -1,0 +1,123 @@
+import type { BatchSummary, OpenHold } from '../types/production';
+
+/** A held batch reads as held, in words, wherever it shows (floor walk 4 Dec
+ * 2026, F2/F5): what is wrong, who held it, when, at which step, and what to
+ * do next — never a code or a bare state. Pure; the screens render it. */
+
+/** The hold reasons in a shop's words. The codes are forbidden on screen
+ * (plainWords). */
+export const HOLD_REASON_WORDS: Record<string, string> = {
+  person_hold: 'Held by a person',
+  awaiting_proof: 'Proof not approved yet',
+  art_missing: 'No art file yet',
+  art_ambiguous: 'More than one art file: pick one',
+  art_preflight: 'The art failed its check',
+  stock_unknown: 'Stock unknown',
+  stock_mixed: 'Mixed stock',
+  exceeds_capacity: 'Over capacity',
+  lead_time_band_missing: 'Lead time unknown',
+  batch_pending: 'Waiting for its batch',
+  class_unknown: 'Product type unknown',
+  needs_price: 'No price yet',
+  ship_to_incomplete: 'Ship-to address incomplete',
+  ship_to_unparsed: 'Ship-to address unreadable',
+};
+
+export function holdReasonWords(reason: string): string {
+  return HOLD_REASON_WORDS[reason] ?? reason.replace(/_/g, ' ');
+}
+
+export const RELEASE_NEXT_STEP = 'Fix the problem, then Release with a short note.';
+export const ASK_ADMIN_NEXT_STEP = 'Ask a shop admin to release it.';
+
+/** What is wrong, in words: the person's own words for a person hold, else
+ * the detail, else the reason's words; a bare code never shows. */
+export function holdWhat(hold: Pick<OpenHold, 'reason' | 'why'>): string {
+  const why = (hold.why ?? '').trim();
+  if (!why || why === hold.reason) return holdReasonWords(hold.reason);
+  return why;
+}
+
+/** "4 Dec 14:02" in the viewer's clock. */
+export function holdWhen(iso: string): string {
+  const at = new Date(iso);
+  const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+  return `${at.getDate()} ${at.toLocaleString('en-GB', { month: 'short' })} ${hhmm}`;
+}
+
+/** "held by D. · 4 Dec 14:02 · at step 1 Prepress" */
+export function holdWhoWhenWhere(hold: { opened_by: string | null; opened_at: string; step?: string | null }): string {
+  const parts = [`held${hold.opened_by ? ` by ${hold.opened_by}` : ''}`, holdWhen(hold.opened_at)];
+  if (hold.step) parts.push(`at ${hold.step}`);
+  return parts.join(' · ');
+}
+
+export interface HoldFix {
+  text: string;
+  href: string | null;
+}
+
+/** Where a hold that waits on something specific is fixed. A batch's own
+ * hold (a person's) has no fix elsewhere: it is fixed, then released. */
+export function holdFix(hold: Pick<OpenHold, 'reason' | 'order_id'>): HoldFix | null {
+  const order = hold.order_id ? `/production/orders/${hold.order_id}` : null;
+  switch (hold.reason) {
+    case 'person_hold':
+      return null;
+    case 'art_missing':
+    case 'art_ambiguous':
+    case 'art_preflight':
+      return { text: "Add or pick the art in the order's files.", href: order ? `${order}#order-files` : null };
+    case 'ship_to_incomplete':
+    case 'ship_to_unparsed':
+      return { text: 'Complete the ship-to address on the order.', href: order };
+    case 'awaiting_proof':
+      return { text: 'The buyer approves the proof; open the order to see it.', href: order };
+    case 'needs_price':
+      return { text: 'Price the line on Held.', href: '/production/held' };
+    default:
+      return { text: 'Decide it on Held.', href: '/production/held' };
+  }
+}
+
+export function openHolds(b: Pick<BatchSummary, 'holds'>): OpenHold[] {
+  return b.holds ?? [];
+}
+
+/** The batch's own holds (they stop its scans); a line's hold is separate. */
+export function batchLevelHolds(b: Pick<BatchSummary, 'holds'>): OpenHold[] {
+  return openHolds(b).filter((h) => !h.line_item_id);
+}
+
+export function isHeld(b: Pick<BatchSummary, 'holds'>): boolean {
+  return openHolds(b).length > 0;
+}
+
+/** A station hold's detail as `FloorService.hold` writes it:
+ * "held at step N 'Name' by X[ at Station]: note". */
+export function parseStationDetail(detail: string | null | undefined): { step: string; by: string; why: string } | null {
+  const match = /^held at step (\d+) (['"])(.*?)\2 by (.*?): ([\s\S]*)$/.exec(detail ?? '');
+  if (!match) return null;
+  return { step: `step ${match[1]} ${match[3]}`, by: match[4]!, why: match[5]! };
+}
+
+/** The settings Audit Trail's words for a hold and its release (floor walk
+ * 4 Dec 2026, F4): who, the step, the reason or the note. Null for any
+ * other action (the page shows its details as they are). */
+export function holdAuditWords(action: string, details: Record<string, unknown> | null | undefined): { action: string; details: string } | null {
+  const d = details ?? {};
+  const text = (v: unknown) => (v == null ? '' : String(v));
+  if (action === 'release_unit_held_from_station') {
+    const at = d.position != null ? ` at step ${text(d.position)}${d.step ? ` ${text(d.step)}` : ''}` : '';
+    const by = d.scanned_by ? ` by ${text(d.scanned_by)}` : '';
+    const where = d.station ? ` (${text(d.station)})` : '';
+    return { action: 'Batch held', details: `Held${at}${by}${where}: “${text(d.note)}”` };
+  }
+  if (action === 'release_unit_hold_cleared') {
+    const step = /^station:[^:]+:(\d+)$/.exec(text(d.case_key));
+    const at = step ? ` at step ${step[1]}` : '';
+    const what = d.reason ? ` (${holdReasonWords(text(d.reason))})` : '';
+    return { action: 'Hold released', details: `Released${at}${what}: “${text(d.evidence_note)}”` };
+  }
+  return null;
+}

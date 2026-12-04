@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RequiredHint from '../ui/RequiredHint';
 
 /** Tags editing (t08, 19 Nov 2026): the order's tags as chips, each with a
  * remove control; add one from the shop's list or type a new one. The same
@@ -88,6 +89,7 @@ export default function TagEditor({
           <button type="button" style={{ ...ctl, cursor: 'pointer' }} disabled={busy || !draft.trim()} onClick={() => add(draft)}>
             Add
           </button>
+          <RequiredHint when={!busy && !draft.trim()} testId="tag-hint">Type a tag to add.</RequiredHint>
           {compact ? (
             <button type="button" aria-label="Close tag editor" style={{ ...ctl, cursor: 'pointer' }} onClick={() => setOpen(false)}>
               Done

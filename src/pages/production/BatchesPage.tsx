@@ -6,9 +6,11 @@ import { listShopTags } from '../../api/orders';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
 import BatchesTable from '../../components/production/BatchesTable';
 import PathStrip from '../../components/production/PathStrip';
+import HeldNotice from '../../components/production/HeldNotice';
+import { batchLevelHolds, isHeld } from '../../lib/holds';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import { matchesSearch } from '../../lib/productionSearch';
-import type { SortKey } from '../../lib/batchesList';
+import { sortBatches, type SortKey } from '../../lib/batchesList';
 import { cycleTag, EMPTY_TAG_FILTER, passesTagFilter, tagMode, tagUniverse, type TagFilter } from '../../lib/tags';
 import { readViewPreference, resolveView, writeViewPreference, type ProductionView } from '../../lib/productionView';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
@@ -59,6 +61,8 @@ export function markedDoneCardText(b: Pick<BatchSummary, 'marked_done_at' | 'mar
 function stateText(b: BatchSummary): { text: string; color?: string } {
   if (b.cancelled) return { text: 'cancelled', color: 'var(--sg-danger)' };
   if (b.marked_done_at) return { text: `marked done · ${new Date(b.marked_done_at).toLocaleDateString()}` };
+  if (batchLevelHolds(b).length) return { text: 'held', color: 'var(--sg-danger)' };
+  if (isHeld(b)) return { text: 'held: a line', color: 'var(--sg-danger)' };
   if (b.docket_number) return { text: `pushed out · Docket ${b.docket_number}` };
   if (b.release_state === 'needs_human') return { text: 'needs a person — check DocketManager', color: 'var(--sg-danger)' };
   if (b.release_state === 'releasing') return { text: 'pushing out…', color: 'var(--sg-warn)' };
@@ -150,11 +154,21 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
   const open = useMemo(() => batches.filter((b) => !b.cancelled && !b.marked_done_at && !b.docket_number && b.release_state !== 'released'), [batches]);
   const pushedOut = useMemo(() => batches.filter((b) => !b.marked_done_at && (b.docket_number || b.release_state === 'released')), [batches]);
   const done = useMemo(() => batches.filter((b) => !!b.marked_done_at), [batches]);
-  const bySection = show === 'Open' ? open : show === 'Pushed out' ? pushedOut : show === 'Done' ? done : batches;
+  // Floor walk 4 Dec 2026 (F3): held batches in one tap.
+  const held = useMemo(() => batches.filter((b) => isHeld(b) && !b.cancelled && !b.marked_done_at), [batches]);
+  const bySection = show === 'Open' ? open : show === 'Held' ? held : show === 'Pushed out' ? pushedOut : show === 'Done' ? done : batches;
   const tags = useMemo(() => tagUniverse(batches.map((b) => b.tags)), [batches]);
+  // Floor walk 4 Dec 2026 (F7): a batch-number box, and the cards keep the
+  // list's order (oldest first by default; one tap sorts by number).
+  const [numberFilter, setNumberFilter] = useState('');
   const shown = useMemo(
-    () => bySection.filter((b) => passesTagFilter(tagFilter, b.tags) && matchesSearch(search, [b.batch_number, b.scan_code, b.stock, b.oldest_line_ref, b.docket_number, ...(b.business_entities ?? []), ...(b.tags ?? [])])),
-    [bySection, tagFilter, search],
+    () =>
+      sortBatches(
+        bySection.filter((b) => passesTagFilter(tagFilter, b.tags) && matchesSearch(search, [b.batch_number, b.scan_code, b.stock, b.oldest_line_ref, b.docket_number, ...(b.business_entities ?? []), ...(b.tags ?? [])]) && (!numberFilter.trim() || String(b.batch_number ?? '').startsWith(numberFilter.trim()))),
+        sort.key,
+        sort.direction,
+      ),
+    [bySection, tagFilter, search, numberFilter, sort],
   );
   const nextNumber = batches.reduce((m, b) => Math.max(m, b.batch_number), 0) + 1;
   const [first, ...rest] = shown;
@@ -173,6 +187,11 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
         <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
           {open.length} open · {open.filter((b) => b.full).length} full and ready · next number {nextNumber}
         </span>
+        {held.length ? (
+          <button type="button" onClick={() => setShow('Held')} data-testid="held-count" style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid var(--sg-danger)', background: show === 'Held' ? 'var(--sg-danger)' : 'var(--sg-surface)', color: show === 'Held' ? 'var(--sg-surface)' : 'var(--sg-danger)', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            {held.length} held
+          </button>
+        ) : null}
         <div role="group" aria-label="View" style={{ marginLeft: 'auto', display: 'flex', gap: 2, fontSize: 13 }} data-testid="view-toggle">
           {(['cards', 'list'] as const).map((v) => (
             <button
@@ -189,12 +208,20 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
         <label style={{ fontSize: 14, display: 'flex', gap: 8, alignItems: 'center' }}>
           Show
           <select value={show} onChange={(e) => setShow(e.target.value)} style={{ padding: '7px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, background: 'var(--sg-surface)', font: 'inherit' }}>
-            {['Open', 'Pushed out', 'Done', 'All'].map((o) => (
+            {['Open', 'Held', 'Pushed out', 'Done', 'All'].map((o) => (
               <option key={o}>{o}</option>
             ))}
           </select>
         </label>
         <ProductionSearch value={search} onChange={setSearch} />
+        <input aria-label="Batch number" inputMode="numeric" value={numberFilter} onChange={(e) => setNumberFilter(e.target.value.replace(/\D/g, ''))} placeholder="Batch #" style={{ width: 90, padding: '7px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, font: 'inherit' }} data-testid="batch-number-filter" />
+        <div role="group" aria-label="Sort" style={{ display: 'flex', gap: 2, fontSize: 13 }} data-testid="sort-toggle">
+          {([['oldest', 'Oldest first'], ['batch', 'Batch number']] as const).map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={sort.key === key} onClick={() => setSort({ key, direction: key === 'oldest' ? 'desc' : 'asc' })} style={{ padding: '6px 10px', border: '1px solid var(--sg-line-2)', background: sort.key === key ? colors.stem : 'var(--sg-surface)', color: sort.key === key ? 'var(--sg-surface)' : 'var(--sg-ink)', font: 'inherit', cursor: 'pointer', borderRadius: key === 'oldest' ? '6px 0 0 6px' : '0 6px 6px 0' }}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       {tags.length ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: 14 }} data-testid="tag-chips">
@@ -229,13 +256,13 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
         </div>
       ) : null}
       {view === 'list' ? (
-        <BatchesTable batches={shown} readOnly={readOnly} emptyText={emptyText} shopTags={shopTags} onTagsWritten={loadBatches} sort={sort} onSort={(key) => setSort((s) => (s.key === key ? { key, direction: s.direction === 'asc' ? 'desc' : 'asc' } : { key, direction: key === 'oldest' || key === 'batch' ? 'desc' : 'asc' }))} />
+        <BatchesTable batches={shown} readOnly={readOnly} emptyText={emptyText} shopTags={shopTags} onTagsWritten={loadBatches} onReleased={loadBatches} sort={sort} onSort={(key) => setSort((s) => (s.key === key ? { key, direction: s.direction === 'asc' ? 'desc' : 'asc' } : { key, direction: key === 'oldest' || key === 'batch' ? 'desc' : 'asc' }))} />
       ) : null}
-      {view === 'cards' && first ? <BatchCard batch={first} featured={show === 'Open'} readOnly={readOnly} refusal={cardRefusals[first.unit_id]} onOpen={() => navigate(`/production/batches/${first.unit_id}`)} onPushOut={() => navigate(`/production/batches/${first.unit_id}/push-out`)} onHalfBatch={() => halfBatch(first)} onMarkDone={() => setMarkingDone(first)} /> : view === 'cards' ? <div style={{ color: 'var(--sg-muted)' }} data-testid="no-batches">{emptyText}</div> : null}
+      {view === 'cards' && first ? <BatchCard batch={first} featured={show === 'Open' && sort.key === 'oldest'} readOnly={readOnly} refusal={cardRefusals[first.unit_id]} onOpen={() => navigate(`/production/batches/${first.unit_id}`)} onPushOut={() => navigate(`/production/batches/${first.unit_id}/push-out`)} onHalfBatch={() => halfBatch(first)} onMarkDone={() => setMarkingDone(first)} onReleased={loadBatches} /> : view === 'cards' ? <div style={{ color: 'var(--sg-muted)' }} data-testid="no-batches">{emptyText}</div> : null}
       {view === 'cards' && rest.length ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
           {rest.map((b) => (
-            <BatchCard key={b.unit_id} batch={b} readOnly={readOnly} refusal={cardRefusals[b.unit_id]} onOpen={() => navigate(`/production/batches/${b.unit_id}`)} onPushOut={() => navigate(`/production/batches/${b.unit_id}/push-out`)} onHalfBatch={() => halfBatch(b)} onMarkDone={() => setMarkingDone(b)} />
+            <BatchCard key={b.unit_id} batch={b} readOnly={readOnly} refusal={cardRefusals[b.unit_id]} onOpen={() => navigate(`/production/batches/${b.unit_id}`)} onPushOut={() => navigate(`/production/batches/${b.unit_id}/push-out`)} onHalfBatch={() => halfBatch(b)} onMarkDone={() => setMarkingDone(b)} onReleased={loadBatches} />
           ))}
         </div>
       ) : null}
@@ -264,7 +291,7 @@ export function halfBatchOffered(batch: BatchSummary): boolean {
   return !batch.half && !batch.full && !batch.cancelled && !batch.marked_done_at && !batch.docket_number && batch.release_state !== 'releasing' && batch.release_state !== 'released' && batch.used > 0 && batch.used <= HALF_CAPACITY;
 }
 
-function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen, onPushOut, onHalfBatch, onMarkDone }: { batch: BatchSummary; featured?: boolean; readOnly?: boolean; refusal?: string; onOpen: () => void; onPushOut: () => void; onHalfBatch?: () => void; onMarkDone?: () => void }) {
+function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen, onPushOut, onHalfBatch, onMarkDone, onReleased }: { batch: BatchSummary; featured?: boolean; readOnly?: boolean; refusal?: string; onOpen: () => void; onPushOut: () => void; onHalfBatch?: () => void; onMarkDone?: () => void; onReleased?: () => void | Promise<void> }) {
   const state = stateText(batch);
   const pushable = !readOnly && !batch.cancelled && !batch.marked_done_at && !batch.docket_number && batch.release_state !== 'releasing' && batch.release_state !== 'released' && batch.used > 0;
   // t05 (19 Nov 2026): the whole card opens the batch for staff — a click or
@@ -363,6 +390,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
           ) : null}
         </div>
       </div>
+      {batch.holds?.length ? <HeldNotice unitId={batch.unit_id} name={`Batch ${batch.batch_number}`} holds={batch.holds} canRelease={!readOnly} onReleased={onReleased} /> : null}
       <PathStrip path={batch.path} testId="batch-card-path" />
       {refusal ? <ActionResult kind="refused" testId="batch-refusal">Refused: {refusal}</ActionResult> : null}
       <SlotStrip used={batch.used} fillable={batch.fillable_slots} capacity={batch.capacity} />

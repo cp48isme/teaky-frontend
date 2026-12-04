@@ -1,15 +1,18 @@
 import { Link, useLocation } from 'react-router-dom';
+import RequiredHint from '../../components/ui/RequiredHint';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listPrinterOrders } from '../../api/orders';
 import { getBatchPage, getProductionSettings, getSpecSuggestion, listTaylorPool, updateProductionSettings } from '../../api/production';
 import { clearUnitHold, listHeldQueue, splitHoldOnce } from '../../api/releaseUnits';
+import HeldNotice from '../../components/production/HeldNotice';
+import { parseStationDetail } from '../../lib/holds';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import PathStrip from '../../components/production/PathStrip';
 import ActionResult from '../../components/production/ActionResult';
 import { ageText } from '../../lib/production';
 import { onePressResolution, splitHeld, stockChoices, type HeldRow } from '../../lib/held';
 import type { Order } from '../../types/order';
-import type { ProductionSettings, SpecSuggestion, StockEvidence, TaylorPoolLine } from '../../types/production';
+import type { OpenHold, ProductionSettings, SpecSuggestion, StockEvidence, TaylorPoolLine } from '../../types/production';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
 import type { BatchPage } from '../../types/batchPage';
 import { isShadowReader } from '../../lib/roles';
@@ -122,6 +125,7 @@ function DecisionCard({
   onAnswer,
   onAlwaysSplit,
   onSplitOnce,
+  onReleased,
   busy,
 }: {
   row: HeldRow;
@@ -130,6 +134,7 @@ function DecisionCard({
   onAnswer: (stock: string, evidence: StockEvidence[]) => void;
   onAlwaysSplit: (on: boolean) => void;
   onSplitOnce: () => void;
+  onReleased: () => void | Promise<void>;
   busy: boolean;
 }) {
   const evidence = useMemo(() => {
@@ -170,6 +175,7 @@ function DecisionCard({
             <button type="button" disabled={busy || !other.trim()} onClick={() => onAnswer(other.trim(), evidence)} style={btn}>
               Use it
             </button>
+            <RequiredHint when={!busy && !other.trim()} testId="other-stock-hint">Type another stock to use it.</RequiredHint>
           </div>
           <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
             One press: the stock is written to the library as your assertion (with these evidence rows attached), the hold closes, and the line is placed. Next time this product arrives there is no hold.
@@ -196,11 +202,32 @@ function DecisionCard({
             </label>
           </div>
         </>
+      ) : row.reason === 'person_hold' && row.unitId && row.holdId ? (
+        // Floor walk 4 Dec 2026 (F5): a person's hold says what, who, when,
+        // the step, and the way out, with Release right here.
+        <HeldNotice unitId={row.unitId} name={row.order ? `order ${row.order}` : 'this batch'} holds={[personHoldOf(row)]} canRelease onReleased={onReleased} testId="held-person-notice" />
       ) : (
         <div style={{ fontSize: 14, color: 'var(--sg-muted)' }}>{row.detail ?? row.clears}</div>
       )}
     </div>
   );
+}
+
+/** A person's hold as the notice reads it: the station detail parsed into
+ * the step, who and the note; any other detail is the note itself. */
+export function personHoldOf(row: HeldRow, now: Date = new Date()): OpenHold {
+  const parsed = parseStationDetail(row.detail);
+  return {
+    hold_id: row.holdId ?? '',
+    reason: row.reason,
+    why: parsed?.why ?? row.detail ?? '',
+    opened_by: parsed?.by ?? null,
+    opened_at: new Date(now.getTime() - row.ageSeconds * 1000).toISOString(),
+    step: parsed?.step ?? null,
+    line_item_id: null,
+    order_id: row.orderId,
+    order_ref: null,
+  };
 }
 
 /** The shadow_reader's view of the queue itself (dispatch 16 Nov 2026, item 5):
@@ -442,7 +469,7 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
                 {row.detail ? <div style={{ ...mono, color: 'var(--sg-muted)' }}>{row.detail}</div> : null}
               </div>
             ) : (
-              <DecisionCard key={row.key} row={row} suggestion={row.productKey ? suggestions[row.productKey] ?? null : null} settings={settings} busy={busy === row.key || busy === 'settings'} onAnswer={(stock, evidence) => answer(row, stock, evidence)} onAlwaysSplit={alwaysSplit} onSplitOnce={() => splitOnce(row)} />
+              <DecisionCard key={row.key} row={row} suggestion={row.productKey ? suggestions[row.productKey] ?? null : null} settings={settings} busy={busy === row.key || busy === 'settings'} onAnswer={(stock, evidence) => answer(row, stock, evidence)} onAlwaysSplit={alwaysSplit} onSplitOnce={() => splitOnce(row)} onReleased={load} />
             ),
           )
         ) : (

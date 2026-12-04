@@ -1,4 +1,5 @@
 import type { Order } from "../../types/order";
+import RequiredHint from '../ui/RequiredHint';
 import type { ReleaseDescription } from "../../lib/releaseCopy";
 import Breadcrumbs from "../ui/Breadcrumbs";
 import type { OrderStatusActions } from "../../hooks/orders/useOrderStatus";
@@ -185,6 +186,7 @@ export function OrderStatusActions({ order, status }: Omit<Props, "release">) {
               >
                 {cancelling ? "Cancelling..." : "Confirm Cancel"}
               </button>
+              <RequiredHint when={!cancelling && !cancelReason.trim()} testId="cancel-reason-hint">Add the reason for cancelling.</RequiredHint>
             </div>
           </div>
         </div>

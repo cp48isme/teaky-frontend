@@ -1,4 +1,5 @@
 import type { BatchSummary } from '../types/production';
+import { batchLevelHolds, isHeld } from './holds';
 
 /** The list view's pure helpers (a26, 18 Nov 2026): the row's words and the sort. */
 export type SortKey = 'batch' | 'stock' | 'slots' | 'orders' | 'oldest' | 'state';
@@ -7,6 +8,9 @@ export type SortKey = 'batch' | 'stock' | 'slots' | 'orders' | 'oldest' | 'state
 export function stateText(b: BatchSummary): string {
   if (b.cancelled) return 'cancelled';
   if (b.marked_done_at) return `marked done · ${new Date(b.marked_done_at).toLocaleDateString()}`;
+  // Floor walk 4 Dec 2026 (F2): never "open" while a hold is open.
+  if (batchLevelHolds(b).length) return 'held';
+  if (isHeld(b)) return 'held: a line';
   if (b.docket_number) return `pushed out · Docket ${b.docket_number}`;
   if (b.release_state === 'released') return 'released';
   if (b.release_state === 'releasing') return 'releasing';

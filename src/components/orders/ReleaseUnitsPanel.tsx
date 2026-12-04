@@ -1,4 +1,5 @@
 import { useState } from "react";
+import RequiredHint from '../ui/RequiredHint';
 import { useAction } from "../../hooks/useAction";
 import {
   cancelHeldUnits,
@@ -253,6 +254,7 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
             >
               It is there — record the number
             </button>
+            <RequiredHint when={!busy && !(linkNumbers[job.id] ?? "").trim()} testId="unit-link-number-hint">Type the Docket number first.</RequiredHint>
             <button
               onClick={async () => {
                 if (
@@ -389,6 +391,7 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
           >
             Cancel held groups
           </button>
+          <RequiredHint when={!busy && cancelReason.trim().length < 3} testId="cancel-groups-hint">Add the reason for cancelling (3 characters or more).</RequiredHint>
         </div>
       )}
     </div>

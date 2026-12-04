@@ -10,6 +10,8 @@ import TagEditor from '../../components/production/TagEditor';
 import { stateText } from '../../lib/batchesList';
 import { ageText } from '../../lib/production';
 import { currentUserId, isShadowReader } from '../../lib/roles';
+import HeldNotice from '../../components/production/HeldNotice';
+import { holdReasonWords } from '../../lib/holds';
 import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import type { BatchPage as BatchPageFacts, BatchPageAuditEntry } from '../../types/batchPage';
 import type { BatchSummary } from '../../types/production';
@@ -76,6 +78,21 @@ export function auditText(entry: BatchPageAuditEntry, me: string | null = null):
     const who = me && entry.user_id === me ? ' · by you' : '';
     return `Note: ${String(d.text ?? '')}${who}`;
   }
+  // Floor walk 4 Dec 2026 (F4): a hold and its release read as words — who,
+  // the step, the reason or the note — never the action's code.
+  const name = entry.user_name ? ` · by ${entry.user_name}` : me && entry.user_id === me ? ' · by you' : '';
+  if (entry.action === 'release_unit_held_from_station') {
+    const by = d.scanned_by ? ` by ${String(d.scanned_by)}` : '';
+    const at = d.position != null ? ` at step ${String(d.position)}${d.step ? ` ${String(d.step)}` : ''}` : '';
+    const where = d.station ? ` (${String(d.station)})` : '';
+    return `Held${at}${by}${where}: “${String(d.note ?? '')}”${name}`;
+  }
+  if (entry.action === 'release_unit_hold_cleared') {
+    const step = /^station:[^:]+:(\d+)$/.exec(String(d.case_key ?? ''));
+    const at = step ? ` at step ${step[1]}` : '';
+    const what = d.reason ? ` (${holdReasonWords(String(d.reason))})` : '';
+    return `Released${at}${what}: “${String(d.evidence_note ?? '')}”${name}`;
+  }
   const extras: string[] = [];
   for (const key of ['outcome', 'docket_number', 'reason', 'step', 'scan', 'tag', 'tags'] as const) {
     const v = d[key];
@@ -130,6 +147,11 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
       {!facts && !error && !noRole ? <div style={{ color: 'var(--sg-muted)' }}>Loading…</div> : null}
       {facts && b ? (
         <>
+          {b.holds?.length ? (
+            <section style={card} aria-label="Held" data-testid="batch-held">
+              <HeldNotice unitId={unitId} name={batchName(b)} holds={b.holds} canRelease={!readOnly} onReleased={() => void load()} />
+            </section>
+          ) : null}
           <section style={card} aria-label="Batch facts" data-testid="batch-facts">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
               <Fact label="Batch" value={b.batch_number != null ? String(b.batch_number) : '—'} mono />
@@ -146,7 +168,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
               <Fact label="State" value={stateText(b)} color={stateColor(b)} />
             </div>
             {b.path ? (
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <span style={lbl}>Path</span>
                 <PathStrip path={b.path} testId="batch-path" />
               </div>
@@ -155,7 +177,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
 
           <section style={card} aria-labelledby="lines-heading">
             <h2 id="lines-heading" style={h2}>Lines</h2>
-            <div style={{ overflowX: 'auto' }}>
+            <div style={{ overflowX: 'auto', maxWidth: '100%', WebkitOverflowScrolling: 'touch' }} data-testid="batch-lines-scroll">
               <table style={{ width: '100%', borderCollapse: 'collapse' }} data-testid="batch-lines">
                 <thead>
                   <tr>
@@ -254,7 +276,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
             {waiting.length === 0 ? <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>Nothing recorded on this batch yet.</div> : null}
             <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6, fontSize: 14 }}>
               {waiting.map((entry) => (
-                <li key={entry.id} data-testid="audit-entry" style={{ display: 'flex', gap: 12, alignItems: 'baseline' }}>
+                <li key={entry.id} data-testid="audit-entry" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline', overflowWrap: 'anywhere' }}>
                   <span style={{ ...mono, color: 'var(--sg-muted)', whiteSpace: 'nowrap' }}>{new Date(entry.timestamp).toLocaleString('en-US')}</span>
                   <span>{auditText(entry, currentUserId())}</span>
                 </li>
@@ -292,7 +314,7 @@ function Action({ leads, testId, children }: { leads: string; testId: string; ch
   );
 }
 
-const card: React.CSSProperties = { background: 'var(--sg-surface)', border: '1px solid var(--sg-line)', borderRadius: 8, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12 };
+const card: React.CSSProperties = { background: 'var(--sg-surface)', border: '1px solid var(--sg-line)', borderRadius: 8, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' };
 const h2: React.CSSProperties = { margin: 0, fontSize: 17, fontWeight: 600 };
 const lbl: React.CSSProperties = { fontSize: 12, color: 'var(--sg-muted)', textTransform: 'uppercase', letterSpacing: '.02em', display: 'block' };
 const mono: React.CSSProperties = { fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13 };

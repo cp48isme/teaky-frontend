@@ -29,6 +29,8 @@ export interface BatchPageAuditEntry {
   timestamp: string;
   action: string;
   user_id: string | null;
+  /** Who acted, by name (floor walk 4 Dec 2026, F4). */
+  user_name?: string | null;
   details: Record<string, unknown> | null;
 }
 

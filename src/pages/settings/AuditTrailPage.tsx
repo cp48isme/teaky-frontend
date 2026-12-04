@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { searchAuditTrail, getExportUrl } from '../../api/audit';
 import type { AuditLogEntry, AuditLogPage, AuditSearchParams } from '../../types/audit';
 import Spinner from '../../components/ui/Spinner';
+import { holdAuditWords } from '../../lib/holds';
 
 export default function AuditTrailPage() {
   const [data, setData] = useState<AuditLogPage | null>(null);
@@ -172,7 +173,7 @@ export default function AuditTrailPage() {
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <span className="inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
-                        {entry.action}
+                        {holdAuditWords(entry.action, entry.details)?.action ?? entry.action}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-700">
@@ -188,9 +189,15 @@ export default function AuditTrailPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-xs font-mono text-gray-500">
                       {entry.user_id ? entry.user_id.slice(0, 8) + '...' : '-'}
                     </td>
-                    <td className="max-w-xs truncate px-4 py-3 text-xs text-gray-500">
-                      {entry.details ? JSON.stringify(entry.details) : '-'}
-                    </td>
+                    {holdAuditWords(entry.action, entry.details) ? (
+                      <td className="max-w-md px-4 py-3 text-xs text-gray-700" data-testid="audit-hold-words">
+                        {holdAuditWords(entry.action, entry.details)?.details}
+                      </td>
+                    ) : (
+                      <td className="max-w-xs truncate px-4 py-3 text-xs text-gray-500">
+                        {entry.details ? JSON.stringify(entry.details) : '-'}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

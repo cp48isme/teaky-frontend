@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import RequiredHint from '../../components/ui/RequiredHint';
 import {
   getMISSettings,
   updateMISSettings,
@@ -611,6 +612,7 @@ export default function IntegrationsPage() {
                 >
                   Add
                 </button>
+                <RequiredHint when={!newQueueName.trim()} testId="queue-name-hint">Type the DocketManager queue name first.</RequiredHint>
               </div>
 
               <div className="mt-3">

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RequiredHint from '../ui/RequiredHint';
 import { markBatchDone } from '../../api/production';
 import type { BatchSummary, MarkDoneResult } from '../../types/production';
 import { colors } from './ProductionLayout';
@@ -54,6 +55,7 @@ export default function MarkDoneDialog({
               <button type="button" disabled={reason.trim().length < 3} onClick={() => setConfirming(true)} style={{ ...btn, ...btnPrimary }} data-testid="mark-done-next">
                 Next…
               </button>
+              <RequiredHint when={reason.trim().length < 3} testId="mark-done-hint">Add a reason (3 characters or more).</RequiredHint>
               <button type="button" onClick={onCancel} style={btn}>
                 Cancel
               </button>

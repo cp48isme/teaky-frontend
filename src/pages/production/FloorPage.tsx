@@ -10,6 +10,8 @@ import type { RouteStep, StationScan, StationView } from '../../types/production
 import { lineHoldSentence } from '../../lib/held';
 import { UNDO_SECONDS, heldSentence, wantsFlash } from '../../lib/floorFeedback';
 import PageSentence from '../../components/PageSentence';
+import { ASK_ADMIN_NEXT_STEP, RELEASE_NEXT_STEP, holdWhoWhenWhere } from '../../lib/holds';
+import { isShadowReader } from '../../lib/roles';
 
 /** Board 3: the station view — one station per device, chosen once and
  * remembered in this browser; a scan field that takes keyboard-wedge input
@@ -464,12 +466,22 @@ export default function FloorPage() {
                   <span data-testid="station-held-reason" style={{ fontWeight: 700 }}>
                     {heldSentence(card.batch_number, card.batch_holds ?? [])}
                   </span>
+                  {(card.batch_holds ?? []).map((h) => (
+                    <span key={h.hold_id} data-testid="station-held-when" style={{ fontSize: 15, color: 'var(--sg-paper-line)' }}>
+                      {holdWhoWhenWhere(h)}
+                    </span>
+                  ))}
+                  <span data-testid="station-held-next" style={{ fontSize: 15 }}>
+                    {isShadowReader() ? ASK_ADMIN_NEXT_STEP : RELEASE_NEXT_STEP}
+                  </span>
+                  {!isShadowReader() ? (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                     <input aria-label="Release note" value={releaseNote} onChange={(e) => setReleaseNote(e.target.value)} placeholder="What was done (shows with your name)" style={{ flex: '1 1 260px', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--sg-muted-2)', background: 'var(--sg-ink)', color: 'var(--sg-paper)', font: 'inherit', minHeight: 44 }} />
                     <button type="button" data-testid="station-release" onClick={() => release().catch(() => undefined)} disabled={busy || releaseNote.trim().length < 3 || !(card.batch_holds ?? []).length} style={{ ...quiet, width: narrow ? '100%' : undefined }}>
                       Release batch {card.batch_number}
                     </button>
                   </div>
+                  ) : null}
                 </div>
               ) : null}
               {card.line_holds?.length ? (
