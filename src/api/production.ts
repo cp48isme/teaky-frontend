@@ -1,4 +1,5 @@
-import { apiRequest, getAccessToken } from './client';
+import { apiRequest, authenticatedFetch } from './client';
+import { fetchFailureWords } from '../lib/fetchWords';
 import type { BatchPage } from '../types/batchPage';
 import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, ScanUndoResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine,
   MarkPickedResult,
@@ -205,11 +206,10 @@ export async function markPicked(unitId: string, confirm: boolean): Promise<Mark
 /** The batch's job ticket (PDF) opened in a new tab: fetched with the
  * session's token (a plain link would carry none). */
 export async function openJobTicket(unitId: string): Promise<void> {
-  const headers: Record<string, string> = {};
-  const token = getAccessToken();
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  const response = await fetch(`/api/release-units/${unitId}/ticket`, { headers, credentials: 'include' });
-  if (!response.ok) throw new Error(`The job ticket could not be fetched (${response.status})`);
+  // Floor walk 4 Dec 2026 (F13): through the client, so an ended access
+  // token is refreshed and retried like every other request.
+  const response = await authenticatedFetch(`/release-units/${unitId}/ticket`);
+  if (!response.ok) throw new Error(fetchFailureWords('the job ticket', response.status));
   const url = URL.createObjectURL(await response.blob());
   window.open(url, '_blank', 'noopener');
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -218,11 +218,8 @@ export async function openJobTicket(unitId: string): Promise<void> {
 /** The unit's shipping row as the ALLORDER CSV: fetched with the session's
  * token (a plain link would carry none) and handed to the browser as a file. */
 export async function downloadShippingCsv(unitId: string, filename: string): Promise<void> {
-  const headers: Record<string, string> = {};
-  const token = getAccessToken();
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  const response = await fetch(`/api/stocked-goods/units/${unitId}/shipping-csv`, { headers, credentials: 'include' });
-  if (!response.ok) throw new Error(`The shipping row could not be fetched (${response.status})`);
+  const response = await authenticatedFetch(`/stocked-goods/units/${unitId}/shipping-csv`);
+  if (!response.ok) throw new Error(fetchFailureWords('the shipping row', response.status));
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

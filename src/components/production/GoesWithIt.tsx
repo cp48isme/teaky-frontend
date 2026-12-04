@@ -30,7 +30,7 @@ export default function GoesWithIt({ unitId, facts, readOnly = false, onChanged,
       await openJobTicket(unitId);
       if (onChanged) await onChanged();
     } catch (e: unknown) {
-      setRefusal(e instanceof Error ? e.message : 'The job ticket could not be fetched');
+      setRefusal(e instanceof Error ? e.message : 'The job ticket could not be opened. Try again; if it keeps failing, tell Teaky support.');
     } finally {
       setTicketBusy(false);
     }
