@@ -6,8 +6,8 @@ import { shop, signIn } from './shop';
 /**
  * The floor on a phone (3 Dec 2026 walk fixes, PR #169): WebKit, an iPhone
  * viewport, a real backend seeded with the screenshot shop. One person at
- * one station takes one batch through scan → Arrived → Done, the ten-second
- * Undo (inside the window it undoes; at eleven seconds the button is gone and
+ * one station takes one batch through scan → Arrived → Done, the 30-second
+ * Undo (inside the window it undoes; at thirty-one seconds the button is gone and
  * the server refuses), Hold (a blank reason cannot be sent; a reason hides
  * the advance buttons and shows), Release with a note (the advance returns),
  * and the full-screen flash on every recorded action.
@@ -70,7 +70,7 @@ async function flashes(page: Page): Promise<string[]> {
 }
 
 test('the floor on an iPhone: arrive, done, undo, hold, release', async ({ page, request }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000); // F9: the undo step waits 31 s (was 11 s)
   const headers = await bearer(request);
 
   // The first seeded batch whose route has not started (position 1, arrival expected, not held).
@@ -160,10 +160,11 @@ test('the floor on an iPhone: arrive, done, undo, hold, release', async ({ page,
     await shot(page, '04-done');
   });
 
-  await test.step('at eleven seconds the Undo is gone and the server refuses it', async () => {
-    await page.waitForTimeout(11_000);
+  // F9 (4 Dec 2026): the window is 30 s (SCAN_UNDO_SECONDS); #363's 10 s is superseded.
+  await test.step('at thirty-one seconds the Undo is gone and the server refuses it', async () => {
+    await page.waitForTimeout(31_000);
     await expect(page.getByTestId('floor-undo')).toHaveCount(0);
-    await shot(page, '05-undo-gone-at-11s');
+    await shot(page, '05-undo-gone-at-31s');
     const res = await request.post(`/api/release-units/${unit.unit_id}/scans/undo`, {
       headers,
       data: { scanned_by: PERSON, station: STATION },

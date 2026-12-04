@@ -162,7 +162,7 @@ export default function FloorPage() {
   const [holding, setHolding] = useState(false);
   const [last, setLast] = useState<LastScan | null>(null);
   // The Undo offer after this person's accepted scan here: which batch, until when.
-  const [undoable, setUndoable] = useState<{ unitId: string; until: number } | null>(null);
+  const [undoable, setUndoable] = useState<{ unitId: string; until: number; seconds: number } | null>(null);
   const [clock, setClock] = useState(() => Date.now());
   const [releaseNote, setReleaseNote] = useState('');
   const [flash, setFlash] = useState<'ok' | 'bad' | null>(null);
@@ -274,7 +274,9 @@ export default function FloorPage() {
         sentence: kind === 'arrived' ? `Batch ${result.batch_number} arrived at ${result.step.name} · ${stamp}` : `Batch ${result.batch_number} done with ${result.step.name} · ${stamp}${result.next_expected ? ` · next ${result.next_expected.name}` : ' · the route is finished'}`,
       });
       signal('ok');
-      setUndoable({ unitId: card.unit_id, until: Date.now() + UNDO_SECONDS * 1000 });
+      // F9: the server's window when it says one; the shared constant otherwise.
+      const seconds = result.undo_seconds ?? UNDO_SECONDS;
+      setUndoable({ unitId: card.unit_id, until: Date.now() + seconds * 1000, seconds });
       setClock(Date.now());
       setCard(await getStationView(card.unit_id));
       await refreshScans();
@@ -419,9 +421,16 @@ export default function FloorPage() {
                 {last.sentence}
               </span>
               {undoable && clock < undoable.until ? (
-                <button type="button" data-testid="floor-undo" onClick={() => undo().catch(() => undefined)} disabled={busy} style={{ ...quiet, alignSelf: 'flex-start', marginTop: 6 }}>
-                  Undo ({Math.max(1, Math.ceil((undoable.until - clock) / 1000))} s)
-                </button>
+                // F9 (4 Dec 2026): Undo sits inside the Recorded box, large, with
+                // the seconds left in words and a bar that runs down.
+                <div data-testid="floor-undo-box" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+                  <button type="button" data-testid="floor-undo" onClick={() => undo().catch(() => undefined)} disabled={busy} style={{ ...go, alignSelf: narrow ? 'stretch' : 'flex-start', fontSize: 20, minHeight: 56 }}>
+                    Undo ({Math.max(1, Math.ceil((undoable.until - clock) / 1000))} s)
+                  </button>
+                  <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: 'rgba(0,0,0,.2)', overflow: 'hidden' }}>
+                    <div data-testid="floor-undo-countdown" style={{ height: 6, width: `${Math.max(0, Math.min(100, ((undoable.until - clock) / (undoable.seconds * 1000)) * 100))}%`, background: 'currentColor' }} />
+                  </div>
+                </div>
               ) : null}
             </div>
           ) : null}
@@ -438,8 +447,8 @@ export default function FloorPage() {
                   lookUp(scan).catch(() => undefined);
                 }
               }}
-              placeholder="Ticket code"
-              aria-describedby="floor-scan-help"
+              placeholder={card ? 'Scan or type the next ticket' : 'Ticket code'}
+              aria-describedby={card ? 'floor-scan-next floor-scan-help' : 'floor-scan-help'}
               autoComplete="off"
               autoCapitalize="characters"
               style={{ ...mono, flex: narrow ? '1 1 100%' : '1 1 320px', padding: '12px 14px', borderRadius: 8, border: '1px solid var(--sg-muted-2)', background: 'var(--sg-ink)', color: 'var(--sg-paper)', fontSize: 17, minHeight: 52 }}
@@ -448,6 +457,12 @@ export default function FloorPage() {
               Look up
             </button>
           </div>
+          {card ? (
+            // F8 (4 Dec 2026): the box is ready for the next ticket, not a failed lookup.
+            <div id="floor-scan-next" data-testid="floor-scan-next" style={{ fontSize: 15, color: 'var(--sg-paper)', fontWeight: 600 }}>
+              Found. Scan or type the next ticket here when it comes.
+            </div>
+          ) : null}
           <div id="floor-scan-help" data-testid="floor-scan-help" style={{ fontSize: 15, color: 'var(--sg-paper-muted)', marginTop: -6 }}>
             Scan the batch ticket's barcode when it arrives and when it leaves — with the camera above, a scanner, or the code typed here.
           </div>
@@ -480,6 +495,12 @@ export default function FloorPage() {
                     <button type="button" data-testid="station-release" onClick={() => release().catch(() => undefined)} disabled={busy || releaseNote.trim().length < 3 || !(card.batch_holds ?? []).length} style={{ ...quiet, width: narrow ? '100%' : undefined }}>
                       Release batch {card.batch_number}
                     </button>
+                    {releaseNote.trim().length < 3 ? (
+                      // F6 (4 Dec 2026): never a silent button.
+                      <span data-testid="station-release-why" style={{ fontSize: 15, color: 'var(--sg-paper-line)' }}>
+                        Add a short note about what was done (3 characters or more).
+                      </span>
+                    ) : null}
                   </div>
                   ) : null}
                 </div>
@@ -535,6 +556,11 @@ export default function FloorPage() {
                   <button type="button" onClick={hold} disabled={busy || holdNote.trim().length < 3} style={{ ...quiet, width: narrow ? '100%' : undefined }}>
                     Hold batch {card.batch_number}
                   </button>
+                  {holdNote.trim().length < 3 ? (
+                    <span data-testid="station-hold-why" style={{ fontSize: 15, color: 'var(--sg-paper-line)' }}>
+                      Add a short note about what is wrong (3 characters or more).
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
             </div>
