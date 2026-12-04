@@ -21,6 +21,7 @@ import {
   type MISConfig,
   type MISSettings,
   type MISSyncLogEntry,
+  withoutBlankSecrets,
 } from '../../types/mis';
 import type { QuickBooksStatus } from '../../types/quickbooks';
 import Spinner from '../../components/ui/Spinner';
@@ -54,6 +55,7 @@ export default function IntegrationsPage() {
   const [testResult, setTestResult] = useState<{ connected: boolean; message: string } | null>(null);
   const [provider, setProvider] = useState('');
   const [error, setError] = useState('');
+  const [reason, setReason] = useState('');
 
   // DocketManager config
   const [accountUrl, setAccountUrl] = useState('');
@@ -147,8 +149,8 @@ export default function IntegrationsPage() {
       case 'docketmanager':
         return {
           account_url: accountUrl,
-          api_key: apiKey || null,
-          webhook_secret: webhookSecret || null,
+          api_key: apiKey,
+          webhook_secret: webhookSecret,
           queue_mapping: queueMapping,
           auto_push_on_approval: autoPush,
         };
@@ -173,7 +175,7 @@ export default function IntegrationsPage() {
       case 'generic_webhook':
         return {
           webhook_url: webhookUrl,
-          webhook_secret: webhookSecretHeader || null,
+          webhook_secret: webhookSecretHeader,
         };
       default:
         return null;
@@ -185,11 +187,14 @@ export default function IntegrationsPage() {
     setError('');
     setTestResult(null);
     try {
+      const config = buildConfig();
       const updated = await updateMISSettings({
         mis_provider: provider || null,
-        mis_config: buildConfig(),
+        mis_config: config === null ? null : withoutBlankSecrets(config),
+        reason: reason.trim(),
       });
       setSettings(updated);
+      setReason('');
     } catch {
       setError('Failed to save settings');
     } finally {
@@ -455,13 +460,39 @@ export default function IntegrationsPage() {
               <label htmlFor="auto-push" className="text-sm text-gray-700">
                 Auto-push orders on approval
               </label>
+              {settings !== null &&
+                provider === settings.mis_provider &&
+                settings.auto_push_on_approval_source !== null && (
+                  <span className="text-xs text-gray-500" data-testid="auto-push-source">
+                    {settings.auto_push_on_approval_source === 'set'
+                      ? 'Saved setting.'
+                      : 'Not saved yet: the default (off) applies until you save.'}
+                  </span>
+                )}
             </div>
           )}
+
+          <div>
+            <label htmlFor="mis-save-reason" className="block text-sm font-medium text-gray-700">
+              Reason for this change
+            </label>
+            <input
+              id="mis-save-reason"
+              type="text"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Why you are changing these settings (kept in the audit trail)"
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            />
+            <p className="mt-1 text-xs text-gray-500">
+              Fields you leave unchanged stay as saved. Leave a key blank to keep the saved one.
+            </p>
+          </div>
 
           <div className="flex items-center gap-3 pt-2">
             <button
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || reason.trim() === ''}
               className="rounded-md bg-teak-dark px-4 py-2 text-sm font-medium text-white hover:bg-teak disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save Settings'}
