@@ -91,17 +91,17 @@ describe('F8: after a lookup the box is ready for the next ticket', () => {
   });
 });
 
-describe('F9: Undo inside the Recorded box, 30 seconds', () => {
-  it('the window is 30 s, and the countdown follows the server window the scan carries', async () => {
-    expect(UNDO_SECONDS).toBe(30);
+describe('F9: Undo inside the Recorded box, 20 seconds (Clayton, 4 Dec 16:42)', () => {
+  it('the window is 20 s, and the countdown follows the server window the scan carries', async () => {
+    expect(UNDO_SECONDS).toBe(20);
     card = open();
     await lookUp();
-    vi.mocked(production.scanArrived).mockResolvedValue({ unit_id: 'u-101', batch_number: 101, step: step(1, 'Prepress', 'at'), scanned_at: new Date().toISOString(), scanned_by: 'CP', station: 'Prepress', next_expected: step(1, 'Prepress', 'at'), line_holds: [], undo_seconds: 30 } as never);
+    vi.mocked(production.scanArrived).mockResolvedValue({ unit_id: 'u-101', batch_number: 101, step: step(1, 'Prepress', 'at'), scanned_at: new Date().toISOString(), scanned_by: 'CP', station: 'Prepress', next_expected: step(1, 'Prepress', 'at'), line_holds: [], undo_seconds: 20 } as never);
     await userEvent.click(screen.getByTestId('scan-arrived'));
     const box = await screen.findByTestId('last-scan');
     expect(box).toHaveTextContent('Recorded');
     const undo = within(box).getByTestId('floor-undo');
-    expect(undo).toHaveTextContent('Undo (30 s)');
+    expect(undo).toHaveTextContent('Undo (20 s)');
     expect(within(box).getByTestId('floor-undo-countdown')).toBeInTheDocument();
   });
 

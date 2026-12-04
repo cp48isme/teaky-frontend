@@ -319,7 +319,7 @@ export interface ScanResult {
   undo_seconds?: number;
 }
 
-/** The Undo's answer (30 s window since 4 Dec 2026) (backend #363): the step moved back one. */
+/** The Undo's answer (20 s window since 4 Dec 2026, Clayton's word) (backend #363): the step moved back one. */
 export interface ScanUndoResult {
   unit_id: string;
   batch_number: number;
