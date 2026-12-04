@@ -11,6 +11,7 @@ const savedDocketOn: MISSettings = {
     queue_mapping: {},
     auto_push_on_approval: true,
   },
+  auto_push_on_approval_source: 'set',
 };
 
 describe('the automatic-push toggle when a provider is picked', () => {
@@ -20,6 +21,7 @@ describe('the automatic-push toggle when a provider is picked', () => {
       resolveAutoPushForProvider('docketmanager', {
         mis_provider: null,
         mis_config: null,
+        auto_push_on_approval_source: null,
       }),
     ).toBe(false);
   });

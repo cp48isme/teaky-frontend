@@ -56,9 +56,43 @@ export function isGenericWebhookConfig(c: MISConfig): c is GenericWebhookConfig 
   return 'webhook_url' in c;
 }
 
+// Whether auto_push_on_approval is stored (a save set it) or the default
+// applies; null for a provider without the switch.
+export type SettingSource = 'set' | 'default';
+
 export interface MISSettings {
   mis_provider: string | null;
   mis_config: MISConfig | null;
+  auto_push_on_approval_source: SettingSource | null;
+}
+
+// A save merges the fields sent into the stored config: fields left out stay
+// as stored. A credential left out keeps the stored value.
+export type MISConfigUpdate =
+  | Partial<DMConfig>
+  | Partial<PrintavoConfig>
+  | Partial<ShopVOXConfig>
+  | Partial<GenericCSVConfig>
+  | Partial<GenericWebhookConfig>;
+
+export interface UpdateMISSettingsRequest {
+  mis_provider: string | null;
+  mis_config: MISConfigUpdate | null;
+  reason: string;
+}
+
+const SECRET_FIELDS = ['api_key', 'api_token', 'webhook_secret'] as const;
+
+// The config to send: a credential that is blank is left out, so the stored
+// value is kept. Only a value the person typed replaces it.
+export function withoutBlankSecrets(config: MISConfig): MISConfigUpdate {
+  const out: Record<string, unknown> = { ...config };
+  for (const field of SECRET_FIELDS) {
+    if (field in out && (out[field] === '' || out[field] === null)) {
+      delete out[field];
+    }
+  }
+  return out as MISConfigUpdate;
 }
 
 export interface TestConnectionResponse {

@@ -6,6 +6,7 @@ import type {
   OrderSyncStatus,
   ManualPushResponse,
   MISSyncLogEntry,
+  UpdateMISSettingsRequest,
 } from '../types/mis';
 
 export async function getMISSettings(): Promise<MISSettings> {
@@ -13,7 +14,7 @@ export async function getMISSettings(): Promise<MISSettings> {
 }
 
 export async function updateMISSettings(
-  data: Partial<MISSettings>,
+  data: UpdateMISSettingsRequest,
 ): Promise<MISSettings> {
   return apiRequest<MISSettings>('/settings/mis', {
     method: 'PATCH',
