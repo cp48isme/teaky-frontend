@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { NoFloorRole } from '../../components/production/ShopRefusal';
 import { useLocation } from 'react-router-dom';
 import { listBatches } from '../../api/production';
 import { listHeldQueue } from '../../api/releaseUnits';
@@ -7,7 +8,7 @@ import ProposalsPanel, { type ProposalTarget } from '../../components/production
 import ActionResult from '../../components/production/ActionResult';
 import { batchName } from './BatchPage';
 import { isShadowReader } from '../../lib/roles';
-import { NO_FLOOR_ROLE, isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
+import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import type { BatchSummary } from '../../types/production';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
 import { heldOrderTargets } from './BatchesPage';
@@ -51,7 +52,7 @@ export default function ProposalsPage({ readOnly = isShadowReader() }: { readOnl
         </span>
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
-      {noRole ? <div role="status" style={{ color: 'var(--sg-muted)' }} data-testid="no-floor-role">{NO_FLOOR_ROLE}</div> : null}
+      {noRole ? <NoFloorRole /> : null}
       {propose ? (
         <div style={{ fontSize: 14, color: 'var(--sg-muted)' }} data-testid="propose-arrival">
           {arrival ? `Proposing for ${arrival.label} — the form below is filled in for it.` : read ? 'The order you came from is no longer held; the form below takes any batch or held order.' : 'Reading the order you came from…'}
