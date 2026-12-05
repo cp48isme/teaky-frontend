@@ -130,6 +130,29 @@ export interface PushOutResult {
   payload_sha256: string | null;
 }
 
+/** What one run of the press-run placer did (POST /intake/taylor/place-pool). */
+export interface PlacePoolResult {
+  units_created: number;
+  placements_added: number;
+  placements_removed: number;
+  lines_placed: number;
+  lines_returned_to_pool: number;
+  holds_opened: number;
+  holds_closed: number;
+  full_units: number;
+  changed: boolean;
+}
+
+/** One Taylor pull, as GET /intake/taylor/pulls reads it (latest first). */
+export interface TaylorPull {
+  id: string;
+  trigger: string;
+  status: 'running' | 'ok' | 'warning' | 'session_expired' | 'failed';
+  started_at: string;
+  finished_at: string | null;
+  orders_seen: number;
+}
+
 export interface TaylorPoolLine {
   id: string;
   po: string;

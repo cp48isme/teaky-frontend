@@ -6,12 +6,13 @@ import { listPrinterOrders } from '../../api/orders';
 import { getBatchPage, getProductionSettings, getSpecSuggestion, listTaylorPool, updateProductionSettings } from '../../api/production';
 import { clearUnitHold, listHeldQueue, splitHoldOnce } from '../../api/releaseUnits';
 import HeldNotice from '../../components/production/HeldNotice';
+import PriceAnswer from '../../components/production/PriceAnswer';
 import { parseStationDetail } from '../../lib/holds';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import PathStrip from '../../components/production/PathStrip';
 import ActionResult from '../../components/production/ActionResult';
 import { ageText } from '../../lib/production';
-import { onePressResolution, splitHeld, stockChoices, type HeldRow } from '../../lib/held';
+import { onePressResolution, reasonMeta, splitHeld, stockChoices, type HeldRow } from '../../lib/held';
 import type { Order } from '../../types/order';
 import type { OpenHold, ProductionSettings, SpecSuggestion, StockEvidence, TaylorPoolLine } from '../../types/production';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
@@ -53,7 +54,8 @@ function FactRow({ row, onFetchNow, fetching, readOnly = false }: { row: HeldRow
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr) 80px 170px', gap: 16, alignItems: 'baseline', padding: '10px 0', borderBottom: '1px solid var(--sg-surface-3)' }}>
       <div>
-        <div style={{ fontWeight: 500 }}>{row.title}</div>
+        <div style={{ fontWeight: 500 }} data-testid="held-title">{row.title}</div>
+        <div style={{ fontSize: 13 }} data-testid="held-next-step">{row.nextStep}</div>
         <div style={{ display: 'flex', gap: 12, alignItems: 'baseline' }}>
           <span style={mono}>{row.order}</span>
           {readOnly ? null : <ProposeLink row={row} />}
@@ -148,7 +150,7 @@ function DecisionCard({
   return (
     <div style={card} data-testid={`decision-${row.reason}`}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline' }}>
-        <span style={{ fontWeight: 600 }}>{row.title}</span>
+        <span style={{ fontWeight: 600 }} data-testid="held-title">{row.title}</span>
         <span style={mono}>{row.order}</span>
         <ProposeLink row={row} />
         <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
@@ -158,6 +160,7 @@ function DecisionCard({
           <WaitingPill on={row.waitingOn} />
         </span>
       </div>
+      <div style={{ fontSize: 14 }} data-testid="held-next-step">{row.nextStep}</div>
       <PathStrip path={row.path} compact testId="held-decision-path" />
       {row.reason === 'stock_unknown' ? (
         <>
@@ -203,6 +206,8 @@ function DecisionCard({
             </label>
           </div>
         </>
+      ) : row.reason === 'needs_price' && row.unitId && row.holdId ? (
+        <PriceAnswer unitId={row.unitId} holdId={row.holdId} onAnswered={onReleased} />
       ) : row.reason === 'person_hold' && row.unitId && row.holdId ? (
         // Floor walk 4 Dec 2026 (F5): a person's hold says what, who, when,
         // the step, and the way out, with Release right here.
@@ -241,7 +246,7 @@ function ReadOnlyHeld({ entries, byReason }: { entries: HeldQueueEntry[]; byReas
         <h2 id="held-queue" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>The queue, as returned</h2>
         <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
           {entries.length} unit{entries.length === 1 ? '' : 's'} · holds by reason:{' '}
-          {byReason.length ? byReason.map(([reason, n]) => `${reason} ${n}`).join(' · ') : 'none'}
+          {byReason.length ? byReason.map(([reason, n]) => `${reasonMeta(reason).title} ${n}`).join(' · ') : 'none'}
         </div>
       </div>
       <div style={{ overflowX: 'auto' }}>
@@ -267,7 +272,7 @@ function ReadOnlyHeld({ entries, byReason }: { entries: HeldQueueEntry[]; byReas
                   <PathStrip path={e.path} compact testId="queue-row-path" />
                 </td>
                 <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{ageText(e.age_seconds)}</td>
-                <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.open_holds.map((h) => h.reason).join(', ') || '—'}</td>
+                <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.open_holds.map((h) => reasonMeta(h.reason).title).join(', ') || '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -460,13 +465,14 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
             readOnly ? (
               <div key={row.key} style={card} data-testid={`held-${row.reason}`}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline' }}>
-                  <span style={{ fontWeight: 600 }}>{row.title}</span>
+                  <span style={{ fontWeight: 600 }} data-testid="held-title">{row.title}</span>
                   <span style={mono}>{row.order}</span>
                   <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>{row.summary} · received {ageText(row.ageSeconds)} ago</span>
                   <span style={{ marginLeft: 'auto' }}>
                     <WaitingPill on={row.waitingOn} />
                   </span>
                 </div>
+                <div style={{ fontSize: 14 }} data-testid="held-next-step">{row.nextStep}</div>
                 {row.detail ? <div style={{ ...mono, color: 'var(--sg-muted)' }}>{row.detail}</div> : null}
               </div>
             ) : (

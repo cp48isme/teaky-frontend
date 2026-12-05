@@ -69,7 +69,7 @@ const resultBox: React.CSSProperties = { width: '100%', boxSizing: 'border-box',
 /** What the last scan did, in words a person reads from across the bench:
  * one sentence, the batch number in it once. */
 export interface LastScan {
-  outcome: 'arrived' | 'done' | 'held' | 'refused' | 'found' | 'undone' | 'released';
+  outcome: 'arrived' | 'done' | 'held' | 'refused' | 'found' | 'undone' | 'released' | 'offline';
   sentence: string;
 }
 
@@ -81,6 +81,7 @@ const RESULT_COLOURS: Record<LastScan['outcome'], { background: string; color: s
   found: { background: 'var(--sg-muted-2)', color: 'var(--sg-paper)' },
   undone: { background: 'var(--sg-muted-2)', color: 'var(--sg-paper)' },
   released: { background: 'var(--sg-chip-done)', color: 'var(--sg-chip-done-ink)' },
+  offline: { background: 'var(--sg-chip-at)', color: 'var(--sg-chip-at-ink)' },
 };
 
 const RESULT_LABELS: Record<LastScan['outcome'], string> = {
@@ -91,6 +92,7 @@ const RESULT_LABELS: Record<LastScan['outcome'], string> = {
   found: 'Found',
   undone: 'Undone',
   released: 'Released',
+  offline: 'Not known',
 };
 
 /** Where a batch's route stands: no steps at all, every step done, or a step
@@ -118,6 +120,22 @@ export function clockTime(at?: string, now: () => Date = () => new Date()): stri
  * "Refused" (the floor's 409s do) is shown as the server words it, not twice. */
 export function refusedSentence(reason: string): string {
   return /^refused\b/i.test(reason.trim()) ? reason.trim() : `Refused — ${reason.trim()}`;
+}
+
+/** M2 (usability read #5, 5 Dec 2026): a request that never got an answer is
+ * not a refusal — the scan may have been recorded. */
+export const NO_CONNECTION = 'No connection. Check Last scans before trying again.';
+
+/** fetch itself failed (offline, a dropped request): a TypeError, never an
+ * answer from the server (an ApiError). */
+export function isNoConnection(e: unknown): boolean {
+  return e instanceof TypeError && !(e instanceof ApiError);
+}
+
+/** The result for a failed floor action: no connection, or the refusal. */
+export function failedResult(e: unknown, fallback: string): LastScan {
+  if (isNoConnection(e)) return { outcome: 'offline', sentence: NO_CONNECTION };
+  return { outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : fallback) };
 }
 
 /** A short buzz on a recorded scan, where the phone has one; never throws. */
@@ -162,7 +180,7 @@ export default function FloorPage() {
   const [holding, setHolding] = useState(false);
   const [last, setLast] = useState<LastScan | null>(null);
   // The Undo offer after this person's accepted scan here: which batch, until when.
-  const [undoable, setUndoable] = useState<{ unitId: string; until: number; seconds: number } | null>(null);
+  const [undoable, setUndoable] = useState<{ unitId: string; batchNumber: number | string; until: number; seconds: number } | null>(null);
   const [clock, setClock] = useState(() => Date.now());
   const [releaseNote, setReleaseNote] = useState('');
   const [flash, setFlash] = useState<'ok' | 'bad' | null>(null);
@@ -244,7 +262,8 @@ export default function FloorPage() {
       }
       const view = await getStationView(unitId);
       setCard(view);
-      setUndoable(null);
+      // M6 (usability read, 5 Dec 2026): scanning the next ticket keeps the
+      // last scan's Undo until its time runs out; the box names its batch.
       setScan('');
       const batch = label ?? `Batch ${view.batch_number}`;
       const standing = routeStanding(view);
@@ -256,7 +275,7 @@ export default function FloorPage() {
     } catch (e: unknown) {
       setCard(null);
       const words = e instanceof ApiError && e.status === 404 ? `No batch answers to "${id}" in this shop.` : e instanceof Error ? e.message : 'The scan was refused';
-      setLast({ outcome: 'refused', sentence: refusedSentence(words) });
+      setLast(isNoConnection(e) ? failedResult(e, words) : { outcome: 'refused', sentence: refusedSentence(words) });
       signal('bad');
     } finally {
       setBusy(false);
@@ -276,14 +295,13 @@ export default function FloorPage() {
       signal('ok');
       // F9: the server's window when it says one; the shared constant otherwise.
       const seconds = result.undo_seconds ?? UNDO_SECONDS;
-      setUndoable({ unitId: card.unit_id, until: Date.now() + seconds * 1000, seconds });
+      setUndoable({ unitId: card.unit_id, batchNumber: result.batch_number, until: Date.now() + seconds * 1000, seconds });
       setClock(Date.now());
       setCard(await getStationView(card.unit_id));
       await refreshScans();
     } catch (e: unknown) {
       // The server's own words: which scan it expected, and where.
-      const words = e instanceof Error ? e.message : 'The scan was refused';
-      setLast({ outcome: 'refused', sentence: refusedSentence(words) });
+      setLast(failedResult(e, 'The scan was refused'));
       signal('bad');
       try {
         setCard(await getStationView(card.unit_id));
@@ -309,7 +327,7 @@ export default function FloorPage() {
       await refreshScans();
     } catch (e: unknown) {
       setUndoable(null);
-      setLast({ outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : 'The undo was refused') });
+      setLast(failedResult(e, 'The undo was refused'));
       signal('bad');
     } finally {
       setBusy(false);
@@ -330,7 +348,7 @@ export default function FloorPage() {
       setCard(await getStationView(card.unit_id));
       await refreshScans();
     } catch (e: unknown) {
-      setLast({ outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : 'The release was refused') });
+      setLast(failedResult(e, 'The release was refused'));
       signal('bad');
     } finally {
       setBusy(false);
@@ -350,7 +368,7 @@ export default function FloorPage() {
       setCard(await getStationView(card.unit_id));
       await refreshScans();
     } catch (e: unknown) {
-      setLast({ outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : 'The hold was refused') });
+      setLast(failedResult(e, 'The hold was refused'));
       signal('bad');
     } finally {
       setBusy(false);
@@ -425,7 +443,7 @@ export default function FloorPage() {
                 // the seconds left in words and a bar that runs down.
                 <div data-testid="floor-undo-box" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
                   <button type="button" data-testid="floor-undo" onClick={() => undo().catch(() => undefined)} disabled={busy} style={{ ...go, alignSelf: narrow ? 'stretch' : 'flex-start', fontSize: 20, minHeight: 56 }}>
-                    Undo ({Math.max(1, Math.ceil((undoable.until - clock) / 1000))} s)
+                    Undo ({Math.max(1, Math.ceil((undoable.until - clock) / 1000))} s) · batch {undoable.batchNumber}
                   </button>
                   <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: 'rgba(0,0,0,.2)', overflow: 'hidden' }}>
                     <div data-testid="floor-undo-countdown" style={{ height: 6, width: `${Math.max(0, Math.min(100, ((undoable.until - clock) / (undoable.seconds * 1000)) * 100))}%`, background: 'currentColor' }} />

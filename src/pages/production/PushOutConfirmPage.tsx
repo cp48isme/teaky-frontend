@@ -7,6 +7,7 @@ import ActionResult from '../../components/production/ActionResult';
 import GoesWithIt from '../../components/production/GoesWithIt';
 import type { BatchPage as BatchPageFacts } from '../../types/batchPage';
 import PageSentence from '../../components/PageSentence';
+import { RECORDED_NOT_SENT, RECORD_AGAIN, WHERE_TO_TURN_ON, latestRecordedNotSent } from '../../lib/recordedNotSent';
 
 /** Push-out, one decision (ruling 26 Nov 2026; overnight dispatch item 2).
  * Board 2's rule stands: never push out without a confirmation that shows the
@@ -46,6 +47,8 @@ export function orderLine(preview: PushOutPreview): string {
 
 export function resultText(result: PushOutResult): string {
   if (result.sent && result.docket_number) return `Pushed out and sent. Docket order ${result.docket_number} recorded on the batch.`;
+  // Demo fix D1 (5 Dec 2026, L11): sending off reads in words, never the setting's name.
+  if (!result.sent && !result.docket_send_enabled) return RECORDED_NOT_SENT;
   if (result.needs_human) return `Sent, but DocketManager's answer needs a person: ${result.reason}`;
   return `Not sent: ${result.reason}`;
 }
@@ -153,6 +156,7 @@ export default function PushOutConfirmPage() {
           {result ? (
             <ActionResult kind="done" testId="push-result">
               <div style={{ fontWeight: 500, color: result.needs_human ? 'var(--sg-danger)' : undefined }}>{resultText(result)}</div>
+              {!result.sent && !result.docket_send_enabled ? <div data-testid="where-to-turn-on">{WHERE_TO_TURN_ON}</div> : null}
               <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
                 Payload sha256 <span style={mono}>{result.payload_sha256}</span> ·{' '}
                 <Link to={`${batchHref}#audit`} style={{ color: colors.stem }} data-testid="audit-link">
@@ -172,7 +176,7 @@ export default function PushOutConfirmPage() {
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }} data-testid="decision">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <button type="button" onClick={confirm} disabled={!canConfirm} aria-disabled={!canConfirm} style={{ ...btn, ...(canConfirm ? btnPrimary : { opacity: 0.5, cursor: 'not-allowed' }) }}>
-                  {busy ? 'Pushing out…' : `Push out ${preview.batch_number}`}
+                  {busy ? 'Pushing out…' : !preview.docket_send_enabled && facts && latestRecordedNotSent(facts.audit) ? RECORD_AGAIN : `Push out ${preview.batch_number}`}
                 </button>
                 <span style={{ fontSize: 12, color: 'var(--sg-muted)' }} data-testid="confirm-leads">{confirmLeads(preview)}</span>
               </div>

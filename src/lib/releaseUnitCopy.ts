@@ -5,6 +5,7 @@
  * DocketManager number on a production group is evidence of.
  */
 import { RELEASE_LABELS } from "./releaseCopy";
+import { holdReasonWords } from "./holds";
 import {
   LEAD_TIME_BANDS,
   type ExternalReference,
@@ -57,7 +58,8 @@ export function holdSentence(hold: ReleaseUnitHold): string {
     case "person_hold":
       return `Held by a person: ${hold.detail ?? ""}`.trim();
     default:
-      return `${hold.reason}${hold.detail ? `: ${hold.detail}` : ""}`;
+      // M8 (5 Dec 2026): the reason in words, never its code.
+      return `${holdReasonWords(hold.reason)}${hold.detail ? `: ${hold.detail}` : ""}`;
   }
 }
 
@@ -108,9 +110,22 @@ export function numberProvenance(unit: ReleaseUnit): string | null {
   return `DocketManager ${dm.value} — confirmed by DocketManager's own response.`;
 }
 
+/** M1 (usability read #4, 5 Dec 2026): a press-run batch is pushed out from
+ * the floor, not at placement. With no Docket number yet it is in its batch,
+ * not pushed out; with one, it was pushed out. */
+function pressRunState(unit: ReleaseUnit): string | null {
+  if (unit.kind !== "production" || unit.formation !== "gang") return null;
+  const dm = dmOrderNumber(unit);
+  return dm
+    ? `Pushed out · Docket ${dm.value}`
+    : `In batch ${unit.ordinal}, not pushed out`;
+}
+
 export function unitStateLabel(unit: ReleaseUnit): string {
   if (unit.cancelled_at) return "Cancelled";
   if (!unit.release_state) {
+    const pressRun = pressRunState(unit);
+    if (pressRun) return pressRun;
     if (unit.kind === "production") return "Sent at placement";
     return unit.frozen_at ? "Sent to production" : "Ready";
   }
@@ -130,8 +145,11 @@ export function unitHeadline(unit: ReleaseUnit): string {
     return "This group is ready to release.";
   }
   switch (unit.release_state) {
-    case null:
+    case null: {
+      const pressRun = pressRunState(unit);
+      if (pressRun) return `${pressRun}.`;
       return "This job went to DocketManager at placement.";
+    }
     case "releasing":
       return "This job is being released now.";
     case "released":

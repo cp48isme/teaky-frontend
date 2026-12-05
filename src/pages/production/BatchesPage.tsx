@@ -18,6 +18,7 @@ import { cycleTag, EMPTY_TAG_FILTER, passesTagFilter, tagMode, tagUniverse, type
 import { readViewPreference, resolveView, writeViewPreference, type ProductionView } from '../../lib/productionView';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import { ageText, slotStrip } from '../../lib/production';
+import PlaceWaitingNow from '../../components/production/PlaceWaitingNow';
 import { channelLabel } from './AllChannelOrdersPage';
 import { currentUserId, isShadowReader } from '../../lib/roles';
 import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
@@ -407,6 +408,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
           <div style={{ fontWeight: 500 }}>
             Fill advice — {batch.fillable_slots} of the {batch.blanks} empty position{batch.blanks === 1 ? '' : 's'} can be filled now, by orders already received
           </div>
+          {readOnly ? null : <PlaceWaitingNow onPlaced={onReleased ?? (() => undefined)} />}
           {batch.fill_candidates.map((c) => (
             <div key={c.order_ref} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', fontSize: 14 }}>
               <span style={mono}>{c.order_ref}</span>
