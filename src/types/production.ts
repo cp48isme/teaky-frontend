@@ -130,6 +130,16 @@ export interface PushOutResult {
   payload_sha256: string | null;
 }
 
+/** One Taylor pull, as GET /intake/taylor/pulls reads it (latest first). */
+export interface TaylorPull {
+  id: string;
+  trigger: string;
+  status: 'running' | 'ok' | 'warning' | 'session_expired' | 'failed';
+  started_at: string;
+  finished_at: string | null;
+  orders_seen: number;
+}
+
 export interface TaylorPoolLine {
   id: string;
   po: string;
