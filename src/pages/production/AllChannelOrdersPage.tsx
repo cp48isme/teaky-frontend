@@ -126,7 +126,12 @@ export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Da
       const cards = li.quantity * (li.pack_size ?? 1);
       const held = (order.release_state ?? '') === 'held_for_proof';
       const released = production?.release_state === 'released';
-      const status = released
+      // M10 (usability read, 5 Dec 2026): a stocked-goods line is picked and
+      // packed, never batched; it has no stock to be unknown.
+      const stocked = li.lane === 'stocked_goods';
+      const status = stocked
+        ? 'Stocked goods · pick and pack'
+        : released
         ? `Pushed out${batch?.docket_number ? ` · Docket ${batch.docket_number}` : ''}`
         : held
           ? 'Held · proof'
@@ -149,7 +154,7 @@ export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Da
         qty: li.quantity,
         pack: li.pack_size ?? 1,
         slots: slotsFor(cards),
-        stock: batch?.stock || stockByLine.get(li.id) || '',
+        stock: stocked ? '' : batch?.stock || stockByLine.get(li.id) || '',
         status,
         statusKind: released ? 'released' : held ? 'held' : batch == null ? 'unbatched' : !batch.full ? 'waiting' : 'placed',
         batch: batch?.batch_number ?? production?.ordinal ?? null,
@@ -436,7 +441,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
                   {r.qty} × {r.pack}
                 </td>
                 <td style={{ ...tdStyle, ...mono }}>{r.slots}</td>
-                <td style={{ ...tdStyle, ...(r.stock ? {} : { color: 'var(--sg-danger)' }) }}>{r.stock || 'unknown'}</td>
+                <td style={{ ...tdStyle, ...(r.stock || r.lane === 'stocked_goods' ? {} : { color: 'var(--sg-danger)' }) }}>{r.lane === 'stocked_goods' ? '—' : r.stock || 'unknown'}</td>
                 <td style={tdStyle}>
                   <span style={{ ...pill, ...STATUS_PILL[r.statusKind] }}>{r.status}</span>
                 </td>
