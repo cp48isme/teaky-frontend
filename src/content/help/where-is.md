@@ -22,7 +22,7 @@ One line per thing a person can see, from rev 43 to rev 48: what you are looking
 | A batch: its lines, what goes with it (job ticket, imposed sheet, art), its actions, its proposals, its audit trail | the floor | **Batches** → the card or the row → the batch page | printer admin; read-only reads |
 | Batches as **Cards** or a **List**; **Open · Pushed out · Done · All**; the search | the floor | **Batches** | printer admin; read-only |
 | **Push out** a batch: the files, the blanks and the Docket order shown first; one **Confirm** | the floor | the batch page → **Push out** → the confirmation page | printer admin |
-| Whether a push-out is **sent to DocketManager or only recorded** (the Docket send switch) | the floor | the banner on the push-out page; the switch itself is Settings → **Integrations** on the shop side | printer admin |
+| Whether a push-out is **sent to DocketManager or only recorded** (the Docket send switch) | the floor | the banner on the push-out page; there is no switch on a screen: Teaky support turns sending on for the shop | printer admin |
 | **Mark done** (a batch finished by hand, with a reason) | the floor | the batch page → **Mark done…** | printer admin |
 | A **half batch** (12 slots), and what stays / what goes back to the pool | the floor | the batch page → **Propose a short run** → the proposal | printer admin |
 | **Proposals**: propose with a reason, approve, decline, withdraw; **Waiting** and **Decided** | the floor | **Batches** → **Proposals** (the one home); a batch's own proposals on its page | printer admin; read-only reads |
