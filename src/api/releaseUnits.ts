@@ -2,6 +2,7 @@ import { apiRequest } from "./client";
 import type { Order } from "../types/order";
 import type {
   HeldQueueEntry,
+  ClearHoldRequest,
   HoldResolution,
   ReleaseUnit,
 } from "../types/releaseUnit";
@@ -38,7 +39,7 @@ export async function unitNotFound(unitId: string): Promise<ReleaseUnit> {
 export async function clearUnitHold(
   unitId: string,
   holdId: string,
-  resolution: HoldResolution,
+  resolution: ClearHoldRequest,
 ): Promise<ReleaseUnit> {
   return apiRequest<ReleaseUnit>(
     `/release-units/${unitId}/holds/${holdId}/clear`,
