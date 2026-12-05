@@ -6,6 +6,7 @@ import { listPrinterOrders } from '../../api/orders';
 import { getBatchPage, getProductionSettings, getSpecSuggestion, listTaylorPool, updateProductionSettings } from '../../api/production';
 import { clearUnitHold, listHeldQueue, splitHoldOnce } from '../../api/releaseUnits';
 import HeldNotice from '../../components/production/HeldNotice';
+import PriceAnswer from '../../components/production/PriceAnswer';
 import { parseStationDetail } from '../../lib/holds';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import PathStrip from '../../components/production/PathStrip';
@@ -205,6 +206,8 @@ function DecisionCard({
             </label>
           </div>
         </>
+      ) : row.reason === 'needs_price' && row.unitId && row.holdId ? (
+        <PriceAnswer unitId={row.unitId} holdId={row.holdId} onAnswered={onReleased} />
       ) : row.reason === 'person_hold' && row.unitId && row.holdId ? (
         // Floor walk 4 Dec 2026 (F5): a person's hold says what, who, when,
         // the step, and the way out, with Release right here.

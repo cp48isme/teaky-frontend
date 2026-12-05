@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { colors } from './ProductionLayout';
+import { isNewRead, keepScanningOn, setKeepScanning } from '../../lib/keepScanning';
 import { CAMERA_CONSTRAINTS, DECODER_NAME, grantedResolution, ticketHints, torchControl, type CameraDiagnostics, type TorchSwitch } from '../../lib/cameraConfig';
 import { newCameraOn, setNewCamera, toLuma, zoomControl, zoomWords, type ZoomControl, type ZoomState } from '../../lib/cameraTrial';
 
@@ -138,6 +139,12 @@ export default function CameraScan({
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<Controls | null>(null);
   const onScannedRef = useRef(onScanned);
+  const [keepScanning, setKeepScanningState] = useState<boolean>(() => keepScanningOn());
+  const keepScanningRef = useRef(keepScanning);
+  keepScanningRef.current = keepScanning;
+  function toggleKeepScanning(on: boolean) {
+    setKeepScanningState(setKeepScanning(on));
+  }
   onScannedRef.current = onScanned;
 
   function stop() {
@@ -211,7 +218,17 @@ export default function CameraScan({
       const video = videoRef.current;
       if (!video) throw new Error('no video element');
       let handed = false;
+      let lastRead: { text: string; at: number } | null = null;
       controlsRef.current = await decoder.start(video, (text) => {
+        // M5: with "Keep scanning" on, the camera stays open; each new ticket
+        // is handed on, and the same one still in view is not read twice.
+        if (keepScanningRef.current) {
+          const now = Date.now();
+          if (!isNewRead(lastRead, text, now)) return;
+          lastRead = { text, at: now };
+          onScannedRef.current(text);
+          return;
+        }
         if (handed) return;
         handed = true;
         controlsRef.current?.stop();
@@ -335,6 +352,10 @@ export default function CameraScan({
               </button>
             </span>
           ) : null}
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, color: 'var(--sg-paper)' }}>
+            <input type="checkbox" data-testid="camera-keep-scanning" checked={keepScanning} onChange={(e) => toggleKeepScanning(e.target.checked)} />
+            Keep scanning
+          </label>
           <button type="button" data-testid="camera-details-toggle" aria-expanded={showDetails} onClick={() => setShowDetails((v) => !v)} style={{ ...quiet, minHeight: 40, fontSize: 14, fontWeight: 500 }}>
             Details
           </button>

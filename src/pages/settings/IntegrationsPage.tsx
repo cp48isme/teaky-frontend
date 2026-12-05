@@ -25,6 +25,7 @@ import {
 } from '../../types/mis';
 import type { QuickBooksStatus } from '../../types/quickbooks';
 import Spinner from '../../components/ui/Spinner';
+import { currentOrganizationId, docketWebhookUrl } from '../../lib/roles';
 import { resolveAutoPushForProvider } from '../../lib/autoPush';
 
 const MIS_PROVIDERS = [
@@ -272,8 +273,9 @@ export default function IntegrationsPage() {
     );
   }
 
+  // M12 (usability read, 5 Dec 2026): the shop's own id, never a placeholder.
   const dmWebhookUrl = accountUrl
-    ? `${window.location.origin}/webhooks/docketmanager/{organization_id}`
+    ? docketWebhookUrl(window.location.origin, currentOrganizationId())
     : '';
 
   return (

@@ -10,6 +10,7 @@ import { isShadowReader } from '../../lib/roles';
 import { locationText, unitStateText } from '../../lib/whereaboutsCopy';
 import type { OrderWhereabouts } from '../../types/whereabouts';
 import PageSentence from '../../components/PageSentence';
+import { holdWords, orderStatusWords, releaseStateWords, unitKindWords } from '../../lib/orderWords';
 
 /** Where did this order go (dispatch 17–18 Nov 2026, items 1 and 2): one
  * read — the order's lines, its units at both levels, where each stands on
@@ -56,10 +57,14 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
         <PageSentence page="whereabouts" />
         {data ? (
           <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
-            {channelWords(data.channel)} · {data.customer || 'no customer named'} · placed {ageText(ageSeconds(data.placed_at))} ago · {data.status}
-            {data.release_state ? ` · ${data.release_state}` : ''}
+            {channelWords(data.channel)} · {data.customer || 'no customer named'} · placed {ageText(ageSeconds(data.placed_at))} ago · {orderStatusWords(data.status)}
+            {data.release_state ? ` · ${releaseStateWords(data.release_state)}` : ''}
           </span>
         ) : null}
+        {/* M7 (usability read, 5 Dec 2026): the order page is where holds are answered. */}
+        <Link to={`/production/orders/${orderId}`} style={{ color: colors.vein, fontSize: 14, fontWeight: 500 }} data-testid="open-the-order">
+          Open the order
+        </Link>
         <Link to="/production/orders" style={{ marginLeft: 'auto', color: colors.vein, fontSize: 14 }}>
           ← All Channel Orders
         </Link>
@@ -114,7 +119,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
                   {data.units.map((u) => (
                     <tr key={u.unit_id} data-testid="unit-row">
                       <td style={{ ...td, ...mono }}>{u.reference}</td>
-                      <td style={td}>{u.kind}</td>
+                      <td style={td}>{unitKindWords(u.kind)}</td>
                       <td style={td}>
                         <span style={{ ...pill, background: u.cancelled_at ? 'var(--sg-pill)' : u.holds.some((h) => !h.cleared_at) ? 'var(--sg-danger-bg)' : 'var(--sg-ok-bg)', color: u.cancelled_at ? 'var(--sg-muted-2)' : u.holds.some((h) => !h.cleared_at) ? 'var(--sg-danger)' : 'var(--sg-ok)' }}>{unitStateText(u)}</span>
                         <div style={{ marginTop: 4 }}>
@@ -126,7 +131,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
                       <td style={{ ...td, ...mono }}>{u.scan_code || '—'}</td>
                       <td style={{ ...td, ...mono }}>{u.docket_number ?? '—'}</td>
                       <td style={td}>{u.business_entity || '—'}</td>
-                      <td style={td}>{u.holds.length ? u.holds.map((h) => `${h.reason}${h.cleared_at ? ' (cleared)' : ''}`).join(', ') : '—'}</td>
+                      <td style={td}>{u.holds.length ? u.holds.map((h) => `${holdWords(h.reason)}${h.cleared_at ? ' (cleared)' : ''}`).join(', ') : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
