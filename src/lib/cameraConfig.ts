@@ -40,6 +40,8 @@ export interface CameraDiagnostics {
   resolution: string | null;
   frames: number;
   lastError: string | null;
+  /** F17 step 1: present only on the new camera ("zoom: digital ×2"). */
+  zoom?: string;
 }
 
 /** The frame size the browser actually granted, "1920×1080": the track's
