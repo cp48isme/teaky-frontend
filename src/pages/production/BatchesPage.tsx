@@ -189,10 +189,12 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Batches</h1>
         <PageSentence page="batches" />
-        <span style={{ color: 'var(--sg-muted)', fontSize: 14 }} data-testid="batches-counts">
-          {currentShop ? <span data-testid="batches-shop" style={{ color: 'var(--sg-ink)', fontWeight: 600 }}>{currentShop.name} · </span> : null}
-          {open.length} open · {open.filter((b) => b.full).length} full and ready · next number {nextNumber}
-        </span>
+        {!noRole ? (
+          <span style={{ color: 'var(--sg-muted)', fontSize: 14 }} data-testid="batches-counts">
+            {currentShop ? <span data-testid="batches-shop" style={{ color: 'var(--sg-ink)', fontWeight: 600 }}>{currentShop.name} · </span> : null}
+            {open.length} open · {open.filter((b) => b.full).length} full and ready · next number {nextNumber}
+          </span>
+        ) : null}
         {held.length ? (
           <button type="button" onClick={() => setShow('Held')} data-testid="held-count" style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid var(--sg-danger)', background: show === 'Held' ? 'var(--sg-danger)' : 'var(--sg-surface)', color: show === 'Held' ? 'var(--sg-surface)' : 'var(--sg-danger)', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             {held.length} held
