@@ -50,6 +50,29 @@ describe("OrderStatusActions", () => {
     expect(actions.setShowCancelModal).toHaveBeenCalledWith(true);
   });
 
+  it("never offers cancelled as a status button; Cancel Order is the one way (F1)", () => {
+    const statuses = [
+      "submitted",
+      "pending_approval",
+      "approved",
+      "in_production",
+      "quality_check",
+      "shipped",
+      "delivered",
+      "completed",
+      "cancelled",
+    ];
+    for (const status of statuses) {
+      const { unmount } = render(
+        <OrderStatusActions order={anOrder({ status })} status={statusActions()} />,
+      );
+      expect(screen.queryByRole("button", { name: /^cancell?ed$/i })).not.toBeInTheDocument();
+      unmount();
+    }
+    render(<OrderStatusActions order={anOrder({ status: "submitted" })} status={statusActions()} />);
+    expect(screen.getByRole("button", { name: "Cancel Order" })).toBeInTheDocument();
+  });
+
   it("shows the cancellation and the staff-assisted notes, and confirms a cancel with a reason", async () => {
     const user = userEvent.setup();
     const actions = statusActions({ showCancelModal: true, cancelReason: "Duplicate" });

@@ -100,7 +100,12 @@ export default function OrderHeader({ order, release }: Omit<Props, "status">) {
 /** The notes under the release block and the status actions: kept apart from
  * the title so the release panel sits between them, as on the page. */
 export function OrderStatusActions({ order, status }: Omit<Props, "release">) {
-  const nextStatuses = VALID_TRANSITIONS[order.status] || [];
+  // F1 (6 Dec 2026): a status change never cancels; the server refuses
+  // "cancelled" on the status route. Cancel Order (a reason, the void) is the
+  // one path, so no status button ever offers it.
+  const nextStatuses = (VALID_TRANSITIONS[order.status] || []).filter(
+    (s) => s !== "cancelled",
+  );
   const {
     handleStatusTransition,
     showCancelModal,
