@@ -3,14 +3,12 @@ import { Link } from "react-router-dom";
 import { reasonMeta } from "../../lib/held";
 import { holdFix } from "../../lib/holds";
 
-/** S3 (5 Dec 2026): the holds a note alone never clears; the fact clears them.
- * Over capacity and a person's hold keep the note Clear. */
+/** S3 (5 Dec 2026; re-scoped 6 Dec 2026, Clayton's ruling, option (b), backend
+ * #395): the holds a note alone never clears; the fact clears them. Only the
+ * product's type and mixed stock have a person's route to the fact today. The
+ * ship-to and art holds keep the note Clear until their routes land (beads
+ * gqew, 5fzw, 4qix, yzf7); over capacity and a person's hold keep it too. */
 export const FACT_HOLD_REASONS: ReadonlySet<string> = new Set([
-  "ship_to_incomplete",
-  "ship_to_unparsed",
-  "art_missing",
-  "art_ambiguous",
-  "art_preflight",
   "class_unknown",
   "stock_mixed",
 ]);
