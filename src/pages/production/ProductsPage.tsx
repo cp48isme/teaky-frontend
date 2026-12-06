@@ -15,7 +15,7 @@ import PageSentence from '../../components/PageSentence';
 
 const SRC: Record<SpecSource, { background: string; color: string; what: string }> = {
   person: { background: 'var(--sg-ok-bg)', color: 'var(--sg-ok)', what: 'someone answered a hold or edited here' },
-  import: { background: 'var(--sg-pill)', color: 'var(--sg-muted-2)', what: "Andrew's product table" },
+  import: { background: 'var(--sg-pill)', color: 'var(--sg-muted-2)', what: 'the imported product table' },
   history: { background: 'var(--sg-info-bg)', color: 'var(--sg-info)', what: 'what the product actually ran on' },
   docket: { background: 'var(--sg-warn-bg)', color: 'var(--sg-warn)', what: 'a proposal from a Docket item code — never applied on its own' },
 };
@@ -41,7 +41,7 @@ function when(iso: string): string {
 }
 
 function who(row: { asserted_by: string | null; source: SpecSource }): string {
-  if (row.source === 'import') return "Andrew's table";
+  if (row.source === 'import') return 'Imported table';
   if (row.source === 'history') return 'the batches';
   if (row.source === 'docket') return 'Docket';
   return row.asserted_by ?? 'a person';

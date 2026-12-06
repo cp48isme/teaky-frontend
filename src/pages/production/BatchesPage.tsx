@@ -159,6 +159,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
   // a27 (20 Nov 2026): a batch marked done by a person leaves Open and has its own section.
   const open = useMemo(() => batches.filter((b) => !b.cancelled && !b.marked_done_at && !b.docket_number && b.release_state !== 'released'), [batches]);
   const pushedOut = useMemo(() => batches.filter((b) => !b.marked_done_at && (b.docket_number || b.release_state === 'released')), [batches]);
+  const recordedOnly = useMemo(() => batches.filter((b) => !b.marked_done_at && !b.docket_number && b.release_state !== 'released' && b.recorded_not_sent_at), [batches]);
   const done = useMemo(() => batches.filter((b) => !!b.marked_done_at), [batches]);
   // Floor walk 4 Dec 2026 (F3): held batches in one tap.
   const held = useMemo(() => batches.filter((b) => isHeld(b) && !b.cancelled && !b.marked_done_at), [batches]);
@@ -278,7 +279,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
       <div style={{ background: 'var(--sg-surface-2)', border: '1px solid var(--sg-line)', borderRadius: 8, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ fontWeight: 500 }}>Pushed out</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, fontSize: 14 }}>
-          {pushedOut.length === 0 ? <span style={{ color: 'var(--sg-muted)' }}>None yet.</span> : null}
+          {pushedOut.length === 0 && recordedOnly.length === 0 ? <span style={{ color: 'var(--sg-muted)' }}>None yet.</span> : null}
           {pushedOut.map((b) => (
             <span key={b.unit_id}>
               <span style={mono}>{b.batch_number}</span> · {b.stock} · {b.used}/{b.capacity}
@@ -286,7 +287,16 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
               {b.released_at ? ` · ${new Date(b.released_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}
             </span>
           ))}
-          <span style={{ color: 'var(--sg-muted)' }}>Every push-out has a Docket number or a written reason. None are missing.</span>
+          {recordedOnly.map((b) => (
+            // D4 #9: a push-out made while sending was off is recorded, not pushed.
+            <span key={b.unit_id} data-testid="recorded-not-sent-row">
+              <span style={mono}>{b.batch_number}</span> · {b.stock} · Recorded, not sent
+              {b.recorded_not_sent_at ? ` · ${new Date(b.recorded_not_sent_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}
+            </span>
+          ))}
+          <span style={{ color: 'var(--sg-muted)' }} data-testid="pushed-out-summary">
+            {pushedOut.length} pushed out to DocketManager · {recordedOnly.length} recorded, not sent (sending is off)
+          </span>
         </div>
       </div>
     </ProductionLayout>
@@ -377,11 +387,6 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
           <div style={{ fontSize: 16 }} data-testid="entity">{(batch.business_entities ?? []).join(', ') || '—'}</div>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          {readOnly ? null : (
-            <button type="button" style={btn} disabled title="Moving orders is not built yet">
-              Move orders…
-            </button>
-          )}
           {pushable ? (
             <button type="button" onClick={onPushOut} style={batch.full ? { ...btn, ...btnPrimary } : btn}>
               {batch.full ? `Push out ${batch.batch_number} →` : `Push out with ${batch.blanks} empty position${batch.blanks === 1 ? '' : 's'}…`}
@@ -423,7 +428,8 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
       ) : null}
       {featured && !readOnly ? (
         <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
-          Pushing out writes the art files and the job ticket, creates the Docket order <span style={mono}>BC Batch{batch.stock} {batch.batch_number}</span> and records its number on the batch. You confirm on the next screen; nothing moves until then.
+          {/* D4 #8/#15 (5 Dec 2026): what the push does, said truly. */}
+          Pushing out records the batch and its job ticket. It sends the Docket order <span style={mono}>BC Batch{batch.stock} {batch.batch_number}</span> to DocketManager only when sending is on for this shop; with it off, the batch reads "Recorded, not sent". You confirm on the next screen; nothing moves until then.
         </div>
       ) : null}
       {!readOnly ? (

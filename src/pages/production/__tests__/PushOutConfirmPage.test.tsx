@@ -72,7 +72,8 @@ describe('the push-out confirmation', () => {
     resolvePreview({ ...preview, payload: null, payload_xml: null, payload_sha256: null, payload_problem: 'docket customer not configured: no customer for hotel_portal' });
     const button = await screen.findByRole('button', { name: /Push out 139/ });
     expect(button).toBeDisabled();
-    expect(screen.getByRole('alert').textContent).toContain('docket customer not configured');
+    // D7 (declared): which piece is missing, in words, never the stored problem text.
+    expect(screen.getByRole('alert').textContent).toContain("part of the shop's DocketManager setup is missing");
     await userEvent.setup().click(button);
     expect(pushOut).toHaveBeenCalledTimes(1); // unchanged from the first test's one call
   });

@@ -30,10 +30,10 @@ For the person at a press, a cutter or the bench, and for whoever runs the Batch
 6. The strip of 24 boxes on the card is the batch: green boxes are filled, orange boxes could be filled now, dashed boxes stay blank.
 7. **Fill advice** appears when waiting orders of the same stock could fill blanks: "Fill advice — 2 of the 6 blanks can be filled now, by orders already received", with each order listed. Otherwise: "No waiting order of this stock fits the blanks; they stay blank unless one arrives."
 8. The first card carries a note: "Pushing out writes the art files and the job ticket, creates the Docket order … and records its number on the batch. You confirm on the next screen; nothing moves until then."
-9. **Open batch** (or pressing anywhere on the card) opens the batch's push-out screen. **Move orders…** is on the card but not built yet.
+9. **Open batch** (or pressing anywhere on the card) opens the batch's page.
 10. In the **List** view the columns are **Batch**, **Scan code**, **Stock**, **Slots**, **Orders · lines**, **Oldest line**, **Entity**, **Tags**, **State**. Press a column heading to sort. Press a row to open the batch. **State** reads "open", "full", "releasing", "released", "pushed out · Docket …", "marked done · date" or "cancelled".
 11. An empty list says "No batches to show." or, after a search, "No results for …".
-12. At the foot of the page, **Pushed out** lists every pushed-out batch with its Docket number, and "Every push-out has a Docket number or a written reason. None are missing." Before the first one: "None yet."
+12. At the foot of the page, **Pushed out** lists every batch pushed out to DocketManager with its Docket number, then every batch **Recorded, not sent** (sending off), and a count of each. Before the first one: "None yet."
 
 ## Pushing a batch out
 
@@ -85,22 +85,23 @@ For the person at a press, a cutter or the bench, and for whoever runs the Batch
 
 ## The station view (Floor)
 
-1. Press **Floor**. The first time on a device, choose **This device is the station** (Prepress, Press 1, Press 2, Cutter, Folder, Bench 1, Shipping) and type **Your name or initials (on every scan)**. Press **Remember on this device**. "Chosen once; the browser remembers it. Nothing else to type at the station."
-2. The dark panel has one box: "Scan the batch ticket's barcode when it arrives and when it leaves. Nothing to type." Scan the ticket; or type the code and press **Look up**. Until then: "Scan a ticket to see the batch's route and the next expected scan."
-3. The batch appears: its number, its stock, how many steps, "Docket …" or "no Docket number yet", and "HELD" if it is held. The route is a row of steps: the step you are at reads "— here", a finished step has a tick, a skipped step reads "(skipped)".
-4. Press **Arrived at Press 1** when the batch reaches you. Press **Done — to Cutter** (naming the next step; "Done — route finished" on the last) when it leaves. Only the expected button is active.
-5. The notice reads "Batch 12 arrived at Press 1 — D., Press 1." or "Batch 12 done with Press 1 — next Cutter."
-6. A scan out of turn is refused in red, in the server's words. When the route is finished: "The route is finished — nothing is expected."
-7. **A problem? Hold this batch**: type "What is wrong (shows on Held with your name and the step)" and press **Hold batch 12**. The notice: "Batch 12 held at Press 1 — it shows on Held with your name and the step."
-8. **Last scans at Press 1** lists the last six scans at this station ("none yet" before the first). To change station or name press **Station: Press 1 · you: D. — change**.
-9. An unknown code says "No batch answers to "…" in this shop."
-10. The menu's footnote: "The job ticket's barcode is the unit id. The floor touches only Teaky; Docket keeps the record."
+1. The first time, choose your **Station** and type your **Name**. The browser remembers both.
+2. **Scan the ticket.** Use the camera (**Scan with the camera**), a scanner, or type the ticket's 8-character code and press **Look up**. Anything that isn't a ticket code reads: "That isn't a ticket code. Scan the ticket or type its 8-character code."
+3. **A scan finds the batch; it records nothing yet.** The box says "Nothing recorded yet. Tap Arrived at Press to record it." (or "Done with Press").
+4. **Tap Arrived or Done** to record it. The box turns green and reads, for example, "Batch 12 arrived at Press · 1:31 pm · D."; the phone buzzes where it can. Under Reduce Motion there is no flash, but the box keeps its colour and words.
+5. **Undo for 20 seconds.** Under a recorded scan, **Undo (20 s) · batch 12** takes it back. The box stays until the time runs out, even after you scan the next ticket.
+6. **Hold this batch** is on every found card. Type what is wrong (3 characters or more) and press **Hold batch 12**. It shows on Held with your name and the step.
+7. **A held batch scans red.** The box leads with **HELD**, then the reason and who acts. A hold made on the floor has **Release batch 12** on the card: type what was done (3 characters or more) and press it.
+8. **A batch marked done by hand** reads "marked done by hand; nothing more to scan", with no Arrived or Done.
+9. **Two phones on one batch:** if another phone recorded the step first, the refusal names the next step and points at **Last scans**.
+10. **Last scans** lists the station's recent scans, holds, undos and releases.
+11. The menu's footnote: "Scan the ticket, then tap Arrived or Done to record it. DocketManager gets a batch only when it is pushed out with sending on."
 
 ## Stocked goods
 
 1. Press **Stocked goods**. The heading line: "N to pick · N picked. Pick and pack from the shelf; never a press run. Marking a PO picked writes its shipping row."
 2. Each card is **PO …** with the customer, "received … ago", its lines (product · name · quantity × pack size) and a pill reading "to pick" or "picked · date". A mixed PO carries "mixed PO · ships separately".
-3. Press **Mark picked…**. The box **Mark PO … picked** says "N lines for the customer. Confirming writes one shipping row for this PO — its own ship-to, this unit's token — and records who marked it and when. Nothing is printed by it."
+3. Press **Mark picked…**. The box **Mark PO … picked** says "N lines for the customer. Confirming writes one shipping row for this PO, with its own ship-to, and records who marked it and when. Nothing is printed by it."
 4. Press **Yes, mark PO … picked** or **Not now**. The notice: "PO … marked picked; its shipping row is written (1 row)."
 5. The card then offers **Shipping row · filename** to download the row. Before that: "Shipping row: written when marked picked."
 6. Empty: "No stocked goods waiting."
@@ -110,7 +111,7 @@ For the person at a press, a cutter or the bench, and for whoever runs the Batch
 1. Press **All Channel Orders**: every line from every channel. "Lines arrive as orders are placed. Nothing here is a weekly pull."
 2. Filter by **Channel** (All, Taylor, PageDNA, RGI portal, Email), **Lane** (All, Press run, Stocked goods), **Show** (Waiting and held, In an open batch, Pushed out, Everything) and **Search**.
 3. The tiles count **Waiting for a batch**, **In open batches**, **Held** and **Order → received**.
-4. The columns are **Received**, **Age**, **Channel**, **Lane**, **Order**, **Customer**, **Line**, **Product**, **Qty × pack**, **Slots**, **Stock**, **Status**, **Batch**. Press a heading to sort. **Status** reads "Waiting for a batch", "Waiting · batch 12 at 18/24", "Placed", "Held · proof", "Held · art: …", "Stocked goods · pick and pack" or "Pushed out · Docket …". A held row is tinted red; a stock of "unknown" is red.
+4. The columns are **Received**, **Age**, **Channel**, **Lane**, **Order**, **Customer**, **Line**, **Product**, **Qty × pack**, **Slots**, **Stock**, **Status**, **Batch**. Press a heading to sort. **Status** reads "Waiting for a batch", "Waiting · batch 12 at 18/24", "Placed", "Held · <the reason in words>" (proof, art, stock, ship-to…), "Stocked goods · pick and pack" or "Pushed out · Docket …". A held row is tinted red; a stock of "unknown" is red.
 5. Under an order number press **+ tag** to add a tag (**Pick a tag…** from the shop's list, or type a **New tag** and press **Add**, then **Done**); press **×** on a tag to remove it. In the **Tags** row above the table, press a tag once ("only …") to keep only those lines, twice ("no …") to hide them; **clear** resets.
 6. Press the order number to open **Where did … go**: **Waiting on** (or **Shipped**, or **Nothing to wait on**), **Last scan**, **Entity**, **Tags**, **Order number**; then **Units** (**Unit**, **Kind**, **State**, **Where**, **Since**, **Scan code**, **Docket**, **Entity**, **Holds**), **Scans** (**When**, **Unit**, **Scan**, **Step**, **By**, **Station**; "No scan yet." before the first), **Lines** (**Line**, **Product**, **Qty × pack**, **Cards**, **Scan code**, **In unit**, **Art**) and **Pushes to Docket**. **← All Channel Orders** goes back.
 7. The foot of the page: "Every row is a line, whatever channel it came from. A line's slots are qty × pack ÷ 250. "Waiting" means its batch is open and not yet full; age counts from when the customer placed the order, not from when we received it."

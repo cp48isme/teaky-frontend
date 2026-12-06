@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import ShopMismatchNotice from './components/layout/ShopMismatchNotice';
 import { AuthProvider } from './contexts/AuthContext';
 import { PortalProvider } from './contexts/PortalContext';
 import { CartProvider } from './contexts/CartContext';
@@ -73,6 +74,7 @@ function App() {
       <StatusProvider>
       <PreviewProvider>
         <AuthProvider>
+          <ShopMismatchNotice />
           <Routes>
           <Route path="/privacy" element={<ContentPage page="privacy" />} />
           <Route path="/terms" element={<ContentPage page="terms" />} />

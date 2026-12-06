@@ -68,7 +68,7 @@ describe('a held batch on the floor (R1, R2)', () => {
     expect(screen.getByTestId('station-held-reason')).toHaveTextContent('Batch 101 is held: Something (Cp) — release it first.');
     expect(screen.queryByTestId('scan-arrived')).toBeNull();
     expect(screen.queryByTestId('scan-done')).toBeNull();
-    expect(screen.queryByText('A problem? Hold this batch')).toBeNull();
+    expect(screen.queryByText('Hold this batch')).toBeNull(); // W3: renamed (declared)
     const button = screen.getByTestId('station-release');
     expect(button).toBeDisabled();
     await userEvent.type(screen.getByLabelText('Release note'), '  ');
@@ -96,7 +96,7 @@ describe('the hold reason is shown (R3, item 8)', () => {
     vi.mocked(production.holdFromStation).mockResolvedValue({ unit_id: 'u-101', batch_number: 101, hold_id: 'h-1', step: step(1, 'Prepress'), opened_by: 'CP', detail: '' });
     scans = [{ at: new Date().toISOString(), scan: 'hold', unit_id: 'u-101', batch_number: 101, position: 1, step: 'Prepress', scanned_by: 'CP', station: 'Prepress', detail: 'held: plate scratched' }];
     card = held();
-    await userEvent.click(screen.getByText('A problem? Hold this batch'));
+    await userEvent.click(screen.getByText('Hold this batch')); // W3: renamed (declared)
     await userEvent.type(screen.getByLabelText('Why'), 'plate scratched');
     await userEvent.click(screen.getByText('Hold batch 101'));
     expect(await screen.findByTestId('result-sentence')).toHaveTextContent('“plate scratched”');
@@ -115,7 +115,7 @@ describe('Undo after an accepted scan (R4)', () => {
     vi.mocked(production.undoScan).mockResolvedValue({ unit_id: 'u-101', batch_number: 101, step: step(1, 'Prepress'), undone_scan_id: 'a1', undone_at: new Date().toISOString(), scanned_by: 'CP', station: 'Prepress', next_expected: step(1, 'Prepress') });
     await userEvent.click(undo);
     await waitFor(() => expect(production.undoScan).toHaveBeenCalledWith('u-101', 'CP', 'Prepress'));
-    expect(await screen.findByTestId('result-sentence')).toHaveTextContent(/^Undone — batch 101 is back to Prepress \(pending\)/);
+    expect(await screen.findByTestId('result-sentence')).toHaveTextContent(/^Undone — Batch 101 is back to Prepress, not started/); // #13: words, not the state code (declared)
     expect(screen.queryByTestId('floor-undo')).toBeNull();
   });
 
@@ -139,7 +139,8 @@ describe('feedback where the phone has no buzz (R7)', () => {
   it('a refused action flashes the screen red; a recorded one green', async () => {
     card = held();
     await lookUp();
-    expect(screen.queryByTestId('floor-flash')).toBeNull();
+    // W1 (declared): a held batch now scans red, so the lookup itself flashes red.
+    expect(screen.getByTestId('floor-flash')).toHaveAttribute('data-kind', 'bad');
     vi.mocked(releaseUnits.clearUnitHold).mockRejectedValue(new Error('Refused: no'));
     await userEvent.type(screen.getByLabelText('Release note'), 'fixed it');
     await userEvent.click(screen.getByTestId('station-release'));
