@@ -77,9 +77,23 @@ describe('a held batch on the floor (R1, R2)', () => {
     vi.mocked(releaseUnits.clearUnitHold).mockResolvedValue({} as never);
     card = open();
     await userEvent.click(button);
-    await waitFor(() => expect(releaseUnits.clearUnitHold).toHaveBeenCalledWith('u-101', 'h-1', { evidence_kind: 'in_person', evidence_note: 'new plate made (CP at Prepress)' }));
+    await waitFor(() => expect(releaseUnits.clearUnitHold).toHaveBeenCalledWith('u-101', 'h-1', { evidence_kind: 'in_person', evidence_note: 'new plate made (CP at Prepress)', from_floor: true }));
     expect(await screen.findByTestId('result-sentence')).toHaveTextContent(/^Batch 101 released · .* · CP — “new plate made”$/);
     expect(await screen.findByTestId('scan-arrived')).toBeInTheDocument();
+  });
+
+  it('a floor Release says it came from the floor, for every hold on the batch (ruling 5 Dec 2026)', async () => {
+    card = held();
+    await lookUp();
+    await userEvent.type(screen.getByLabelText('Release note'), 'new plate made');
+    vi.mocked(releaseUnits.clearUnitHold).mockReset();
+    vi.mocked(releaseUnits.clearUnitHold).mockResolvedValue({} as never);
+    card = open();
+    await userEvent.click(screen.getByTestId('station-release'));
+    await waitFor(() => expect(releaseUnits.clearUnitHold).toHaveBeenCalled());
+    for (const call of vi.mocked(releaseUnits.clearUnitHold).mock.calls) {
+      expect(call[2]).toMatchObject({ from_floor: true });
+    }
   });
 
   it('heldSentence names each reason and who held it', () => {
