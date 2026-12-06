@@ -6,6 +6,7 @@ import { pastPushOut } from '../../../lib/batchesList';
 import { ARRIVAL_SENTENCE, arrivalText, channelLabel, lastTaylorPull, rowsFromOrders, rowsFromTaylor } from '../AllChannelOrdersPage';
 import { resultText } from '../PushOutConfirmPage';
 import { REASONS, reasonMeta } from '../../../lib/held';
+import { describeSync } from '../../../lib/misSyncCopy';
 import { RECORDED_NOT_SENT, RECORD_AGAIN, WHERE_TO_TURN_ON, latestRecordedNotSent, recordedNotSentBadge } from '../../../lib/recordedNotSent';
 import type { BatchPage as BatchPageFacts, BatchPageAuditEntry } from '../../../types/batchPage';
 import type { Order } from '../../../types/order';
@@ -191,5 +192,15 @@ describe('W7: a batch past push-out is never "Next to push" and offers no Push o
     const batch = { ...base, path: { step: 'batched', since: null, waiting_on: [] } } as typeof base;
     expect(pastPushOut(batch)).toBe(false);
     expect(pushable(batch)).toBe(true);
+  });
+});
+
+describe('D0: the order page words a push recorded while sending is off', () => {
+  it('not_sent reads "Recorded, not sent", says where sending is turned on, and is not a failure', () => {
+    const d = describeSync({ last_sync_status: 'not_sent', error_message: null, dm_order_id: null } as never);
+    expect(d.headline).toBe('Recorded, not sent. Sending to DocketManager is off for this shop.');
+    expect(d.next).toBe('Teaky support turns sending on for this shop when DocketManager is ready.');
+    expect(d.tone).not.toBe('failed');
+    expect(`${d.headline} ${d.next}`).not.toMatch(/not_sent|docket_send_enabled/);
   });
 });
