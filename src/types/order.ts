@@ -67,6 +67,9 @@ export interface LineItem {
 export interface Order {
   id: string;
   order_number: string;
+  /** The order's own source (orders.channel): a portal order is standard or
+   * managed; an intake channel's is taylor, pagedna or inspire. */
+  channel?: 'standard' | 'managed' | 'taylor' | 'pagedna' | 'inspire';
   portal_id: string;
   user_id: string;
   organization_id: string;

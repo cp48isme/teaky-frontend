@@ -64,7 +64,7 @@ describe('the push-out confirmation', () => {
     expect(screen.getByTestId('confirm-leads')).toHaveTextContent('Records this push-out on the batch; nothing is sent');
     await userEvent.setup().click(button);
     expect(pushOut).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText(/Not sent: docket_send_enabled is false/)).toBeInTheDocument();
+    expect(await screen.findByText('Recorded, not sent. Sending to DocketManager is off for this shop.')).toBeInTheDocument();
   });
 
   it('stays disabled when the payload cannot be built', async () => {

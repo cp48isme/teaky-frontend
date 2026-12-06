@@ -1,7 +1,7 @@
 import { apiRequest, authenticatedFetch } from './client';
 import { fetchFailureWords } from '../lib/fetchWords';
 import type { BatchPage } from '../types/batchPage';
-import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, ScanUndoResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine,
+import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, ScanUndoResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine, TaylorPull,
   MarkPickedResult,
   StockedGoodsUnit,
   BarcodeResolution,
@@ -22,6 +22,11 @@ export async function getPushOutPreview(unitId: string): Promise<PushOutPreview>
 
 export async function pushOut(unitId: string): Promise<PushOutResult> {
   return apiRequest<PushOutResult>(`/release-units/${unitId}/push-out`, { method: 'POST' });
+}
+
+/** The shop's Taylor pulls, latest first. */
+export async function listTaylorPulls(): Promise<TaylorPull[]> {
+  return apiRequest<TaylorPull[]>('/intake/taylor/pulls');
 }
 
 export async function listTaylorPool(): Promise<TaylorPoolLine[]> {

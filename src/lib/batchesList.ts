@@ -5,6 +5,16 @@ import { batchLevelHolds, isHeld } from './holds';
 export type SortKey = 'batch' | 'stock' | 'slots' | 'orders' | 'oldest' | 'state';
 
 
+/** W7 (Clayton's walk, 5 Dec 2026): a batch is past push-out when its own
+ * path says so — pushed out, in production, shipped or cancelled — or it has
+ * a Docket number or a released state. Such a batch is never "Next to push"
+ * and never offers Push out. */
+const PAST_PUSH_STEPS = new Set(['pushed_out', 'in_production', 'shipped', 'cancelled']);
+
+export function pastPushOut(b: Pick<BatchSummary, 'path' | 'docket_number' | 'release_state'>): boolean {
+  return Boolean(b.docket_number) || b.release_state === 'released' || PAST_PUSH_STEPS.has(b.path?.step ?? '');
+}
+
 export function stateText(b: BatchSummary): string {
   if (b.cancelled) return 'cancelled';
   if (b.marked_done_at) return `marked done · ${new Date(b.marked_done_at).toLocaleDateString()}`;

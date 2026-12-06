@@ -8,7 +8,7 @@ import ProposalsPanel from '../../components/production/ProposalsPanel';
 import BatchTagEditor from '../../components/production/BatchTagEditor';
 import MarkDoneDialog, { markedDoneText } from '../../components/production/MarkDoneDialog';
 import TagEditor from '../../components/production/TagEditor';
-import { stateText } from '../../lib/batchesList';
+import { pastPushOut, stateText } from '../../lib/batchesList';
 import { ageText } from '../../lib/production';
 import { currentUserId, isShadowReader } from '../../lib/roles';
 import HeldNotice from '../../components/production/HeldNotice';
@@ -19,6 +19,7 @@ import type { BatchSummary } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
 import GoesWithIt, { artText } from '../../components/production/GoesWithIt';
 import PageSentence from '../../components/PageSentence';
+import { RECORD_AGAIN, latestRecordedNotSent, recordedNotSentAuditLine, recordedNotSentBadge } from '../../lib/recordedNotSent';
 import PathStrip from '../../components/production/PathStrip';
 import NoteButton from '../../components/production/NoteButton';
 import { addUnitNote } from '../../api/notes';
@@ -36,7 +37,7 @@ export { artText };
 export const PUSH_OUT_BLOCKED_STATES = new Set(['releasing', 'released']);
 
 export function pushable(b: BatchSummary): boolean {
-  return !b.cancelled && !b.marked_done_at && !b.docket_number && !PUSH_OUT_BLOCKED_STATES.has(b.release_state ?? '') && b.used > 0;
+  return !b.cancelled && !b.marked_done_at && !pastPushOut(b) && !PUSH_OUT_BLOCKED_STATES.has(b.release_state ?? '') && b.used > 0;
 }
 
 export function laneText(lane: string | null): string {
@@ -94,6 +95,9 @@ export function auditText(entry: BatchPageAuditEntry, me: string | null = null):
     const what = d.reason ? ` (${holdReasonWords(String(d.reason))})` : '';
     return `Released${at}${what}: “${String(d.evidence_note ?? '')}”${name}`;
   }
+  // Demo fix D1 (5 Dec 2026): a push-out recorded while sending was off, in words.
+  const recorded = recordedNotSentAuditLine(entry, me);
+  if (recorded) return recorded;
   const extras: string[] = [];
   for (const key of ['outcome', 'docket_number', 'reason', 'step', 'scan', 'tag', 'tags'] as const) {
     const v = d[key];
@@ -133,6 +137,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
   const b = facts?.summary ?? null;
   const title = b ? batchName(b) : 'Batch';
   const waiting = useMemo(() => (facts ? facts.audit : []), [facts]);
+  const recorded = useMemo(() => (facts ? latestRecordedNotSent(facts.audit) : null), [facts]);
 
   return (
     <ProductionLayout readOnly={readOnly}>
@@ -140,6 +145,11 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }} data-testid="batch-title">{title}</h1>
         <PageSentence page="batch" />
         {b ? <span style={{ color: stateColor(b), fontSize: 14 }} data-testid="batch-state">{stateText(b)}</span> : null}
+        {recorded ? (
+          <span data-testid="recorded-not-sent" style={{ fontSize: 13, fontWeight: 600, padding: '2px 10px', borderRadius: 999, background: 'var(--sg-paper-3)', color: 'var(--sg-warn)' }}>
+            {recordedNotSentBadge(recorded, currentUserId())}
+          </span>
+        ) : null}
         <Link to="/production/batches" style={{ marginLeft: 'auto', color: colors.vein, fontSize: 14 }}>
           ← Batches
         </Link>
@@ -231,7 +241,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                 {pushable(b) ? (
                   <Action leads="Opens the confirmation" testId="push-out-leads">
                     <button type="button" onClick={() => navigate(`/production/batches/${unitId}/push-out`)} style={{ ...btn, ...(b.full ? btnPrimary : {}) }} data-testid="push-out">
-                      Push out
+                      {recorded && !facts.docket_send_enabled ? RECORD_AGAIN : 'Push out'}
                     </button>
                   </Action>
                 ) : null}
