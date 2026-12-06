@@ -27,6 +27,9 @@ vi.mock('../../../api/production', () => ({
 vi.mock('../../../api/orders', () => ({ listShopTags: vi.fn(() => Promise.resolve({ tags: [] })), listPrinterOrders: vi.fn(() => Promise.resolve([])), updateOrder: vi.fn() }));
 vi.mock('../../../api/proposals', () => ({ listProposals: vi.fn(() => Promise.resolve([])), proposeAction: vi.fn(), approveProposal: vi.fn(), declineProposal: vi.fn() }));
 vi.mock('../../../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([])) }));
+// Fix 4 (Clayton's word, 6 Dec 2026): the desk's hold names the signed-in person.
+const loadCurrentUser = vi.fn(() => Promise.resolve({ display_name: 'Clayton Pummill', email: 'person@example.test' }));
+vi.mock('../../../lib/currentUser', () => ({ loadCurrentUser: () => loadCurrentUser(), resetCurrentUser: vi.fn() }));
 vi.mock('../../../lib/roles', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../lib/roles')>()), isShadowReader: () => false, currentUserId: () => 'u-me' }));
 
 function mount() {
@@ -52,7 +55,7 @@ describe('the batch page', () => {
     expect(screen.getByTestId('desk-hold-why')).toHaveTextContent('3 characters or more');
     await userEvent.type(screen.getByLabelText('What is wrong'), 'wrong stock');
     await userEvent.click(screen.getByTestId('desk-hold'));
-    expect(holdFromStation).toHaveBeenCalledWith('u-101', 2, 'the desk', 'Desk', 'wrong stock');
+    expect(holdFromStation).toHaveBeenCalledWith('u-101', 2, 'Clayton Pummill', 'Desk', 'wrong stock');
     expect(await screen.findByTestId('desk-hold-result')).toHaveTextContent('Batch 101 is held at Press');
   });
 });
