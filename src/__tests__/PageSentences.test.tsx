@@ -239,7 +239,7 @@ describe('every page opens with its sentence', () => {
     expect(pageSentence('orders')).toBe('Every line from every channel, the moment it arrives. For anyone asking what has come in and what it waits on.');
     expect(pageSentence('batches')).toBe('The press schedule: pooled lines grouped by stock into runs of 24. For whoever decides what prints next.');
     expect(pageSentence('batch')).toBe('One batch in full: its lines, what goes with it, its actions, its proposals, its record.');
-    expect(pageSentence('push-out')).toBe('The one confirmed decision that sends a batch to the press and to DocketManager.');
+    expect(pageSentence('push-out')).toBe('The one confirmed decision that records a batch for the press; it goes to DocketManager only when sending is on for this shop.'); // D4 #8 (declared)
     expect(pageSentence('proposals')).toBe('Asking before doing: an action with a reason, applied when a person approves it.');
     expect(pageSentence('held')).toBe('Lines that cannot move yet, grouped by who clears them.');
     expect(pageSentence('stocked-goods')).toBe('The pick list: catalogue items picked from the shelf and shipped, never printed.');

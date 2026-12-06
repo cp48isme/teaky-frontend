@@ -39,6 +39,14 @@ export function payloadTitle(preview: Pick<PushOutPreview, 'batch_number' | 'doc
     : `Docket order for batch ${preview.batch_number} — recorded only, send is OFF`;
 }
 
+/** D7 (5 Dec 2026): why push-out is off, in words — which piece is missing
+ * and where the shop's setup is read — never the configuration's keys. */
+export function missingText(preview: Pick<PushOutPreview, 'payload_missing' | 'payload_problem'>): string {
+  if (preview.payload_missing === 'item_code') return "The Docket item code for this batch's stock is not set up yet, so the Docket order cannot be built.";
+  if (preview.payload_missing === 'docket_customer') return "The Docket customer (with its contact) for this batch's channel is not set up yet, so the Docket order cannot be built.";
+  return 'The Docket order cannot be built yet: part of the shop\'s DocketManager setup is missing.';
+}
+
 export function orderLine(preview: PushOutPreview): string {
   const p = preview.payload;
   if (!p) return 'Not yet named in Docket';
@@ -133,8 +141,15 @@ export default function PushOutConfirmPage() {
               {payloadTitle(preview)}
             </h2>
             {preview.payload_problem ? (
-              <div role="alert" style={{ color: 'var(--sg-danger)' }}>
-                The Docket order cannot be built: {preview.payload_problem}
+              <div role="alert" style={{ color: 'var(--sg-danger)', display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="payload-missing">
+                <span>{missingText(preview)}</span>
+                <span style={{ fontSize: 13 }}>
+                  Teaky support sets it for the shop; the shop's current setup shows in{' '}
+                  <Link to="/settings/floor" style={{ color: 'inherit', textDecoration: 'underline' }} data-testid="payload-missing-link">
+                    Production settings
+                  </Link>
+                  . The button stays off until it is set.
+                </span>
               </div>
             ) : preview.payload && preview.payload_xml ? (
               <>

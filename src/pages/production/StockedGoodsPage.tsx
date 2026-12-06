@@ -55,7 +55,8 @@ export function refusalText(e: unknown): string {
     if (e.status === 409) return `Not marked — ${e.message}`;
     if (e.status === 403) return `Not allowed — ${e.message}`;
     if (e.status === 404) return `Not found — ${e.message}`;
-    return `Refused (${e.status}) — ${e.message}`;
+    // D4 (5 Dec 2026): a sentence, never the status code.
+    return `Not marked — ${e.message}`;
   }
   if (e instanceof Error) return `Could not reach the server — ${e.message}. Nothing was marked.`;
   return 'Mark picked was refused.';
@@ -161,7 +162,7 @@ export default function StockedGoodsPage({ readOnly = isShadowReader() }: { read
           <div style={{ ...card, maxWidth: 560, width: '100%', boxShadow: '0 12px 32px rgba(0,0,0,0.25)' }}>
             <div style={{ fontSize: 18, fontWeight: 600 }}>Mark PO {picking.unit.po} picked</div>
             <div style={{ fontSize: 14 }} data-testid="mark-picked-plan">
-              {picking.unit.lines.length} line{picking.unit.lines.length === 1 ? '' : 's'} for {picking.unit.customer || 'the customer'}. Confirming writes one shipping row for this PO — its own ship-to, this unit's token — and records who marked it and when. Nothing is printed by it.
+              {picking.unit.lines.length} line{picking.unit.lines.length === 1 ? '' : 's'} for {picking.unit.customer || 'the customer'}. Confirming writes one shipping row for this PO, with its own ship-to, and records who marked it and when. Nothing is printed by it.
             </div>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 15, fontWeight: 500 }}>
               {picking.unit.lines.map((l) => (
@@ -195,6 +196,11 @@ export default function StockedGoodsPage({ readOnly = isShadowReader() }: { read
           <div key={u.unit_id} style={card} data-testid={`stocked-unit-${u.unit_id}`} data-picked={u.picked_at ? 'yes' : 'no'}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline', fontSize: 14 }}>
               <span style={{ fontWeight: 600 }}>PO {u.po}</span>
+              {u.scan_code ? (
+                <span data-testid="stocked-scan-code" style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 13, color: '#4b5563' }}>
+                  ticket {u.scan_code}
+                </span>
+              ) : null}
               <span>{u.customer}</span>
               <span style={{ color: '#4b5563', fontSize: 13 }}>received {ageText(u.age_seconds)} ago</span>
               {u.mixed_po ? (

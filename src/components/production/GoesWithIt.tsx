@@ -52,17 +52,17 @@ export default function GoesWithIt({ unitId, facts, readOnly = false, onChanged,
                 )}
               </>
             ) : readOnly ? (
-              <span>Generated on push-out.</span>
+              <span>Not generated yet.</span>
             ) : (
               <>
-                <span>Not generated yet — it is generated on push-out, or now:</span>
+                <span>Not generated yet:</span>
                 <button type="button" onClick={showTicket} disabled={ticketBusy} style={btnSmall} data-testid="open-ticket">
                   Generate and open the ticket (PDF, new tab)
                 </button>
               </>
             )}
           </Row>
-          <Row label="Imposed sheet">{facts.sheet ? <FileText file={facts.sheet} /> : <span>Imposed on push-out.</span>}</Row>
+          <Row label="Imposed sheet">{facts.sheet ? <FileText file={facts.sheet} /> : <span>Not imposed yet.</span>}</Row>
           <Row label="Art">
             {/* Rev 48 walk (30 Nov 2026), item 3: the sentence itself links to the held
                 list filtered to this batch — the lines without art are held there. */}

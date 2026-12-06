@@ -75,7 +75,10 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
   return (
     <div className="production-root" data-theme={themeAttribute(theme)} data-testid="production-root" style={{ minHeight: '100vh', background: 'var(--sg-page)', color: 'var(--sg-ink)', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
       <header
-        style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: phone ? 10 : 16, padding: phone ? '8px 16px' : '10px 24px', background: INK, borderBottom: `3px solid ${LEAF}` }}
+        // W8 (Clayton's walk, 5 Dec 2026): on a phone, one row — Menu, the
+        // shop's mark, the avatar; the rest is in the menu.
+        style={{ display: 'flex', flexWrap: phone ? 'nowrap' : 'wrap', alignItems: 'center', gap: phone ? 10 : 16, padding: phone ? '8px 16px' : '10px 24px', background: INK, borderBottom: `3px solid ${LEAF}` }}
+        data-testid="production-header"
       >
         {phone ? (
           <button
@@ -103,21 +106,21 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
           </Link>
         )}
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: phone ? 10 : 16 }}>
-          {shell !== null && !teakysOwn ? (
+          {shell !== null && !teakysOwn && !phone ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: '#cfc9c2' }} data-testid="powered-by">
               Powered by <img src={TEAKY_WORDMARK} alt="Teaky" style={{ height: 30, width: 'auto', display: 'block' }} />
             </div>
           ) : null}
           {/* Navigation (28 Nov 2026, kkqk 1a): the header link to the shop side, and the "?" to the manual. */}
-          {!readOnly ? (
+          {!readOnly && !phone ? (
             <Link to="/dashboard" style={{ color: '#f5f0e8', fontSize: 14, fontWeight: 500, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 999, padding: '6px 12px' }} data-testid="to-admin-link">
               ← Shop admin
             </Link>
           ) : null}
-          <HelpLink onDark />
+          {phone ? null : <HelpLink onDark />}
           {/* The same account menu as the admin shell (dispatch 19 Nov 2026);
               Settings is staff's, a read-only reader gets Account and Sign out. */}
-          <AccountMenu showSettings={!readOnly} onDark />
+          <AccountMenu showSettings={!readOnly} onDark shopInHeader={!phone} />
         </div>
       </header>
       <div style={{ display: 'flex', flexWrap: 'wrap', minHeight: 'calc(100vh - 67px)' }}>
@@ -167,6 +170,24 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
           {readOnly ? (
             <div data-testid="read-only-note" style={{ padding: '10px 20px', color: 'var(--sg-paper-line)', fontSize: 13 }}>
               Read-only view
+            </div>
+          ) : null}
+          {phone ? (
+            // W8: what left the phone header lives here.
+            <div data-testid="menu-extras" style={{ display: 'flex', flexDirection: 'column', gap: 2, borderTop: '1px solid rgba(255,255,255,0.12)', marginTop: 6, paddingTop: 6 }}>
+              {!readOnly ? (
+                <NavLink to="/dashboard" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-line-2)', textDecoration: 'none' }} data-testid="menu-shop-admin">
+                  Shop admin
+                </NavLink>
+              ) : null}
+              <NavLink to="/help" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-line-2)', textDecoration: 'none' }} data-testid="menu-help">
+                Help
+              </NavLink>
+              {shell !== null && !teakysOwn ? (
+                <div style={{ padding: '10px 20px', fontSize: 13, color: 'var(--sg-paper-line)' }} data-testid="menu-powered-by">
+                  Powered by Teaky
+                </div>
+              ) : null}
             </div>
           ) : null}
           {footnote ? <div style={{ padding: '10px 20px', color: 'var(--sg-paper-line)', fontSize: 13, marginTop: 'auto' }}>{footnote}</div> : null}

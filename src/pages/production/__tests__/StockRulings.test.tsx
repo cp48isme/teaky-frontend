@@ -64,7 +64,7 @@ describe('the stock rulings screen', () => {
     await screen.findByLabelText('Stock for UHBC');
     await userEvent.click(screen.getByLabelText('Details of UHBC'));
     const details = await screen.findByTestId('product-details');
-    expect(within(details).getByText(/Andrew's table/)).toBeInTheDocument();
+    expect(within(details).getByText(/Imported table/)).toBeInTheDocument(); // D5: no line names Andrew (declared)
     expect(getSpecHistory).toHaveBeenCalledWith('UHBC');
     expect(screen.getAllByTestId('product-details')).toHaveLength(1);
   });

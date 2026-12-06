@@ -68,7 +68,7 @@ describe('push-out as one decision', () => {
     const goes = screen.getByTestId('goes-with-it');
     expect(within(goes).getByText('job-ticket-101.pdf')).toBeInTheDocument();
     expect(within(goes).getByTestId('open-ticket')).toHaveTextContent('Open the ticket (PDF, new tab)');
-    expect(goes).toHaveTextContent('Imposed on push-out.');
+    expect(goes).toHaveTextContent('Not imposed yet.'); // D4 #16 (declared)
     expect(screen.getByTestId('confirm-leads')).toHaveTextContent('Records this push-out on the batch; nothing is sent');
     expect(screen.getByRole('button', { name: 'Not now' })).toBeInTheDocument();
   });

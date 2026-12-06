@@ -22,7 +22,7 @@ export const REASONS: Record<string, { kind: HeldKind; title: string; waitingOn:
   stock_unknown: { kind: 'decision', title: 'Stock unknown', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin picks the stock here; one press clears it.' },
   stock_mixed: { kind: 'decision', title: 'Mixed stock', waitingOn: 'a shop rule', clears: 'Split or wait', nextStep: 'A printer admin splits it by stock here, or sets the shop rule.' },
   exceeds_capacity: { kind: 'decision', title: 'Over capacity', waitingOn: 'a shop rule', clears: 'Split or wait', nextStep: 'A printer admin splits it here, or sets the shop rule.' },
-  lead_time_band_missing: { kind: 'decision', title: 'Lead time unknown', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin sets the lead time; one press clears it.' },
+  lead_time_band_missing: { kind: 'decision', title: 'Lead time unknown', waitingOn: 'you', clears: 'Answer it on the order', nextStep: "A printer admin answers the lead time on the order's page; the answer clears the product's other holds too." },
   person_hold: { kind: 'decision', title: 'Held by a person', waitingOn: 'a person', clears: 'Cleared by hand', nextStep: 'Fix what the note says; then a printer admin presses Release with a short note.' },
   batch_pending: { kind: 'fact', title: 'Waiting for its batch', waitingOn: 'the channel', clears: 'Clears when the batch forms', nextStep: 'Nothing to do; it clears when its batch forms.' },
   class_unknown: { kind: 'decision', title: 'Product type unknown', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin sorts it: a press run or stocked goods.' },
@@ -83,12 +83,19 @@ export function productKeyOf(hold: QueueHold): string | null {
   return null;
 }
 
+/** #11 (5 Dec 2026): the order's own channel, never assumed. */
+const CHANNEL_WORDS: Record<string, string> = { taylor: 'Taylor ProCure', pagedna: 'PageDNA', inspire: 'Inspire', email: 'Email' };
+function channelWords(order: Order): string {
+  return CHANNEL_WORDS[order.channel ?? ''] ?? 'RGI portal';
+}
+
 function lineSummary(order: Order | undefined, lineItemId: string | null): string {
   if (!order) return '';
+  const channel = channelWords(order);
   const line = lineItemId ? order.line_items.find((l) => l.id === lineItemId) : order.line_items[0];
-  if (!line) return `RGI portal · ${order.line_items.length} lines`;
+  if (!line) return `${channel} · ${order.line_items.length} lines`;
   const product = line.product_sku ? `${line.product_sku} · ${line.product_name}` : line.product_name;
-  return `RGI portal · ${product} · ${line.quantity} × ${line.pack_size ?? 1}`;
+  return `${channel} · ${product} · ${line.quantity} × ${line.pack_size ?? 1}`;
 }
 
 /** Split the held queue and the Taylor pool's art holds into the two lists,

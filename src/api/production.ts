@@ -92,9 +92,15 @@ export async function updateProductionSettings(settings: ProductionSettings): Pr
   });
 }
 
-/** "fetch now" on Held: the manual pull (the switch stays off). */
-export async function pullTaylorNow(): Promise<unknown> {
-  return apiRequest<unknown>('/intake/taylor/pull-now', { method: 'POST' });
+/** "fetch now" on Held: the manual pull (the switch stays off). It answers
+ * at once with the run, which stays "running" until it ends. */
+export async function pullTaylorNow(): Promise<TaylorPull> {
+  return apiRequest<TaylorPull>('/intake/taylor/pull-now', { method: 'POST' });
+}
+
+/** One Taylor run, read back by id until it reaches a final status. */
+export async function getTaylorPull(pullId: string): Promise<TaylorPull> {
+  return apiRequest<TaylorPull>(`/intake/taylor/pulls/${encodeURIComponent(pullId)}`);
 }
 
 /** A scanned barcode → what it names (rev 49, 30 Nov 2026: the ticket's
@@ -129,7 +135,7 @@ export async function scanDone(unitId: string, position: number, scannedBy: stri
 }
 
 /** Undo the last scan this person recorded at this station, within the
- * server's window (ten seconds, backend #363); refused with the reason otherwise. */
+ * server's window (20 seconds since 4 Dec 2026, backend #363); refused with the reason otherwise. */
 export async function undoScan(unitId: string, scannedBy: string, station: string): Promise<ScanUndoResult> {
   return apiRequest<ScanUndoResult>(`/release-units/${unitId}/scans/undo`, {
     method: 'POST',
@@ -216,13 +222,31 @@ export async function markPicked(unitId: string, confirm: boolean): Promise<Mark
 
 /** The batch's job ticket (PDF) opened in a new tab: fetched with the
  * session's token (a plain link would carry none). */
-export async function openJobTicket(unitId: string): Promise<void> {
+export async function openJobTicket(unitId: string, win: Pick<Window, 'open' | 'location'> = window): Promise<void> {
+  // D7 (5 Dec 2026): Safari blocks a tab opened after a network wait, so the
+  // tab opens now, inside the tap, and the ticket loads into it when it
+  // arrives. If no tab can open, the ticket opens in this one.
+  const tab = win.open('', '_blank');
   // Floor walk 4 Dec 2026 (F13): through the client, so an ended access
   // token is refreshed and retried like every other request.
-  const response = await authenticatedFetch(`/release-units/${unitId}/ticket`);
-  if (!response.ok) throw new Error(fetchFailureWords('the job ticket', response.status));
+  let response: Response;
+  try {
+    response = await authenticatedFetch(`/release-units/${unitId}/ticket`);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+  if (!response.ok) {
+    tab?.close();
+    throw new Error(fetchFailureWords('the job ticket', response.status));
+  }
   const url = URL.createObjectURL(await response.blob());
-  window.open(url, '_blank', 'noopener');
+  if (tab) {
+    tab.opener = null;
+    tab.location.href = url;
+  } else {
+    win.location.href = url;
+  }
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
