@@ -15,7 +15,16 @@ const STEP_INDEX: Record<string, number> = Object.fromEntries(PATH_STEPS.map((s,
  * 4 Dec 2026, F2: "hold person_hold" read as a code). */
 export function waitWords(what: string): string {
   const hold = /^hold (\S+)$/.exec(what);
-  return hold ? `held: ${holdReasonWords(hold[1]!)}` : what;
+  if (hold) return `held: ${holdReasonWords(hold[1]!)}`;
+  // W4 (Clayton's walk, 5 Dec 2026): a route step's state in words, not "at 2 Press".
+  const step = /^(at|out to|next) (\d+) (.+)$/.exec(what);
+  if (step) {
+    const name = `step ${step[2]} ${step[3]}`;
+    if (step[1] === 'at') return `${name} (arrived, not done yet)`;
+    if (step[1] === 'out to') return `${name} (out at a vendor)`;
+    return `${name} (not started)`;
+  }
+  return what;
 }
 
 /** Every wait, in words — never "and N more" (F2). */

@@ -19,6 +19,8 @@ import type { BatchSummary } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
 import GoesWithIt, { artText } from '../../components/production/GoesWithIt';
 import PageSentence from '../../components/PageSentence';
+import DeskHold from '../../components/production/DeskHold';
+import { RECORD_AGAIN, latestRecordedNotSent, recordedNotSentAuditLine, recordedNotSentBadge } from '../../lib/recordedNotSent';
 import PathStrip from '../../components/production/PathStrip';
 import NoteButton from '../../components/production/NoteButton';
 import { addUnitNote } from '../../api/notes';
@@ -71,8 +73,35 @@ export function markedDoneLine(b: Pick<BatchSummary, 'marked_done_at' | 'marked_
   return `Marked done ${when}${who}; nothing more to do`;
 }
 
+/** D4 #7 (5 Dec 2026, L11): every batch action in plain words; an action not
+ * listed reads in sentence case without the "release unit" prefix, never as a code. */
+export const ACTION_WORDS: Record<string, string> = {
+  release_unit_created: 'Batch formed',
+  release_unit_placed: 'Lines placed in this batch',
+  release_unit_tags_changed: 'Tags changed',
+  release_unit_scan: 'Scanned',
+  release_unit_scan_refused: 'A scan was refused',
+  release_unit_scan_undone: 'A scan was undone',
+  release_unit_marked_done: 'Marked done',
+  release_unit_half_batch: 'Made a half batch',
+  release_unit_order_voided: 'An order in this batch was voided; its lines left',
+  release_unit_order_voided_after_push: 'An order in this batch was voided after push-out; recorded, its lines stay',
+  release_unit_lines_moved: 'Lines moved',
+  release_unit_cancelled: 'Batch cancelled',
+  release_unit_released: 'Released to production',
+  docket_send_attempted: 'Push-out',
+  push_out: 'Push-out',
+};
+
+export function actionWords(action: string): string {
+  const known = ACTION_WORDS[action];
+  if (known) return known;
+  const plain = action.replace(/^release_unit_/, '').replace(/_/g, ' ').trim();
+  return plain ? plain.charAt(0).toUpperCase() + plain.slice(1) : 'Recorded';
+}
+
 export function auditText(entry: BatchPageAuditEntry, me: string | null = null): string {
-  const words = entry.action.replace(/_/g, ' ');
+  const words = actionWords(entry.action);
   const d = entry.details ?? {};
   // A note (rev 49, 30 Nov 2026; backend #339): the text itself, and "by you" when it is yours — the batch facts carry no other name.
   if (entry.action === 'note_added') {
@@ -94,13 +123,18 @@ export function auditText(entry: BatchPageAuditEntry, me: string | null = null):
     const what = d.reason ? ` (${holdReasonWords(String(d.reason))})` : '';
     return `Released${at}${what}: “${String(d.evidence_note ?? '')}”${name}`;
   }
+  // Demo fix D1 (5 Dec 2026): a push-out recorded while sending was off, in words.
+  const recorded = recordedNotSentAuditLine(entry, me);
+  if (recorded) return recorded;
+  // D4 #7: the facts in words, never a stored code (outcome and scan codes
+  // are left out; the action's words already say what happened).
   const extras: string[] = [];
-  for (const key of ['outcome', 'docket_number', 'reason', 'step', 'scan', 'tag', 'tags'] as const) {
-    const v = d[key];
-    if (v == null || v === '') continue;
-    extras.push(`${key.replace(/_/g, ' ')}: ${Array.isArray(v) ? v.join(', ') : String(v)}`);
-  }
-  return extras.length ? `${words} · ${extras.join(' · ')}` : words;
+  if (d.docket_number) extras.push(`Docket ${String(d.docket_number)}`);
+  if (d.step) extras.push(`step ${String(d.step)}`);
+  const tags = d.tags ?? d.tag;
+  if (tags != null && tags !== '') extras.push(Array.isArray(tags) ? tags.join(', ') : String(tags));
+  if (typeof d.reason === 'string' && d.reason.trim() && !/^[a-z]+(_[a-z]+)+$/.test(d.reason.trim())) extras.push(d.reason.trim());
+  return `${[words, ...extras].join(' · ')}${name}`;
 }
 
 export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: boolean } = {}) {
@@ -133,6 +167,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
   const b = facts?.summary ?? null;
   const title = b ? batchName(b) : 'Batch';
   const waiting = useMemo(() => (facts ? facts.audit : []), [facts]);
+  const recorded = useMemo(() => (facts ? latestRecordedNotSent(facts.audit) : null), [facts]);
 
   return (
     <ProductionLayout readOnly={readOnly}>
@@ -140,6 +175,11 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }} data-testid="batch-title">{title}</h1>
         <PageSentence page="batch" />
         {b ? <span style={{ color: stateColor(b), fontSize: 14 }} data-testid="batch-state">{stateText(b)}</span> : null}
+        {recorded ? (
+          <span data-testid="recorded-not-sent" style={{ fontSize: 13, fontWeight: 600, padding: '2px 10px', borderRadius: 999, background: 'var(--sg-paper-3)', color: 'var(--sg-warn)' }}>
+            {recordedNotSentBadge(recorded, currentUserId())}
+          </span>
+        ) : null}
         <Link to="/production/batches" style={{ marginLeft: 'auto', color: colors.vein, fontSize: 14 }}>
           ← Batches
         </Link>
@@ -231,8 +271,13 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                 {pushable(b) ? (
                   <Action leads="Opens the confirmation" testId="push-out-leads">
                     <button type="button" onClick={() => navigate(`/production/batches/${unitId}/push-out`)} style={{ ...btn, ...(b.full ? btnPrimary : {}) }} data-testid="push-out">
-                      Push out
+                      {recorded && !facts.docket_send_enabled ? RECORD_AGAIN : 'Push out'}
                     </button>
+                  </Action>
+                ) : null}
+                {!b.cancelled && !b.marked_done_at && !b.holds?.length ? (
+                  <Action leads="Holds it at its next step, with your note" testId="desk-hold-leads">
+                    <DeskHold unitId={unitId} name={batchName(b)} onHeld={() => void load()} buttonStyle={btn} />
                   </Action>
                 ) : null}
                 {!b.cancelled && !b.marked_done_at ? (
@@ -274,7 +319,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
 
           <ProposalsPanel targets={pushable(b) || !b.marked_done_at ? [{ target_kind: 'release_unit', target_id: unitId, label: batchName(b) }] : []} readOnly={readOnly} focusTargetId={unitId} />
 
-          <section style={card} aria-labelledby="audit-heading" data-testid="batch-audit">
+          <section id="audit" style={card} aria-labelledby="audit-heading" data-testid="batch-audit">
             <h2 id="audit-heading" style={h2}>Audit trail</h2>
             {waiting.length === 0 ? <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>Nothing recorded on this batch yet.</div> : null}
             <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6, fontSize: 14 }}>

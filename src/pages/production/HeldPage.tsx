@@ -3,17 +3,19 @@ import RequiredHint from '../../components/ui/RequiredHint';
 import { NoFloorRole } from '../../components/production/ShopRefusal';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listPrinterOrders } from '../../api/orders';
-import { getBatchPage, getProductionSettings, getSpecSuggestion, listTaylorPool, updateProductionSettings } from '../../api/production';
+import { getBatchPage, getProductionSettings, getSpecSuggestion, getTaylorPull, listTaylorPool, pullTaylorNow, updateProductionSettings } from '../../api/production';
 import { clearUnitHold, listHeldQueue, splitHoldOnce } from '../../api/releaseUnits';
 import HeldNotice from '../../components/production/HeldNotice';
+import PriceAnswer from '../../components/production/PriceAnswer';
 import { parseStationDetail } from '../../lib/holds';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import PathStrip from '../../components/production/PathStrip';
 import ActionResult from '../../components/production/ActionResult';
 import { ageText } from '../../lib/production';
-import { onePressResolution, splitHeld, stockChoices, type HeldRow } from '../../lib/held';
+import { releaseStateWords } from '../../lib/orderWords';
+import { onePressResolution, reasonMeta, splitHeld, stockChoices, type HeldRow } from '../../lib/held';
 import type { Order } from '../../types/order';
-import type { OpenHold, ProductionSettings, SpecSuggestion, StockEvidence, TaylorPoolLine } from '../../types/production';
+import type { OpenHold, ProductionSettings, SpecSuggestion, StockEvidence, TaylorPoolLine, TaylorPull } from '../../types/production';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
 import type { BatchPage } from '../../types/batchPage';
 import { isShadowReader } from '../../lib/roles';
@@ -53,7 +55,8 @@ function FactRow({ row, onFetchNow, fetching, readOnly = false }: { row: HeldRow
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr) 80px 170px', gap: 16, alignItems: 'baseline', padding: '10px 0', borderBottom: '1px solid var(--sg-surface-3)' }}>
       <div>
-        <div style={{ fontWeight: 500 }}>{row.title}</div>
+        <div style={{ fontWeight: 500 }} data-testid="held-title">{row.title}</div>
+        <div style={{ fontSize: 13 }} data-testid="held-next-step">{row.nextStep}</div>
         <div style={{ display: 'flex', gap: 12, alignItems: 'baseline' }}>
           <span style={mono}>{row.order}</span>
           {readOnly ? null : <ProposeLink row={row} />}
@@ -69,10 +72,11 @@ function FactRow({ row, onFetchNow, fetching, readOnly = false }: { row: HeldRow
           <button type="button" onClick={onFetchNow} disabled={fetching} style={{ all: 'unset', color: colors.vein, cursor: 'pointer', textDecoration: 'underline' }}>
             {fetching ? 'fetching…' : 'fetch now'}
           </button>
-        ) : row.reason === 'awaiting_proof' ? (
-          <a href={`/printer/orders/${row.unitId ?? ''}`} style={{ color: colors.vein }}>
-            nudge
-          </a>
+        ) : row.reason === 'awaiting_proof' && row.orderId ? (
+          // D4 (5 Dec 2026): the order's own page, where the proof is shown.
+          <Link to={`/production/orders/${row.orderId}`} style={{ color: colors.vein }} data-testid="proof-open-order">
+            open the order
+          </Link>
         ) : null}
       </div>
     </div>
@@ -148,7 +152,7 @@ function DecisionCard({
   return (
     <div style={card} data-testid={`decision-${row.reason}`}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline' }}>
-        <span style={{ fontWeight: 600 }}>{row.title}</span>
+        <span style={{ fontWeight: 600 }} data-testid="held-title">{row.title}</span>
         <span style={mono}>{row.order}</span>
         <ProposeLink row={row} />
         <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
@@ -158,6 +162,7 @@ function DecisionCard({
           <WaitingPill on={row.waitingOn} />
         </span>
       </div>
+      <div style={{ fontSize: 14 }} data-testid="held-next-step">{row.nextStep}</div>
       <PathStrip path={row.path} compact testId="held-decision-path" />
       {row.reason === 'stock_unknown' ? (
         <>
@@ -186,7 +191,7 @@ function DecisionCard({
         <>
           <div style={{ fontSize: 14 }}>
             {row.reason === 'stock_mixed'
-              ? "The order can't gang whole because its lines need two stocks. With split when unplaceable on, it goes to one batch per stock and ships when both are done. Andrew's tool held this order forever."
+              ? "The order can't gang whole because its lines need two stocks. With split when unplaceable on, it goes to one batch per stock and ships when both are done."
               : 'One line bigger than a batch. With split when unplaceable on, it fills a batch of its own and the remainder goes to the open batch of that stock; either way the shipment is one order and ships when both parts are done.'}
           </div>
           {row.detail ? <div style={{ ...mono, color: 'var(--sg-muted)' }}>{row.detail}</div> : null}
@@ -194,24 +199,57 @@ function DecisionCard({
             <button type="button" disabled={busy || !row.unitId || !row.holdId} onClick={onSplitOnce} style={primary} data-testid="split-once" title="This order only; the shop rule below stays as it is">
               {row.reason === 'stock_mixed' ? 'Split by stock' : 'Own batch + the remainder into the open one'}
             </button>
-            <button type="button" disabled={busy} style={btn} title="Leaves it held; nothing changes">
-              {row.reason === 'stock_mixed' ? 'Keep whole, wait for a 2-stock answer' : 'Leave held'}
-            </button>
+            {/* D5 (5 Dec 2026): no dead button — leaving it held needs no press. */}
+            <span data-testid="leave-held-words" style={{ fontSize: 14, color: 'var(--sg-muted)' }}>
+              {row.reason === 'stock_mixed' ? 'Or keep it whole: it stays held until its stocks are answered.' : 'Or leave it held: nothing changes.'}
+            </span>
             <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
               <input type="checkbox" checked={Boolean(settings?.split_when_unplaceable)} disabled={busy || !settings} onChange={(e) => onAlwaysSplit(e.target.checked)} />
               {row.reason === 'stock_mixed' ? 'Always split mixed-stock orders (shop setting)' : 'Always split oversize orders (shop setting)'}
             </label>
           </div>
         </>
+      ) : row.reason === 'needs_price' && row.unitId && row.holdId ? (
+        <PriceAnswer unitId={row.unitId} holdId={row.holdId} onAnswered={onReleased} />
       ) : row.reason === 'person_hold' && row.unitId && row.holdId ? (
         // Floor walk 4 Dec 2026 (F5): a person's hold says what, who, when,
         // the step, and the way out, with Release right here.
         <HeldNotice unitId={row.unitId} name={row.order ? `order ${row.order}` : 'this batch'} holds={[personHoldOf(row)]} canRelease onReleased={onReleased} testId="held-person-notice" />
       ) : (
-        <div style={{ fontSize: 14, color: 'var(--sg-muted)' }}>{row.detail ?? row.clears}</div>
+        <div style={{ fontSize: 14, color: 'var(--sg-muted)' }}>
+          {row.detail ?? row.clears}
+          {row.orderId ? (
+            <>
+              {' · '}
+              <Link to={`/production/orders/${row.orderId}`} style={{ color: colors.vein }} data-testid="decision-open-order">
+                answer it on the order
+              </Link>
+            </>
+          ) : null}
+        </div>
       )}
     </div>
   );
+}
+
+/** D7 (5 Dec 2026): what a Taylor pull did, in a sentence; never its id. */
+export function pullResultText(pull: Pick<TaylorPull, 'status' | 'orders_seen'>): string {
+  const n = pull.orders_seen;
+  if (pull.status === 'ok') return `The Taylor pull finished: ${n} order${n === 1 ? '' : 's'} read.`;
+  if (pull.status === 'warning') return `The Taylor pull finished with a warning: ${n} order${n === 1 ? '' : 's'} read; staff were told what to check.`;
+  if (pull.status === 'session_expired') return 'The Taylor sign-in has expired, so nothing was fetched. A new Taylor session has to be relayed before the next pull.';
+  if (pull.status === 'failed') return 'The Taylor pull failed, so nothing was fetched. Try again; if it keeps failing, tell Teaky support.';
+  return 'The Taylor pull is still running. Its result shows here and on All Channel Orders when it ends.';
+}
+
+/** Read a run back every few seconds until it ends, for up to two minutes. */
+export async function followPull(start: TaylorPull, read: (id: string) => Promise<TaylorPull>, waitMs = 3000, tries = 40, sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<TaylorPull> {
+  let pull = start;
+  for (let i = 0; i < tries && pull.status === 'running'; i += 1) {
+    await sleep(waitMs);
+    pull = await read(pull.id);
+  }
+  return pull;
 }
 
 /** A person's hold as the notice reads it: the station detail parsed into
@@ -241,7 +279,7 @@ function ReadOnlyHeld({ entries, byReason }: { entries: HeldQueueEntry[]; byReas
         <h2 id="held-queue" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>The queue, as returned</h2>
         <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
           {entries.length} unit{entries.length === 1 ? '' : 's'} · holds by reason:{' '}
-          {byReason.length ? byReason.map(([reason, n]) => `${reason} ${n}`).join(' · ') : 'none'}
+          {byReason.length ? byReason.map(([reason, n]) => `${reasonMeta(reason).title} ${n}`).join(' · ') : 'none'}
         </div>
       </div>
       <div style={{ overflowX: 'auto' }}>
@@ -263,11 +301,11 @@ function ReadOnlyHeld({ entries, byReason }: { entries: HeldQueueEntry[]; byReas
                 <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.business_entity ?? '—'}</td>
                 <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.order_number ?? '—'}</td>
                 <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>
-                  <div>{e.release_state ?? 'held'}</div>
+                  <div>{releaseStateWords(e.release_state) || 'Held'}</div>
                   <PathStrip path={e.path} compact testId="queue-row-path" />
                 </td>
                 <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{ageText(e.age_seconds)}</td>
-                <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.open_holds.map((h) => h.reason).join(', ') || '—'}</td>
+                <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.open_holds.map((h) => reasonMeta(h.reason).title).join(', ') || '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -284,6 +322,7 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
   const [settings, setSettings] = useState<ProductionSettings | null>(null);
   const [suggestions, setSuggestions] = useState<Record<string, SpecSuggestion>>({});
   const [error, setError] = useState<string | null>(null);
+  const [pullNote, setPullNote] = useState<string | null>(null);
   const [noRole, setNoRole] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -389,12 +428,14 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
 
   async function fetchNow(row: HeldRow) {
     setBusy(row.key);
+    setPullNote(null);
     try {
-      const { pullTaylorNow } = await import('../../api/production');
-      await pullTaylorNow();
+      // D7 (5 Dec 2026): follow the run to its end and say what happened.
+      const pull = await followPull(await pullTaylorNow(), getTaylorPull);
+      setPullNote(pullResultText(pull));
       await load();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'The pull was refused');
+      setPullNote(e instanceof Error ? e.message : 'The pull was refused.');
     } finally {
       setBusy(null);
     }
@@ -445,6 +486,11 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
       <section style={card} aria-labelledby="held-facts">
         <div>
           <h2 id="held-facts" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Waiting for a fact</h2>
+          {pullNote ? (
+            <div role="status" data-testid="pull-result" style={{ fontSize: 14, fontWeight: 500 }}>
+              {pullNote}
+            </div>
+          ) : null}
           <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>Nobody decides these. They clear the moment the thing arrives; the age is the only thing to watch.</div>
         </div>
         {lists.waitingForFact.length ? lists.waitingForFact.map((row) => <FactRow key={row.key} row={row} readOnly={readOnly} fetching={busy === row.key} onFetchNow={() => fetchNow(row)} />) : <div style={{ color: 'var(--sg-muted)' }}>Nothing is waiting for a fact.</div>}
@@ -460,13 +506,14 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
             readOnly ? (
               <div key={row.key} style={card} data-testid={`held-${row.reason}`}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline' }}>
-                  <span style={{ fontWeight: 600 }}>{row.title}</span>
+                  <span style={{ fontWeight: 600 }} data-testid="held-title">{row.title}</span>
                   <span style={mono}>{row.order}</span>
                   <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>{row.summary} · received {ageText(row.ageSeconds)} ago</span>
                   <span style={{ marginLeft: 'auto' }}>
                     <WaitingPill on={row.waitingOn} />
                   </span>
                 </div>
+                <div style={{ fontSize: 14 }} data-testid="held-next-step">{row.nextStep}</div>
                 {row.detail ? <div style={{ ...mono, color: 'var(--sg-muted)' }}>{row.detail}</div> : null}
               </div>
             ) : (

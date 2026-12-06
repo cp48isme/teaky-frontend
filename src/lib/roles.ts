@@ -99,6 +99,26 @@ export function currentUserId(): string | null {
   }
 }
 
+/** The signed-in user's shop (the token's `org`); null when no token is held
+ * or it does not parse. M12 (5 Dec 2026): the webhook address names it. */
+export function currentOrganizationId(): string | null {
+  try {
+    const token = getAccessToken();
+    if (!token) return null;
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const payload = JSON.parse(atob(parts[1]!.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload.org === 'string' ? payload.org : null;
+  } catch {
+    return null;
+  }
+}
+
+/** M12: the DocketManager webhook address for a shop, its id filled in. */
+export function docketWebhookUrl(origin: string, organizationId: string | null): string {
+  return organizationId ? `${origin}/webhooks/docketmanager/${organizationId}` : '';
+}
+
 /** Who may edit the shop's company page (t06, 19 Nov 2026): the roles that
  * hold settings:manage on the server — the printer_admin (and the platform's
  * super_admin). Everyone else on the settings hub reads. */

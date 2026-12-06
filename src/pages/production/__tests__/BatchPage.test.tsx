@@ -79,12 +79,12 @@ describe('the batch page', () => {
     const goes = screen.getByTestId('goes-with-it');
     expect(within(goes).getByTestId('art-summary')).toHaveTextContent('1 of 2 lines has art — 1 without');
     expect(within(goes).getByRole('link', { name: /Open All Channel Orders/ })).toHaveAttribute('href', '/production/orders');
-    expect(goes).toHaveTextContent('Not generated yet — it is generated on push-out, or now:');
-    expect(goes).toHaveTextContent('Imposed on push-out.');
+    expect(goes).toHaveTextContent('Not generated yet:'); // D4 #16 (declared)
+    expect(goes).toHaveTextContent('Not imposed yet.');
     const entries = within(screen.getByTestId('batch-audit')).getAllByTestId('audit-entry');
     expect(entries).toHaveLength(2);
-    expect(entries[0]).toHaveTextContent('release unit tags changed · tags: rush');
-    expect(entries[1]).toHaveTextContent('release unit created');
+    expect(entries[0]).toHaveTextContent('Tags changed · rush'); // D4 #7 (declared)
+    expect(entries[1]).toHaveTextContent('Batch formed');
   });
 
   it('each action says what it does and where it leads; Push out opens the confirm page; Mark done runs its two-step dialog and shows the result here', async () => {
@@ -128,7 +128,7 @@ describe('the batch page', () => {
     await screen.findByTestId('batch-title');
     expect(screen.queryByTestId('batch-actions')).toBeNull();
     expect(screen.queryByTestId('open-ticket')).toBeNull();
-    expect(screen.getByTestId('goes-with-it')).toHaveTextContent('Generated on push-out.');
+    expect(screen.getByTestId('goes-with-it')).toHaveTextContent('Not generated yet.');
     expect(screen.getByTestId('batch-tags')).toHaveTextContent('rush');
     expect(screen.getAllByTestId('batch-line')).toHaveLength(2);
   });
@@ -142,6 +142,6 @@ describe('the words', () => {
     expect(artText(0, 0)).toBe('No lines in this batch yet.');
     expect(artText(0, 1)).toBe('0 of 1 line has art — 1 without; art comes with the line from its channel, or is held on All Channel Orders');
     expect(batchName({ batch_number: null, scan_code: '5CBHE336' })).toBe('Unit 5CBHE336');
-    expect(auditText({ id: 'x', timestamp: 't', action: 'push_out', user_id: null, details: { outcome: 'recorded', docket_number: '18502' } })).toBe('push out · outcome: recorded · docket number: 18502');
+    expect(auditText({ id: 'x', timestamp: 't', action: 'push_out', user_id: null, details: { outcome: 'recorded', docket_number: '18502' } })).toBe('Push-out · Docket 18502'); // D4 #7 (declared)
   });
 });

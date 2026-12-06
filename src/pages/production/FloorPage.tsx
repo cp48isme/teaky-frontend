@@ -7,7 +7,7 @@ import CameraScan from '../../components/production/CameraScan';
 import { ageText } from '../../lib/production';
 import { isScanCode } from '../../lib/scanCode';
 import type { RouteStep, StationScan, StationView } from '../../types/production';
-import { lineHoldSentence } from '../../lib/held';
+import { lineHoldSentence, reasonMeta } from '../../lib/held';
 import { UNDO_SECONDS, heldSentence, wantsFlash } from '../../lib/floorFeedback';
 import PageSentence from '../../components/PageSentence';
 import { ASK_ADMIN_NEXT_STEP, RELEASE_NEXT_STEP, holdWhoWhenWhere } from '../../lib/holds';
@@ -69,7 +69,7 @@ const resultBox: React.CSSProperties = { width: '100%', boxSizing: 'border-box',
 /** What the last scan did, in words a person reads from across the bench:
  * one sentence, the batch number in it once. */
 export interface LastScan {
-  outcome: 'arrived' | 'done' | 'held' | 'refused' | 'found' | 'undone' | 'released';
+  outcome: 'arrived' | 'done' | 'held' | 'refused' | 'found' | 'undone' | 'released' | 'offline';
   sentence: string;
 }
 
@@ -81,6 +81,7 @@ const RESULT_COLOURS: Record<LastScan['outcome'], { background: string; color: s
   found: { background: 'var(--sg-muted-2)', color: 'var(--sg-paper)' },
   undone: { background: 'var(--sg-muted-2)', color: 'var(--sg-paper)' },
   released: { background: 'var(--sg-chip-done)', color: 'var(--sg-chip-done-ink)' },
+  offline: { background: 'var(--sg-chip-at)', color: 'var(--sg-chip-at-ink)' },
 };
 
 const RESULT_LABELS: Record<LastScan['outcome'], string> = {
@@ -91,6 +92,7 @@ const RESULT_LABELS: Record<LastScan['outcome'], string> = {
   found: 'Found',
   undone: 'Undone',
   released: 'Released',
+  offline: 'Not known',
 };
 
 /** Where a batch's route stands: no steps at all, every step done, or a step
@@ -104,6 +106,40 @@ export function routeStanding(view: Pick<StationView, 'steps'>): RouteStanding {
 
 export function noRouteSentence(batchNumber: number | string): string {
   return `Batch ${batchNumber} has no route yet, so nothing was recorded.`;
+}
+
+/** D4/W (5 Dec 2026): what a typed entry must be. */
+export const NOT_A_TICKET = "That isn't a ticket code. Scan the ticket or type its 8-character code.";
+const UNIT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A step's state in words (D4, #13): never the code. */
+export const STEP_STATE_WORDS: Record<string, string> = { pending: 'not started', at: 'arrived, not done yet', out: 'out at a vendor', done: 'done', skipped: 'skipped' };
+
+/** How the floor names this unit everywhere (D7): the server's label — "Batch N"
+ * for a press-run batch, else its order's PO — the same when found and recorded. */
+export function unitName(view: Pick<StationView, 'batch_number'> & { label?: string }, fallback: string | null = null): string {
+  return view.label || fallback || `Batch ${view.batch_number}`;
+}
+
+/** W1 (Clayton's walk, 5 Dec 2026): a held batch's result leads with HELD,
+ * then each reason and who acts; a floor hold says Release it below. */
+export function heldResult(name: string, holds: { reason: string; why: string }[]): string {
+  const parts = holds.map((h) => {
+    const floor = h.reason === 'person_hold';
+    const who = floor ? 'Release it below with a note.' : reasonMeta(h.reason).nextStep;
+    return `${h.why || reasonMeta(h.reason).title} — ${who}`;
+  });
+  return `HELD · ${name} · ${parts.join(' ') || 'Release it below with a note.'}`;
+}
+
+/** W2: a found batch records nothing until the button is tapped. */
+export function foundSentence(view: Pick<StationView, 'expected' | 'expected_scan' | 'steps' | 'batch_number'> & { marked_done_at?: string | null }, name: string): string {
+  if (view.marked_done_at) return `${name} was marked done by hand; nothing more to scan.`;
+  const standing = routeStanding(view);
+  if (standing === 'none') return noRouteSentence(view.batch_number);
+  if (standing === 'finished' || !view.expected) return `${name} · the route is finished, nothing is expected.`;
+  const tap = view.expected_scan === 'arrived' ? `Arrived at ${view.expected.name}` : `Done with ${view.expected.name}`;
+  return `${name} · Nothing recorded yet. Tap ${tap} to record it.`;
 }
 
 /** The scan's time on this device's clock, short: "1:31 pm". The server's
@@ -120,10 +156,28 @@ export function refusedSentence(reason: string): string {
   return /^refused\b/i.test(reason.trim()) ? reason.trim() : `Refused — ${reason.trim()}`;
 }
 
-/** A short buzz on a recorded scan, where the phone has one; never throws. */
-export function buzz(nav: Navigator | undefined = typeof navigator === 'undefined' ? undefined : navigator) {
+/** M2 (usability read #5, 5 Dec 2026): a request that never got an answer is
+ * not a refusal — the scan may have been recorded. */
+export const NO_CONNECTION = 'No connection. Check Last scans before trying again.';
+
+/** fetch itself failed (offline, a dropped request): a TypeError, never an
+ * answer from the server (an ApiError). */
+export function isNoConnection(e: unknown): boolean {
+  return e instanceof TypeError && !(e instanceof ApiError);
+}
+
+/** The result for a failed floor action: no connection, or the refusal. */
+export function failedResult(e: unknown, fallback: string): LastScan {
+  if (isNoConnection(e)) return { outcome: 'offline', sentence: NO_CONNECTION };
+  return { outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : fallback) };
+}
+
+/** A short buzz on a recorded scan, two short ones on a refusal, where the
+ * phone has one; never throws. D7 (5 Dec 2026): it does not depend on Reduce
+ * Motion, and the result box carries the full signal (colour and words). */
+export function buzz(nav: Navigator | undefined = typeof navigator === 'undefined' ? undefined : navigator, pattern: number | number[] = 120) {
   try {
-    if (nav && typeof nav.vibrate === 'function') nav.vibrate(120);
+    if (nav && typeof nav.vibrate === 'function') nav.vibrate(pattern);
   } catch {
     /* a browser that refuses: the green state says it all */
   }
@@ -162,7 +216,7 @@ export default function FloorPage() {
   const [holding, setHolding] = useState(false);
   const [last, setLast] = useState<LastScan | null>(null);
   // The Undo offer after this person's accepted scan here: which batch, until when.
-  const [undoable, setUndoable] = useState<{ unitId: string; until: number; seconds: number } | null>(null);
+  const [undoable, setUndoable] = useState<{ unitId: string; batchNumber: number | string; until: number; seconds: number } | null>(null);
   const [clock, setClock] = useState(() => Date.now());
   const [releaseNote, setReleaseNote] = useState('');
   const [flash, setFlash] = useState<'ok' | 'bad' | null>(null);
@@ -208,7 +262,7 @@ export default function FloorPage() {
   }, [flash]);
 
   function signal(kind: 'ok' | 'bad') {
-    if (kind === 'ok') buzz();
+    buzz(undefined, kind === 'ok' ? 120 : [80, 60, 80]);
     if (wantsFlash()) setFlash(kind);
   }
 
@@ -244,19 +298,24 @@ export default function FloorPage() {
       }
       const view = await getStationView(unitId);
       setCard(view);
-      setUndoable(null);
+      // M6 (usability read, 5 Dec 2026): scanning the next ticket keeps the
+      // last scan's Undo until its time runs out; the box names its batch.
       setScan('');
-      const batch = label ?? `Batch ${view.batch_number}`;
-      const standing = routeStanding(view);
-      const next = view.expected ? (view.expected_scan === 'arrived' ? `Next: arrived at ${view.expected.name}` : `Next: done with ${view.expected.name}`) : null;
-      setLast({
-        outcome: 'found',
-        sentence: standing === 'none' ? noRouteSentence(view.batch_number) : standing === 'finished' ? `${batch} · the route is finished, nothing is expected.` : `${batch} · ${next ?? 'nothing is expected at this step.'}`,
-      });
+      const batch = unitName(view, label);
+      if (view.held) {
+        // W1 (#2): a held batch is red, never "Next: …".
+        setLast({ outcome: 'refused', sentence: heldResult(batch, view.batch_holds ?? []) });
+        signal('bad');
+      } else {
+        setLast({ outcome: 'found', sentence: foundSentence(view, batch) });
+      }
     } catch (e: unknown) {
       setCard(null);
-      const words = e instanceof ApiError && e.status === 404 ? `No batch answers to "${id}" in this shop.` : e instanceof Error ? e.message : 'The scan was refused';
-      setLast({ outcome: 'refused', sentence: refusedSentence(words) });
+      // D4 (#12): typed text the server cannot read as a unit (a batch
+      // number, say) is not a ticket; an unknown ticket code is named.
+      const notATicket = e instanceof ApiError && (e.status === 422 || (e.status === 404 && !isScanCode(id) && !UNIT_ID.test(id)));
+      const words = notATicket ? NOT_A_TICKET : e instanceof ApiError && e.status === 404 ? `No batch answers to "${id}" in this shop.` : e instanceof Error ? e.message : 'The scan was refused';
+      setLast(isNoConnection(e) ? failedResult(e, words) : { outcome: 'refused', sentence: refusedSentence(words) });
       signal('bad');
     } finally {
       setBusy(false);
@@ -271,19 +330,18 @@ export default function FloorPage() {
       const stamp = `${clockTime(result.scanned_at)} · ${result.scanned_by || person}`;
       setLast({
         outcome: kind,
-        sentence: kind === 'arrived' ? `Batch ${result.batch_number} arrived at ${result.step.name} · ${stamp}` : `Batch ${result.batch_number} done with ${result.step.name} · ${stamp}${result.next_expected ? ` · next ${result.next_expected.name}` : ' · the route is finished'}`,
+        sentence: kind === 'arrived' ? `${unitName(card)} arrived at ${result.step.name} · ${stamp}` : `${unitName(card)} done with ${result.step.name} · ${stamp}${result.next_expected ? ` · next ${result.next_expected.name}` : ' · the route is finished'}`,
       });
       signal('ok');
       // F9: the server's window when it says one; the shared constant otherwise.
       const seconds = result.undo_seconds ?? UNDO_SECONDS;
-      setUndoable({ unitId: card.unit_id, until: Date.now() + seconds * 1000, seconds });
+      setUndoable({ unitId: card.unit_id, batchNumber: result.batch_number, until: Date.now() + seconds * 1000, seconds });
       setClock(Date.now());
       setCard(await getStationView(card.unit_id));
       await refreshScans();
     } catch (e: unknown) {
       // The server's own words: which scan it expected, and where.
-      const words = e instanceof Error ? e.message : 'The scan was refused';
-      setLast({ outcome: 'refused', sentence: refusedSentence(words) });
+      setLast(failedResult(e, 'The scan was refused'));
       signal('bad');
       try {
         setCard(await getStationView(card.unit_id));
@@ -303,13 +361,14 @@ export default function FloorPage() {
     try {
       const result = await undoScan(unitId, person, station);
       setUndoable(null);
-      setLast({ outcome: 'undone', sentence: `Undone — batch ${result.batch_number} is back to ${result.step.name} (${result.step.state}) · ${clockTime(result.undone_at)} · ${result.scanned_by || person}` });
+      // D4 (#13): the step's state in words. The undo names the unit as the floor does.
+      setLast({ outcome: 'undone', sentence: `Undone — ${card && card.unit_id === unitId ? unitName(card) : `batch ${result.batch_number}`} is back to ${result.step.name}, ${STEP_STATE_WORDS[result.step.state] ?? 'as before'} · ${clockTime(result.undone_at)} · ${result.scanned_by || person}` });
       signal('ok');
       setCard(await getStationView(unitId));
       await refreshScans();
     } catch (e: unknown) {
       setUndoable(null);
-      setLast({ outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : 'The undo was refused') });
+      setLast(failedResult(e, 'The undo was refused'));
       signal('bad');
     } finally {
       setBusy(false);
@@ -330,7 +389,7 @@ export default function FloorPage() {
       setCard(await getStationView(card.unit_id));
       await refreshScans();
     } catch (e: unknown) {
-      setLast({ outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : 'The release was refused') });
+      setLast(failedResult(e, 'The release was refused'));
       signal('bad');
     } finally {
       setBusy(false);
@@ -343,14 +402,14 @@ export default function FloorPage() {
     try {
       const result = await holdFromStation(card.unit_id, card.expected.position, person, station, holdNote.trim());
       setUndoable(null);
-      setLast({ outcome: 'held', sentence: `Batch ${result.batch_number} held at ${result.step?.name ?? 'this step'} · ${clockTime()} · ${person} — “${holdNote.trim()}” — it shows on Held with your name and the step.` });
+      setLast({ outcome: 'held', sentence: `${unitName(card)} held at ${result.step?.name ?? 'this step'} · ${clockTime()} · ${person} — “${holdNote.trim()}” — it shows on Held with your name and the step.` });
       signal('ok');
       setHolding(false);
       setHoldNote('');
       setCard(await getStationView(card.unit_id));
       await refreshScans();
     } catch (e: unknown) {
-      setLast({ outcome: 'refused', sentence: refusedSentence(e instanceof Error ? e.message : 'The hold was refused') });
+      setLast(failedResult(e, 'The hold was refused'));
       signal('bad');
     } finally {
       setBusy(false);
@@ -368,7 +427,7 @@ export default function FloorPage() {
   const expectedLabel = card?.expected ? (card.expected_scan === 'arrived' ? `Arrived at ${card.expected.name}` : `Done — ${card.steps.find((s) => s.position === card.expected!.position + 1)?.name ? `to ${card.steps.find((s) => s.position === card.expected!.position + 1)!.name}` : 'route finished'}`) : null;
 
   return (
-    <ProductionLayout footnote="The job ticket's barcode is the ticket code. The floor touches only Teaky; Docket keeps the record.">
+    <ProductionLayout footnote="Scan the ticket, then tap Arrived or Done to record it. DocketManager gets a batch only when it is pushed out with sending on.">
       {flash ? (
         <div
           data-testid="floor-flash"
@@ -407,7 +466,7 @@ export default function FloorPage() {
           <button type="submit" disabled={!station || !person.trim()} style={{ ...go, minWidth: 0, minHeight: 52, fontSize: 17, width: narrow ? '100%' : undefined }}>
             Remember on this device
           </button>
-          <span style={{ fontSize: 13, color: 'var(--sg-muted)', flexBasis: '100%' }}>Chosen once; the browser remembers it. Nothing else to type at the station.</span>
+          <span style={{ fontSize: 13, color: 'var(--sg-muted)', flexBasis: '100%' }}>Chosen once; the browser remembers it.</span>
         </form>
       ) : null}
 
@@ -425,7 +484,7 @@ export default function FloorPage() {
                 // the seconds left in words and a bar that runs down.
                 <div data-testid="floor-undo-box" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
                   <button type="button" data-testid="floor-undo" onClick={() => undo().catch(() => undefined)} disabled={busy} style={{ ...go, alignSelf: narrow ? 'stretch' : 'flex-start', fontSize: 20, minHeight: 56 }}>
-                    Undo ({Math.max(1, Math.ceil((undoable.until - clock) / 1000))} s)
+                    Undo ({Math.max(1, Math.ceil((undoable.until - clock) / 1000))} s) · batch {undoable.batchNumber}
                   </button>
                   <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: 'rgba(0,0,0,.2)', overflow: 'hidden' }}>
                     <div data-testid="floor-undo-countdown" style={{ height: 6, width: `${Math.max(0, Math.min(100, ((undoable.until - clock) / (undoable.seconds * 1000)) * 100))}%`, background: 'currentColor' }} />
@@ -469,10 +528,10 @@ export default function FloorPage() {
           {card ? (
             <div data-testid="station-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'baseline' }}>
-                {last ? null : <span style={{ ...mono, fontSize: 22, fontWeight: 700 }}>Batch {card.batch_number}</span>}
+                {last ? null : <span style={{ ...mono, fontSize: 22, fontWeight: 700 }}>{unitName(card)}</span>}
                 <span data-testid="station-card-meta" style={{ fontSize: 15, color: 'var(--sg-paper-line)' }}>
                   {card.stock ?? 'stock —'}
-                  {card.steps.length ? ` · ${card.steps.length} steps` : ''} · {card.docket_number ? `Docket ${card.docket_number}` : 'no Docket number yet'}
+                  {card.steps.length ? ` · ${card.steps.length} steps` : ''} · {card.docket_number ? `Docket ${card.docket_number}` : 'not in DocketManager'}
                   {card.held ? ' · HELD' : ''}
                 </span>
               </div>
@@ -539,15 +598,23 @@ export default function FloorPage() {
                       {noRouteSentence(card.batch_number)}
                     </span>
                   )
+                ) : card.marked_done_at ? (
+                  <span data-testid="station-marked-done" style={{ color: 'var(--sg-ok-line)' }}>Marked done by hand — nothing more to scan.</span>
                 ) : routeStanding(card) === 'finished' ? (
                   <span data-testid="station-finished" style={{ color: 'var(--sg-ok-line)' }}>The route is finished — nothing is expected.</span>
                 ) : (
                   <span style={{ color: 'var(--sg-paper-line)' }}>Nothing is expected at this batch right now.</span>
                 )}
-                {card.expected && !card.held ? (
-                  <button type="button" onClick={() => setHolding((h) => !h)} disabled={busy} style={{ ...quiet, marginLeft: narrow ? undefined : 'auto', width: narrow ? '100%' : undefined }}>
-                    A problem? Hold this batch
+                {!card.held && !isShadowReader() ? (
+                  // W3 (Clayton's walk, 5 Dec 2026): Hold is on every found card, labelled.
+                  <button type="button" data-testid="station-hold-open" onClick={() => setHolding((h) => !h)} disabled={busy || !card.expected} style={{ ...quiet, marginLeft: narrow ? undefined : 'auto', width: narrow ? '100%' : undefined }}>
+                    Hold this batch
                   </button>
+                ) : null}
+                {!card.held && !card.expected && !isShadowReader() ? (
+                  <span data-testid="station-hold-none" style={{ fontSize: 15, color: 'var(--sg-paper-line)' }}>
+                    Nothing is left on its route to hold it at.
+                  </span>
                 ) : null}
               </div>
               {holding && card.expected && !card.held ? (
@@ -572,9 +639,10 @@ export default function FloorPage() {
             {scans.length ? (
               scans.slice(0, 6).map((s, i) => (
                 <span key={`${s.at}-${i}`} style={{ marginRight: 14 }}>
-                  <span style={mono}>{s.batch_number ?? '?'}</span> {s.scan === 'refused' ? 'refused' : s.scan === 'hold' ? 'held' : s.scan}
+                  <span style={mono}>{s.batch_number ?? '?'}</span> {s.scan === 'refused' ? 'refused' : s.scan === 'hold' ? 'held' : s.scan === 'released' ? 'released' : s.scan}
                   {s.step ? ` · ${s.step}` : ''}
-                  {s.scan === 'hold' && s.detail.startsWith('held: ') ? ` — ${s.detail.slice('held: '.length)}` : ''} · {ageText(Math.max(0, Math.round((Date.now() - new Date(s.at).getTime()) / 1000)))} ago · {s.scanned_by}
+                  {s.scan === 'hold' && s.detail.startsWith('held: ') ? ` — ${s.detail.slice('held: '.length)}` : ''}
+                  {s.scan === 'released' && s.detail.startsWith('released: ') ? ` — ${s.detail.slice('released: '.length)}` : ''} · {ageText(Math.max(0, Math.round((Date.now() - new Date(s.at).getTime()) / 1000)))} ago · {s.scanned_by}
                 </span>
               ))
             ) : (

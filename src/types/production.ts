@@ -51,6 +51,8 @@ export interface BatchSummary {
   oldest_line_ref: string | null;
   oldest_line_age_seconds: number | null;
   release_state: string | null;
+  /** D4 #9: the newest push-out recorded while sending was off. */
+  recorded_not_sent_at?: string | null;
   docket_number: string | null;
   released_at: string | null;
   released_by_id: string | null;
@@ -115,6 +117,8 @@ export interface PushOutPreview {
   payload_xml: string | null;
   payload_sha256: string | null;
   payload_problem: string | null;
+  /** D7: which piece is missing — docket_customer or item_code. */
+  payload_missing?: string | null;
   files: PushOutFile[];
 }
 
@@ -128,6 +132,29 @@ export interface PushOutResult {
   reason: string | null;
   release_state: string | null;
   payload_sha256: string | null;
+}
+
+/** What one run of the press-run placer did (POST /intake/taylor/place-pool). */
+export interface PlacePoolResult {
+  units_created: number;
+  placements_added: number;
+  placements_removed: number;
+  lines_placed: number;
+  lines_returned_to_pool: number;
+  holds_opened: number;
+  holds_closed: number;
+  full_units: number;
+  changed: boolean;
+}
+
+/** One Taylor pull, as GET /intake/taylor/pulls reads it (latest first). */
+export interface TaylorPull {
+  id: string;
+  trigger: string;
+  status: 'running' | 'ok' | 'warning' | 'session_expired' | 'failed';
+  started_at: string;
+  finished_at: string | null;
+  orders_seen: number;
 }
 
 export interface TaylorPoolLine {
@@ -285,6 +312,10 @@ export interface StationView {
   /** Open holds on the batch's lines (e.g. no art file yet): a warning, never
    * a refusal. Absent from a backend older than #363. */
   line_holds?: LineHoldWarning[];
+  /** D4 (5 Dec 2026): marked done by hand; nothing is expected. */
+  marked_done_at?: string | null;
+  /** D7: the unit's name on the floor — "Batch N", else its order's PO. */
+  label?: string;
 }
 
 export interface LineHoldWarning {
@@ -297,7 +328,7 @@ export interface LineHoldWarning {
 
 export interface StationScan {
   at: string;
-  scan: 'arrived' | 'done' | 'refused' | 'hold' | 'undone';
+  scan: 'arrived' | 'done' | 'refused' | 'hold' | 'undone' | 'released';
   unit_id: string;
   batch_number: number | null;
   position: number | null;
@@ -367,6 +398,8 @@ export interface StockedGoodsFile {
 
 export interface StockedGoodsUnit {
   unit_id: string;
+  /** D7: the ticket's scan code, as the floor scans it. */
+  scan_code?: string;
   order_id: string;
   po: string;
   order_number: string | null;

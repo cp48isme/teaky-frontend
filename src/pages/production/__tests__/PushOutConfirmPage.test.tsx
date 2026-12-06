@@ -64,7 +64,7 @@ describe('the push-out confirmation', () => {
     expect(screen.getByTestId('confirm-leads')).toHaveTextContent('Records this push-out on the batch; nothing is sent');
     await userEvent.setup().click(button);
     expect(pushOut).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText(/Not sent: docket_send_enabled is false/)).toBeInTheDocument();
+    expect(await screen.findByText('Recorded, not sent. Sending to DocketManager is off for this shop.')).toBeInTheDocument();
   });
 
   it('stays disabled when the payload cannot be built', async () => {
@@ -72,7 +72,8 @@ describe('the push-out confirmation', () => {
     resolvePreview({ ...preview, payload: null, payload_xml: null, payload_sha256: null, payload_problem: 'docket customer not configured: no customer for hotel_portal' });
     const button = await screen.findByRole('button', { name: /Push out 139/ });
     expect(button).toBeDisabled();
-    expect(screen.getByRole('alert').textContent).toContain('docket customer not configured');
+    // D7 (declared): which piece is missing, in words, never the stored problem text.
+    expect(screen.getByRole('alert').textContent).toContain("part of the shop's DocketManager setup is missing");
     await userEvent.setup().click(button);
     expect(pushOut).toHaveBeenCalledTimes(1); // unchanged from the first test's one call
   });

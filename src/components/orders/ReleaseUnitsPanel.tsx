@@ -1,4 +1,19 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { reasonMeta } from "../../lib/held";
+import { holdFix } from "../../lib/holds";
+
+/** S3 (5 Dec 2026): the holds a note alone never clears; the fact clears them.
+ * Over capacity and a person's hold keep the note Clear. */
+export const FACT_HOLD_REASONS: ReadonlySet<string> = new Set([
+  "ship_to_incomplete",
+  "ship_to_unparsed",
+  "art_missing",
+  "art_ambiguous",
+  "art_preflight",
+  "class_unknown",
+  "stock_mixed",
+]);
 import RequiredHint from '../ui/RequiredHint';
 import { useAction } from "../../hooks/useAction";
 import {
@@ -122,6 +137,36 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
   const byLine = new Map(order.line_items.map((li) => [li.id, li]));
 
   const holdForm = (unit: ReleaseUnit, hold: ReleaseUnitHold) => {
+    // M8 (usability read, 5 Dec 2026): a stock or price hold is answered by
+    // its own control on Held (pick the stock, price the line), never by a
+    // note here, which the server refuses.
+    if (hold.reason === "stock_unknown" || hold.reason === "needs_price") {
+      return (
+        <div className="text-xs" data-testid={`answer-on-held-${hold.reason}`}>
+          <Link to="/production/held" className="font-medium text-amber-900 underline">
+            {hold.reason === "stock_unknown"
+              ? "Pick the stock on Held"
+              : "Price the line on Held"}
+          </Link>
+        </div>
+      );
+    }
+    // S3 (Clayton's ruling, 5 Dec 2026): a fact hold clears only when the
+    // fact is supplied; the server refuses a note alone. The order page says
+    // what is needed and where it is supplied, with no note-only Clear.
+    if (FACT_HOLD_REASONS.has(hold.reason)) {
+      const fix = holdFix({ reason: hold.reason, order_id: order.id });
+      return (
+        <div className="flex flex-col gap-1 text-xs" data-testid={`fact-hold-${hold.reason}`}>
+          <span>{reasonMeta(hold.reason).nextStep}</span>
+          {fix?.href ? (
+            <Link to={fix.href} className="font-medium text-amber-900 underline">
+              {fix.text}
+            </Link>
+          ) : null}
+        </div>
+      );
+    }
     const res = resolutions[hold.id] ?? defaultResolution(hold);
     const needsAnswer = hold.reason === "lead_time_band_missing";
     const canSubmit =

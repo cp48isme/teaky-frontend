@@ -10,17 +10,34 @@ import type { LineHoldWarning, StockEvidence, TaylorPoolLine } from '../types/pr
 export type HeldKind = 'fact' | 'decision';
 export type WaitingOn = 'the channel' | 'the buyer' | 'you' | 'a shop rule' | 'a person';
 
-/** The reasons as the queue carries them, each to its list and whom it waits on. */
-export const REASONS: Record<string, { kind: HeldKind; title: string; waitingOn: WaitingOn; clears: string }> = {
-  awaiting_proof: { kind: 'fact', title: 'Proof not approved', waitingOn: 'the buyer', clears: 'Clears on approval' },
-  art_missing: { kind: 'fact', title: 'No art file yet', waitingOn: 'the channel', clears: 'Clears itself' },
-  stock_unknown: { kind: 'decision', title: 'Stock unknown', waitingOn: 'you', clears: 'One press' },
-  stock_mixed: { kind: 'decision', title: 'Mixed stock', waitingOn: 'a shop rule', clears: 'Split or wait' },
-  exceeds_capacity: { kind: 'decision', title: 'Over capacity', waitingOn: 'a shop rule', clears: 'Split or wait' },
-  lead_time_band_missing: { kind: 'decision', title: 'Lead time unknown', waitingOn: 'you', clears: 'One press' },
-  person_hold: { kind: 'decision', title: 'Held by a person', waitingOn: 'a person', clears: 'Cleared by hand' },
-  batch_pending: { kind: 'fact', title: 'Waiting for its batch', waitingOn: 'the channel', clears: 'Clears when the batch forms' },
+/** The reasons as the queue carries them, each to its list and whom it waits
+ * on. Demo fix D3 (5 Dec 2026): every hold reason the backend has
+ * (HoldReason) has a plain title and a one-line next step — what to do and who
+ * releases it; a card never shows the code. */
+export const REASONS: Record<string, { kind: HeldKind; title: string; waitingOn: WaitingOn; clears: string; nextStep: string }> = {
+  awaiting_proof: { kind: 'fact', title: 'Proof not approved', waitingOn: 'the buyer', clears: 'Clears on approval', nextStep: 'The buyer approves the proof in the portal; the hold clears on approval.' },
+  art_missing: { kind: 'fact', title: 'No art file yet', waitingOn: 'the channel', clears: 'Clears itself', nextStep: "Add the art in the order's files; the hold clears when the file is there." },
+  art_ambiguous: { kind: 'decision', title: 'More than one art file', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin picks the one art file to print on the order.' },
+  art_preflight: { kind: 'decision', title: 'The art failed its check', waitingOn: 'you', clears: 'A new file', nextStep: "Prepress puts a corrected file in the order's files; a file that passes clears it." },
+  stock_unknown: { kind: 'decision', title: 'Stock unknown', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin picks the stock here; one press clears it.' },
+  stock_mixed: { kind: 'decision', title: 'Mixed stock', waitingOn: 'a shop rule', clears: 'Split or wait', nextStep: 'A printer admin splits it by stock here, or sets the shop rule.' },
+  exceeds_capacity: { kind: 'decision', title: 'Over capacity', waitingOn: 'a shop rule', clears: 'Split or wait', nextStep: 'A printer admin splits it here, or sets the shop rule.' },
+  lead_time_band_missing: { kind: 'decision', title: 'Lead time unknown', waitingOn: 'you', clears: 'Answer it on the order', nextStep: "A printer admin answers the lead time on the order's page; the answer clears the product's other holds too." },
+  person_hold: { kind: 'decision', title: 'Held by a person', waitingOn: 'a person', clears: 'Cleared by hand', nextStep: 'Fix what the note says; then a printer admin presses Release with a short note.' },
+  batch_pending: { kind: 'fact', title: 'Waiting for its batch', waitingOn: 'the channel', clears: 'Clears when the batch forms', nextStep: 'Nothing to do; it clears when its batch forms.' },
+  class_unknown: { kind: 'decision', title: 'Product type unknown', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin sorts it: a press run or stocked goods.' },
+  needs_price: { kind: 'decision', title: 'No price yet', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin prices the line on Held.' },
+  ship_to_incomplete: { kind: 'decision', title: 'Ship-to address incomplete', waitingOn: 'you', clears: 'Fix the address', nextStep: 'A printer admin completes the ship-to address on the order.' },
+  ship_to_unparsed: { kind: 'decision', title: 'Ship-to address unreadable', waitingOn: 'you', clears: 'Fix the address', nextStep: 'A printer admin retypes the ship-to address on the order.' },
+  needs_config: { kind: 'decision', title: 'DocketManager setup missing', waitingOn: 'a person', clears: 'Clears on the next push-out', nextStep: "Teaky support completes the shop's DocketManager setup; the next push-out clears it." },
 };
+
+/** A reason the table does not know yet still reads in words. */
+export const UNKNOWN_REASON = { kind: 'decision' as HeldKind, title: 'On hold', waitingOn: 'a person' as WaitingOn, clears: '', nextStep: 'A printer admin opens the order to see why, then releases it.' };
+
+export function reasonMeta(reason: string) {
+  return REASONS[reason] ?? UNKNOWN_REASON;
+}
 
 export interface HeldRow {
   key: string;
@@ -29,6 +46,8 @@ export interface HeldRow {
   title: string;
   waitingOn: WaitingOn;
   clears: string;
+  /** Demo fix D3: what to do and who releases it, in one line. */
+  nextStep: string;
   /** The order as a person names it: PO or order number. */
   order: string;
   /** The order's id, for a proposal pre-filled for it on Batches (27 Nov 2026); a Taylor pool line is not an order yet. */
@@ -64,12 +83,19 @@ export function productKeyOf(hold: QueueHold): string | null {
   return null;
 }
 
+/** #11 (5 Dec 2026): the order's own channel, never assumed. */
+const CHANNEL_WORDS: Record<string, string> = { taylor: 'Taylor ProCure', pagedna: 'PageDNA', inspire: 'Inspire', email: 'Email' };
+function channelWords(order: Order): string {
+  return CHANNEL_WORDS[order.channel ?? ''] ?? 'RGI portal';
+}
+
 function lineSummary(order: Order | undefined, lineItemId: string | null): string {
   if (!order) return '';
+  const channel = channelWords(order);
   const line = lineItemId ? order.line_items.find((l) => l.id === lineItemId) : order.line_items[0];
-  if (!line) return `RGI portal · ${order.line_items.length} lines`;
+  if (!line) return `${channel} · ${order.line_items.length} lines`;
   const product = line.product_sku ? `${line.product_sku} · ${line.product_name}` : line.product_name;
-  return `RGI portal · ${product} · ${line.quantity} × ${line.pack_size ?? 1}`;
+  return `${channel} · ${product} · ${line.quantity} × ${line.pack_size ?? 1}`;
 }
 
 /** Split the held queue and the Taylor pool's art holds into the two lists,
@@ -79,7 +105,7 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
   const rows: HeldRow[] = [];
   for (const entry of entries) {
     for (const hold of entry.open_holds) {
-      const meta = REASONS[hold.reason] ?? { kind: 'decision' as HeldKind, title: hold.reason, waitingOn: 'a person' as WaitingOn, clears: '' };
+      const meta = reasonMeta(hold.reason);
       const order = entry.source_order_id ? byOrder.get(entry.source_order_id) : undefined;
       const line = order && hold.line_item_id ? order.line_items.find((l) => l.id === hold.line_item_id) : order?.line_items[0];
       const ageSeconds = hold.opened_at ? Math.max(0, Math.floor((now.getTime() - new Date(hold.opened_at).getTime()) / 1000)) : entry.age_seconds;
@@ -90,6 +116,7 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
         title: meta.title,
         waitingOn: meta.waitingOn,
         clears: meta.clears,
+        nextStep: meta.nextStep,
         order: order?.po_number || order?.order_number || entry.order_number || entry.reference,
         orderId: entry.source_order_id ?? null,
         summary: lineSummary(order, hold.line_item_id),
@@ -116,6 +143,7 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
       title: meta.title,
       waitingOn: meta.waitingOn,
       clears: meta.clears,
+      nextStep: meta.nextStep,
       order: line.po,
       orderId: null,
       summary: `Taylor · ${line.product} · ${line.quantity} × ${line.pack}${line.stock ? ` · ${line.stock}` : ''}`,

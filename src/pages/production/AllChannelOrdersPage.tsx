@@ -2,13 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { NoFloorRole } from '../../components/production/ShopRefusal';
 import { Link } from 'react-router-dom';
 import { listPrinterOrders, listShopTags, updateOrder } from '../../api/orders';
-import { listBatches, listTaylorPool } from '../../api/production';
+import { listBatches, listTaylorPool, listTaylorPulls } from '../../api/production';
+import { listHeldQueue } from '../../api/releaseUnits';
+import type { HeldQueueEntry } from '../../types/releaseUnit';
+import { reasonMeta } from '../../lib/held';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import ProductionLayout from '../../components/production/ProductionLayout';
 import ActionResult from '../../components/production/ActionResult';
 import { ageSeconds, ageText, nextSort, receivedText, slotsFor, sortRows, type SortState } from '../../lib/production';
 import type { Order } from '../../types/order';
-import type { BatchSummary, TaylorPoolLine } from '../../types/production';
+import type { BatchSummary, TaylorPoolLine, TaylorPull } from '../../types/production';
 import { isShadowReader } from '../../lib/roles';
 import TagEditor from '../../components/production/TagEditor';
 import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
@@ -23,7 +26,8 @@ export interface OrderRow {
   id: string;
   received: string; // ISO
   age: number; // seconds since the customer placed it
-  channel: 'Taylor' | 'RGI portal' | 'PageDNA' | 'Email';
+  /** Demo fix D2 (5 Dec 2026): from the order's own source (orders.channel). */
+  channel: 'Taylor ProCure' | 'RGI portal' | 'PageDNA' | 'Inspire' | 'Email';
   /** t10 e (23 Nov 2026): the production lane — a press run, or stocked goods (pick and pack, never a press run). */
   lane: 'press_run' | 'stocked_goods';
   order: string;
@@ -64,8 +68,9 @@ const HEADERS: { key: SortKey | null; label: string }[] = [
 ];
 
 const CHANNEL_PILL: Record<OrderRow['channel'], { background: string; color: string }> = {
-  Taylor: { background: 'var(--sg-info-bg)', color: 'var(--sg-info)' },
+  'Taylor ProCure': { background: 'var(--sg-info-bg)', color: 'var(--sg-info)' },
   PageDNA: { background: 'var(--sg-accent2-bg)', color: 'var(--sg-accent2)' },
+  Inspire: { background: 'var(--sg-accent2-bg)', color: 'var(--sg-accent2)' },
   'RGI portal': { background: 'var(--sg-ok-bg)', color: 'var(--sg-ok)' },
   Email: { background: 'var(--sg-paper-3)', color: 'var(--sg-warn)' },
 };
@@ -81,14 +86,51 @@ const STATUS_PILL: Record<OrderRow['statusKind'], { background: string; color: s
   released: { background: 'var(--sg-pill)', color: 'var(--sg-muted-2)' },
 };
 
-export function channelLabel(channel: string): OrderRow['channel'] {
-  if (channel === 'taylor' || channel === 'press_run') return 'Taylor';
+/** Demo fix D2 (5 Dec 2026): a row's channel is the order's own source
+ * (orders.channel: standard, managed, taylor, pagedna, inspire), never assumed
+ * from the list it came in. A portal order (standard, managed) is the RGI portal. */
+export function channelLabel(channel: string | null | undefined): OrderRow['channel'] {
+  if (channel === 'taylor' || channel === 'press_run') return 'Taylor ProCure';
   if (channel === 'pagedna') return 'PageDNA';
+  if (channel === 'inspire') return 'Inspire';
   if (channel === 'email') return 'Email';
   return 'RGI portal';
 }
 
-export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Date): OrderRow[] {
+/** Demo fix D2 (5 Dec 2026): how orders arrive, said truly. The last pull is
+ * the latest that brought orders back (ok or warning); a failed or expired
+ * pull brought none. ``undefined`` = the pulls could not be read: the first
+ * sentence only, never a claim about the pulls. */
+export const ARRIVAL_SENTENCE = "Portal orders arrive as they're placed. Taylor orders arrive when pulled.";
+
+export function lastTaylorPull(pulls: TaylorPull[]): TaylorPull | null {
+  return pulls.find((p) => p.status === 'ok' || p.status === 'warning') ?? null;
+}
+
+export function arrivalText(lastPull: TaylorPull | null | undefined): string {
+  if (lastPull === undefined) return ARRIVAL_SENTENCE;
+  if (lastPull === null) return `${ARRIVAL_SENTENCE} No Taylor pull yet.`;
+  const n = lastPull.orders_seen;
+  return `${ARRIVAL_SENTENCE} Last pull ${receivedText(lastPull.finished_at ?? lastPull.started_at)} · ${n} order${n === 1 ? '' : 's'}.`;
+}
+
+/** D4 #19 (5 Dec 2026): the held queue, as Held reads it, by line: a hold on a
+ * line holds that line; a hold on a group with no line holds every line of its
+ * order. The value is the hold's title in words. */
+export function heldLinesOf(queue: HeldQueueEntry[]): { byLine: Map<string, string>; byOrder: Map<string, string> } {
+  const byLine = new Map<string, string>();
+  const byOrder = new Map<string, string>();
+  for (const entry of queue) {
+    for (const hold of entry.open_holds) {
+      const title = reasonMeta(hold.reason).title;
+      if (hold.line_item_id) byLine.set(hold.line_item_id, title);
+      else if (entry.source_order_id) byOrder.set(entry.source_order_id, title);
+    }
+  }
+  return { byLine, byOrder };
+}
+
+export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Date, held: { byLine: Map<string, string>; byOrder: Map<string, string> } = { byLine: new Map(), byOrder: new Map() }): OrderRow[] {
   // A line's batch is the production unit that lists it (the batches list carries the ids).
   const byLine = new Map<string, BatchSummary>();
   for (const b of batches) for (const id of b.line_item_ids ?? []) byLine.set(id, b);
@@ -101,12 +143,19 @@ export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Da
       const batch = byLine.get(li.id) ?? null;
       const production = batch ? { id: batch.unit_id, release_state: batch.release_state, ordinal: batch.batch_number } : null;
       const cards = li.quantity * (li.pack_size ?? 1);
-      const held = (order.release_state ?? '') === 'held_for_proof';
+      const proofHeld = (order.release_state ?? '') === 'held_for_proof';
+      const heldTitle = held.byLine.get(li.id) ?? held.byOrder.get(order.id) ?? (proofHeld ? reasonMeta('awaiting_proof').title : null);
+      const isHeld = heldTitle != null;
       const released = production?.release_state === 'released';
-      const status = released
+      // M10 (usability read, 5 Dec 2026): a stocked-goods line is picked and
+      // packed, never batched; it has no stock to be unknown.
+      const stocked = li.lane === 'stocked_goods';
+      const status = stocked
+        ? 'Stocked goods · pick and pack'
+        : released
         ? `Pushed out${batch?.docket_number ? ` · Docket ${batch.docket_number}` : ''}`
-        : held
-          ? 'Held · proof'
+        : isHeld
+          ? `Held · ${heldTitle}`
           : batch == null
             ? 'Waiting for a batch'
             : !batch.full
@@ -116,7 +165,7 @@ export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Da
         id: li.id,
         received: order.placed_at,
         age: ageSeconds(order.placed_at, now),
-        channel: 'RGI portal',
+        channel: channelLabel(order.channel),
         // Item 1a (23 Nov 2026): the stored lane; a line written before the backfill is a press run.
         lane: li.lane === 'stocked_goods' ? 'stocked_goods' : 'press_run',
         order: order.po_number || order.order_number,
@@ -126,9 +175,9 @@ export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Da
         qty: li.quantity,
         pack: li.pack_size ?? 1,
         slots: slotsFor(cards),
-        stock: batch?.stock || stockByLine.get(li.id) || '',
+        stock: stocked ? '' : batch?.stock || stockByLine.get(li.id) || '',
         status,
-        statusKind: released ? 'released' : held ? 'held' : batch == null ? 'unbatched' : !batch.full ? 'waiting' : 'placed',
+        statusKind: released ? 'released' : isHeld ? 'held' : batch == null ? 'unbatched' : !batch.full ? 'waiting' : 'placed',
         batch: batch?.batch_number ?? production?.ordinal ?? null,
         batchUnitId: production?.id ?? null,
         orderId: order.id,
@@ -144,7 +193,7 @@ export function rowsFromTaylor(lines: TaylorPoolLine[], now: Date): OrderRow[] {
     id: l.id,
     received: l.received_at,
     age: ageSeconds(l.source_created_at, now),
-    channel: 'Taylor',
+    channel: 'Taylor ProCure',
     lane: l.lane === 'stocked_goods' ? 'stocked_goods' : 'press_run',
     order: l.po,
     customer: l.customer ?? '',
@@ -156,7 +205,7 @@ export function rowsFromTaylor(lines: TaylorPoolLine[], now: Date): OrderRow[] {
     stock: l.stock || '',
     status:
       l.canonical_state === 'blocked'
-        ? `Held · ${l.canonical_error ?? 'needs a person'}`
+        ? 'Held · needs a person on Held'
         : l.lane === 'stocked_goods'
           ? 'Stocked goods · pick and pack'
         : l.art_state === 'hold'
@@ -174,6 +223,8 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
   const [orders, setOrders] = useState<Order[]>([]);
   const [batches, setBatches] = useState<BatchSummary[]>([]);
   const [taylor, setTaylor] = useState<TaylorPoolLine[]>([]);
+  const [queue, setQueue] = useState<HeldQueueEntry[]>([]);
+  const [lastPull, setLastPull] = useState<TaylorPull | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [noRole, setNoRole] = useState(false);
   const [sort, setSort] = useState<SortState<SortKey>>({ key: 'received', direction: 'desc' });
@@ -209,13 +260,26 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
 
   useEffect(() => {
     // A shadow_reader (dispatch 16 Nov 2026, item 5) reads the pool and the batches, not the orders list.
-    Promise.all([readOnly ? Promise.resolve([] as Order[]) : listPrinterOrders(), listBatches(), listTaylorPool().catch(() => [] as TaylorPoolLine[])])
-      .then(([o, b, t]) => {
+    Promise.all([
+      readOnly ? Promise.resolve([] as Order[]) : listPrinterOrders(),
+      listBatches(),
+      listTaylorPool().catch(() => [] as TaylorPoolLine[]),
+      Promise.resolve()
+        .then(() => listHeldQueue())
+        .catch(() => [] as HeldQueueEntry[]),
+    ])
+      .then(([o, b, t, q]) => {
         setOrders(o);
         setBatches(b);
         setTaylor(t);
+        setQueue(q);
       })
       .catch((e: unknown) => (isNoFloorRole(e) ? setNoRole(true) : setError(loadFailureText(e, 'Could not load the orders'))));
+    // A refusal or a failure reads as "not known": the header then claims nothing about pulls.
+    Promise.resolve()
+      .then(() => listTaylorPulls())
+      .then((pulls) => setLastPull(lastTaylorPull(pulls)))
+      .catch(() => setLastPull(undefined));
   }, [readOnly]);
 
   const now = useMemo(() => new Date(), [orders, taylor]);
@@ -223,8 +287,8 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
   // lines are pool lines, so every row comes from the orders; the raw Taylor
   // record is read only for the latency tile and for lines not yet written.
   const all = useMemo(
-    () => [...rowsFromOrders(orders, batches, now), ...rowsFromTaylor(readOnly ? taylor : taylor.filter((l) => l.canonical_state !== 'written'), now)],
-    [orders, batches, taylor, now, readOnly],
+    () => [...rowsFromOrders(orders, batches, now, heldLinesOf(queue)), ...rowsFromTaylor(readOnly ? taylor : taylor.filter((l) => l.canonical_state !== 'written'), now)],
+    [orders, batches, taylor, now, readOnly, queue],
   );
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -259,13 +323,15 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
         <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
           {all.length} lines · from {channels} channel{channels === 1 ? '' : 's'} · oldest {ageText(oldest)}
         </span>
-        <span style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--sg-muted)' }}>Lines arrive as orders are placed. Nothing here is a weekly pull.</span>
+        <span style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--sg-muted)' }} data-testid="arrival-sentence">
+          {arrivalText(lastPull)}
+        </span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
           Channel
           <select value={channel} onChange={(e) => setChannel(e.target.value)} style={selectStyle}>
-            {['All', 'Taylor', 'PageDNA', 'RGI portal', 'Email'].map((c) => (
+            {['All', 'Taylor ProCure', 'PageDNA', 'Inspire', 'RGI portal', 'Email'].map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
@@ -405,13 +471,13 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
                   {r.qty} × {r.pack}
                 </td>
                 <td style={{ ...tdStyle, ...mono }}>{r.slots}</td>
-                <td style={{ ...tdStyle, ...(r.stock ? {} : { color: 'var(--sg-danger)' }) }}>{r.stock || 'unknown'}</td>
+                <td style={{ ...tdStyle, ...(r.stock || r.lane === 'stocked_goods' ? {} : { color: 'var(--sg-danger)' }) }}>{r.lane === 'stocked_goods' ? '—' : r.stock || 'unknown'}</td>
                 <td style={tdStyle}>
                   <span style={{ ...pill, ...STATUS_PILL[r.statusKind] }}>{r.status}</span>
                 </td>
                 <td style={tdStyle}>
                   {r.batch != null ? (
-                    <Link to="/production/batches" style={{ ...mono, color: 'var(--sg-ok)' }}>
+                    <Link to={r.batchUnitId ? `/production/batches/${r.batchUnitId}` : '/production/batches'} style={{ ...mono, color: 'var(--sg-ok)' }}>
                       {r.batch}
                     </Link>
                   ) : (

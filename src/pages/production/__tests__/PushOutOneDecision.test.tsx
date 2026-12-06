@@ -68,7 +68,7 @@ describe('push-out as one decision', () => {
     const goes = screen.getByTestId('goes-with-it');
     expect(within(goes).getByText('job-ticket-101.pdf')).toBeInTheDocument();
     expect(within(goes).getByTestId('open-ticket')).toHaveTextContent('Open the ticket (PDF, new tab)');
-    expect(goes).toHaveTextContent('Imposed on push-out.');
+    expect(goes).toHaveTextContent('Not imposed yet.'); // D4 #16 (declared)
     expect(screen.getByTestId('confirm-leads')).toHaveTextContent('Records this push-out on the batch; nothing is sent');
     expect(screen.getByRole('button', { name: 'Not now' })).toBeInTheDocument();
   });
@@ -78,7 +78,7 @@ describe('push-out as one decision', () => {
     const button = await screen.findByRole('button', { name: /Push out 101/ });
     await userEvent.click(button);
     const result = await screen.findByTestId('push-result');
-    expect(result).toHaveTextContent('Not sent: docket_send_enabled is false');
+    expect(result).toHaveTextContent('Recorded, not sent. Sending to DocketManager is off for this shop.');
     expect(result).toHaveTextContent('abc123def456abc123def456');
     expect(within(result).getByTestId('audit-link')).toHaveAttribute('href', '/production/batches/u-101#audit');
     expect(within(result).getByTestId('back-to-batch')).toHaveAttribute('href', '/production/batches/u-101');

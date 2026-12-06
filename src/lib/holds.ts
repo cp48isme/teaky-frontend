@@ -21,6 +21,7 @@ export const HOLD_REASON_WORDS: Record<string, string> = {
   needs_price: 'No price yet',
   ship_to_incomplete: 'Ship-to address incomplete',
   ship_to_unparsed: 'Ship-to address unreadable',
+  needs_config: 'DocketManager setup missing',
 };
 
 export function holdReasonWords(reason: string): string {
