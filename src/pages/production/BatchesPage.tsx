@@ -162,6 +162,11 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
   // D4 #9 with W7: a batch past push-out by its own path (in production) is
   // never counted as recorded-not-sent; it shows under Pushed out.
   const recordedOnly = useMemo(() => batches.filter((b) => !b.marked_done_at && !b.cancelled && !pastPushOut(b) && b.recorded_not_sent_at), [batches]);
+  // W7 + #9: only a batch DocketManager actually holds counts as pushed out to
+  // it; one in production by its own path with no Docket number (batch 101)
+  // counts once, as in production, not sent.
+  const sentToDocket = useMemo(() => pushedOut.filter((b) => Boolean(b.docket_number) || b.release_state === 'released'), [pushedOut]);
+  const inProductionNotSent = pushedOut.length - sentToDocket.length;
   const done = useMemo(() => batches.filter((b) => !!b.marked_done_at), [batches]);
   // Floor walk 4 Dec 2026 (F3): held batches in one tap.
   const held = useMemo(() => batches.filter((b) => isHeld(b) && !b.cancelled && !b.marked_done_at), [batches]);
@@ -297,7 +302,8 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
             </span>
           ))}
           <span style={{ color: 'var(--sg-muted)' }} data-testid="pushed-out-summary">
-            {pushedOut.length} pushed out to DocketManager · {recordedOnly.length} recorded, not sent (sending is off)
+            {sentToDocket.length} pushed out to DocketManager · {recordedOnly.length} recorded, not sent (sending is off)
+            {inProductionNotSent ? ` · ${inProductionNotSent} in production, not sent` : ''}
           </span>
         </div>
       </div>
