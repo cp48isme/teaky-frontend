@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import CameraScan, { type Decoder } from '../CameraScan';
+import CameraScan, { NEW_CAMERA_FELL_BACK, type Decoder } from '../CameraScan';
 import { ticketHints } from '../../../lib/cameraConfig';
 import { NEW_CAMERA_KEY, centreCrop, newCameraOn, setNewCamera, toLuma, zoomControl, type ZoomControl } from '../../../lib/cameraTrial';
 import { decodeLuma } from '../../../lib/cameraTrialDecode';
@@ -185,6 +185,44 @@ describe('the camera screen', () => {
     expect(window.localStorage.getItem(NEW_CAMERA_KEY)).toBe('on');
     expect(await screen.findByTestId('camera-zoom')).toHaveAttribute('data-kind', 'digital');
     expect(screen.getByTestId('camera-new-switch')).toBeChecked();
+  });
+
+  it('switch on, the new camera fails to start: today\'s camera opens and one sentence says so, no raw error', async () => {
+    window.localStorage.setItem(NEW_CAMERA_KEY, 'on');
+    const shipped = fakeDecoder();
+    const broken: Decoder = { start: vi.fn(() => Promise.reject(new Error('zxing exploded: canvas 0x0'))) };
+    const loadNew = vi.fn(() => Promise.resolve(broken));
+    render(<CameraScan onScanned={() => undefined} loadDecoder={() => Promise.resolve(shipped)} loadNewDecoder={loadNew} />);
+    await userEvent.click(screen.getByTestId('camera-open'));
+    await waitFor(() => expect(screen.getByTestId('camera-scan')).toHaveAttribute('data-state', 'scanning'));
+    expect(loadNew).toHaveBeenCalledTimes(1);
+    expect(shipped.start).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('camera-problem')).toHaveTextContent(NEW_CAMERA_FELL_BACK);
+    expect(NEW_CAMERA_FELL_BACK).toBe('The new camera did not start, so this is the usual camera.');
+    expect(screen.queryByText(/exploded/)).toBeNull();
+    expect(screen.queryByTestId('camera-zoom')).toBeNull();
+  });
+
+  it('switch on, the new camera\'s loader itself fails: today\'s camera opens with the same sentence', async () => {
+    window.localStorage.setItem(NEW_CAMERA_KEY, 'on');
+    const shipped = fakeDecoder();
+    render(<CameraScan onScanned={() => undefined} loadDecoder={() => Promise.resolve(shipped)} loadNewDecoder={() => Promise.reject(new Error('chunk load failed'))} />);
+    await userEvent.click(screen.getByTestId('camera-open'));
+    await waitFor(() => expect(screen.getByTestId('camera-scan')).toHaveAttribute('data-state', 'scanning'));
+    expect(screen.getByTestId('camera-problem')).toHaveTextContent(NEW_CAMERA_FELL_BACK);
+    expect(screen.queryByText(/chunk load failed/)).toBeNull();
+  });
+
+  it('switch on, the camera is refused: today\'s refusal message, never the fall-back sentence', async () => {
+    window.localStorage.setItem(NEW_CAMERA_KEY, 'on');
+    const refused = Object.assign(new Error('denied'), { name: 'NotAllowedError' });
+    const shipped: Decoder = { start: vi.fn(() => Promise.reject(refused)) };
+    const broken: Decoder = { start: vi.fn(() => Promise.reject(refused)) };
+    render(<CameraScan onScanned={() => undefined} loadDecoder={() => Promise.resolve(shipped)} loadNewDecoder={() => Promise.resolve(broken)} />);
+    await userEvent.click(screen.getByTestId('camera-open'));
+    await waitFor(() => expect(screen.getByTestId('camera-scan')).toHaveAttribute('data-state', 'denied'));
+    expect(screen.getByTestId('camera-problem')).toHaveTextContent('The camera was refused.');
+    expect(screen.queryByText(NEW_CAMERA_FELL_BACK)).toBeNull();
   });
 
   it('switch on: digital zoom + and − change the factor, the preview scales, and Details names it', async () => {
