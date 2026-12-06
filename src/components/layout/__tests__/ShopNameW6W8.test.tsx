@@ -59,7 +59,7 @@ describe('Open the ticket (D7)', () => {
     const win = { open: vi.fn(() => { order.push('open'); return tab; }), location: { href: '' } } as unknown as Window;
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(() => {
       order.push('fetch');
-      return Promise.resolve(new Response(new Blob(['%PDF']), { status: 200 }));
+      return Promise.resolve(new Response('%PDF', { status: 200, headers: { 'content-type': 'application/pdf' } }));
     });
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:ticket');
     await openJobTicket('u-101', win);
@@ -72,7 +72,7 @@ describe('Open the ticket (D7)', () => {
 
   it('with no tab allowed, the ticket opens in this one', async () => {
     const win = { open: vi.fn(() => null), location: { href: '' } } as unknown as Window;
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['%PDF']), { status: 200 }));
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('%PDF', { status: 200, headers: { 'content-type': 'application/pdf' } }));
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:ticket');
     await openJobTicket('u-101', win);
     expect(win.location.href).toBe('blob:ticket');

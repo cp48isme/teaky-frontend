@@ -119,7 +119,7 @@ test('the floor on an iPhone: arrive, done, undo, hold, release', async ({ page,
     await page.getByLabel('Scan the batch ticket').fill(unit.unit_id);
     await page.getByRole('button', { name: 'Look up' }).click();
     await expect(page.getByTestId('station-card')).toBeVisible();
-    await expect(page.getByTestId('result-sentence')).toContainText(`Next: arrived at ${first}`);
+    await expect(page.getByTestId('result-sentence')).toContainText(`Nothing recorded yet. Tap Arrived at ${first} to record it.`);
     await expect(page.getByTestId('scan-arrived')).toBeEnabled();
     await shot(page, '01-scanned');
   });
@@ -138,7 +138,7 @@ test('the floor on an iPhone: arrive, done, undo, hold, release', async ({ page,
     const before = (await flashes(page)).length;
     await page.getByTestId('floor-undo').click();
     await expect(page.getByTestId('last-scan')).toHaveAttribute('data-outcome', 'undone');
-    await expect(page.getByTestId('result-sentence')).toContainText(`Undone — batch ${unit.batch_number} is back to ${first}`);
+    await expect(page.getByTestId('result-sentence')).toContainText(`Undone — Batch ${unit.batch_number} is back to ${first}`);
     await expect.poll(async () => (await flashes(page)).length).toBe(before + 1);
     await expect(page.getByTestId('scan-arrived')).toBeEnabled();
     await shot(page, '03-undo-inside-10s');
@@ -178,7 +178,7 @@ test('the floor on an iPhone: arrive, done, undo, hold, release', async ({ page,
   });
 
   await test.step('Hold: a blank reason cannot be sent', async () => {
-    await page.getByRole('button', { name: 'A problem? Hold this batch' }).click();
+    await page.getByRole('button', { name: 'Hold this batch' }).click();
     const holdButton = page.getByRole('button', { name: `Hold batch ${unit.batch_number}` });
     await page.getByLabel('Why').fill('   ');
     await expect(holdButton).toBeDisabled();
