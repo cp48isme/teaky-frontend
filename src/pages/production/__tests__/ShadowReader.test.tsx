@@ -90,7 +90,7 @@ describe('the shadow_reader role', () => {
     expect(screen.queryByText('fetch now')).toBeNull();
     // D4 (5 Dec 2026): the queue table now names reasons in words too, so the
     // art row is the match outside the table.
-    await waitFor(() => expect(screen.getAllByText(/No art file yet/).some((el) => !table.contains(el))).toBe(true));
+    await waitFor(() => expect(screen.getAllByText(/No art file yet/).filter((el) => !table.contains(el))).toHaveLength(1));
     expect(listPrinterOrders).not.toHaveBeenCalled();
     expect(getProductionSettings).not.toHaveBeenCalled();
     expect(getSpecSuggestion).not.toHaveBeenCalled();
