@@ -13,7 +13,7 @@ import HeldNotice from '../../components/production/HeldNotice';
 import { batchLevelHolds, isHeld } from '../../lib/holds';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import { matchesSearch } from '../../lib/productionSearch';
-import { sortBatches, type SortKey } from '../../lib/batchesList';
+import { sortBatches, type SortKey, pastPushOut } from '../../lib/batchesList';
 import { cycleTag, EMPTY_TAG_FILTER, passesTagFilter, tagMode, tagUniverse, type TagFilter } from '../../lib/tags';
 import { readViewPreference, resolveView, writeViewPreference, type ProductionView } from '../../lib/productionView';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
@@ -156,8 +156,8 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
   }, [readOnly]);
 
   // a27 (20 Nov 2026): a batch marked done by a person leaves Open and has its own section.
-  const open = useMemo(() => batches.filter((b) => !b.cancelled && !b.marked_done_at && !b.docket_number && b.release_state !== 'released'), [batches]);
-  const pushedOut = useMemo(() => batches.filter((b) => !b.marked_done_at && (b.docket_number || b.release_state === 'released')), [batches]);
+  const open = useMemo(() => batches.filter((b) => !b.cancelled && !b.marked_done_at && !pastPushOut(b)), [batches]);
+  const pushedOut = useMemo(() => batches.filter((b) => !b.marked_done_at && !b.cancelled && pastPushOut(b)), [batches]);
   const done = useMemo(() => batches.filter((b) => !!b.marked_done_at), [batches]);
   // Floor walk 4 Dec 2026 (F3): held batches in one tap.
   const held = useMemo(() => batches.filter((b) => isHeld(b) && !b.cancelled && !b.marked_done_at), [batches]);
@@ -301,7 +301,7 @@ export function halfBatchOffered(batch: BatchSummary): boolean {
 
 function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen, onPushOut, onHalfBatch, onMarkDone, onReleased }: { batch: BatchSummary; featured?: boolean; readOnly?: boolean; refusal?: string; onOpen: () => void; onPushOut: () => void; onHalfBatch?: () => void; onMarkDone?: () => void; onReleased?: () => void | Promise<void> }) {
   const state = stateText(batch);
-  const pushable = !readOnly && !batch.cancelled && !batch.marked_done_at && !batch.docket_number && batch.release_state !== 'releasing' && batch.release_state !== 'released' && batch.used > 0;
+  const pushable = !readOnly && !batch.cancelled && !batch.marked_done_at && !pastPushOut(batch) && batch.release_state !== 'releasing' && batch.used > 0;
   // t05 (19 Nov 2026): the whole card opens the batch for staff — a click or
   // Enter anywhere on it; its own links and buttons keep their jobs; the
   // footer is the "Open batch" button, the same action for anyone who looks

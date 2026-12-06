@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import BatchPage, { auditText } from '../BatchPage';
+import BatchPage, { auditText, pushable } from '../BatchPage';
+import { pastPushOut } from '../../../lib/batchesList';
 import { ARRIVAL_SENTENCE, arrivalText, channelLabel, lastTaylorPull, rowsFromOrders, rowsFromTaylor } from '../AllChannelOrdersPage';
 import { resultText } from '../PushOutConfirmPage';
 import { REASONS, reasonMeta } from '../../../lib/held';
@@ -170,5 +171,25 @@ describe('D3: every hold reason has a plain title and a next step', () => {
 
   it('a reason the table does not know yet still reads in words', () => {
     expect(reasonMeta('brand_new_reason').title).toBe('On hold');
+  });
+});
+
+describe('W7: a batch past push-out is never "Next to push" and offers no Push out', () => {
+  const base = facts.summary;
+  it.each([
+    ['in production (its route started), no Docket number: batch 101', { path: { step: 'in_production', since: null, waiting_on: [] } }],
+    ['pushed out by its path', { path: { step: 'pushed_out', since: null, waiting_on: [] } }],
+    ['a Docket number', { docket_number: '87300' }],
+    ['released', { release_state: 'released' }],
+  ])('%s', (_label, change) => {
+    const batch = { ...base, ...change } as typeof base;
+    expect(pastPushOut(batch)).toBe(true);
+    expect(pushable(batch)).toBe(false);
+  });
+
+  it('a batched batch, not yet pushed, is open and pushable', () => {
+    const batch = { ...base, path: { step: 'batched', since: null, waiting_on: [] } } as typeof base;
+    expect(pastPushOut(batch)).toBe(false);
+    expect(pushable(batch)).toBe(true);
   });
 });
