@@ -5,6 +5,11 @@ import type { BatchPageAuditEntry } from '../types/batchPage';
  * words for it; the setting's name and the stored outcome code never reach
  * the screen. */
 export const RECORDED_NOT_SENT = 'Recorded, not sent. Sending to DocketManager is off for this shop.';
+/** Clayton's ruling (6 Dec 2026, #394 condition (b)): on the order page
+ * (Push to DocketManager, Release to production, a group's Release), sending
+ * off also means no production unit was formed. The batch push-out keeps
+ * RECORDED_NOT_SENT: a batch is already a production unit. */
+export const ORDER_RECORDED_NOT_SENT = 'Recorded, not sent, and no production unit was formed. Sending to DocketManager is off for this shop.';
 export const WHERE_TO_TURN_ON = 'Teaky support turns sending on for this shop when DocketManager is ready.';
 export const RECORD_AGAIN = 'Record again (sending is off)';
 

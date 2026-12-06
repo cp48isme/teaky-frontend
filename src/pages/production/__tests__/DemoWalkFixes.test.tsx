@@ -196,9 +196,9 @@ describe('W7: a batch past push-out is never "Next to push" and offers no Push o
 });
 
 describe('D0: the order page words a push recorded while sending is off', () => {
-  it('not_sent reads "Recorded, not sent", says where sending is turned on, and is not a failure', () => {
+  it('not_sent reads "Recorded, not sent, and no production unit was formed", says where sending is turned on, and is not a failure', () => {
     const d = describeSync({ last_sync_status: 'not_sent', error_message: null, dm_order_id: null } as never);
-    expect(d.headline).toBe('Recorded, not sent. Sending to DocketManager is off for this shop.');
+    expect(d.headline).toBe('Recorded, not sent, and no production unit was formed. Sending to DocketManager is off for this shop.');
     expect(d.next).toBe('Teaky support turns sending on for this shop when DocketManager is ready.');
     expect(d.tone).not.toBe('failed');
     expect(`${d.headline} ${d.next}`).not.toMatch(/not_sent|docket_send_enabled/);

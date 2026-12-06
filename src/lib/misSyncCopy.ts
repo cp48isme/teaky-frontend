@@ -6,7 +6,7 @@
  * mirroring the wording of the order-desk emails in email_service.py.
  */
 import type { OrderSyncStatus } from '../types/mis';
-import { RECORDED_NOT_SENT, WHERE_TO_TURN_ON } from './recordedNotSent';
+import { ORDER_RECORDED_NOT_SENT, WHERE_TO_TURN_ON } from './recordedNotSent';
 
 export type SyncTone = 'ok' | 'hold' | 'failed' | 'pending' | 'none';
 
@@ -67,7 +67,7 @@ export function describeSync(status: OrderSyncStatus | null | undefined): SyncDe
     // recorded and nothing was sent. Not a failure.
     return {
       tone: 'hold',
-      headline: RECORDED_NOT_SENT,
+      headline: ORDER_RECORDED_NOT_SENT,
       next: WHERE_TO_TURN_ON,
       reason: null,
     };
