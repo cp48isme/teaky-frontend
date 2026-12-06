@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { colors } from './ProductionLayout';
 import { CAMERA_CONSTRAINTS, DECODER_NAME, grantedResolution, ticketHints, torchControl, type CameraDiagnostics, type TorchSwitch } from '../../lib/cameraConfig';
+import { newCameraOn, setNewCamera, toLuma, zoomControl, zoomWords, type ZoomControl, type ZoomState } from '../../lib/cameraTrial';
 
 /** The phone's camera as the scanner (rev 49, 30 Nov 2026, item 6). One big
  * button opens the camera; the decoder reads the ticket's Code 128 (and a QR
@@ -17,6 +18,8 @@ type Controls = {
   setTorch?: TorchSwitch;
   /** F16: what the decoder has done so far, for the "Details" line. */
   diagnostics?: () => CameraDiagnostics;
+  /** F17 step 1: present only on the new camera. */
+  zoom?: ZoomControl;
 };
 
 export interface Decoder {
@@ -49,19 +52,89 @@ export async function loadZxingDecoder(): Promise<Decoder> {
   };
 }
 
+/** F17 step 1 (bead 8hfm): the new camera, behind "Try the new camera" in
+ * Details. ONE change from the shipped camera: zoom. The request
+ * (CAMERA_CONSTRAINTS), the reader and its hints are the shipped ones; each
+ * frame is drawn, cropped by the digital zoom factor (1 when the camera zooms
+ * natively) and decoded every 150 ms, as the shipped loop paces it. */
+export async function loadNewCameraDecoder(): Promise<Decoder> {
+  const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }, { decodeLuma }] = await Promise.all([import('@zxing/browser'), import('@zxing/library'), import('../../lib/cameraTrialDecode')]);
+  const reader = new BrowserMultiFormatReader(ticketHints(BarcodeFormat as unknown as Record<string, number>, DecodeHintType));
+  return {
+    async start(video, onText) {
+      const stream = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
+      video.srcObject = stream;
+      await video.play().catch(() => undefined);
+      const zoom = zoomControl(stream.getVideoTracks()[0]);
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      let frames = 0;
+      let lastError: string | null = null;
+      let stopped = false;
+      let timer = 0;
+      const tick = () => {
+        if (stopped) return;
+        const width = video.videoWidth;
+        const height = video.videoHeight;
+        if (context && width && height) {
+          canvas.width = width;
+          canvas.height = height;
+          context.drawImage(video, 0, 0, width, height);
+          frames += 1;
+          try {
+            onText(decodeLuma(reader, toLuma(context.getImageData(0, 0, width, height).data, width, height), width, height, zoom.digitalFactor()));
+          } catch (e: unknown) {
+            lastError = e instanceof Error ? e.name || e.message || 'error' : 'error';
+          }
+        }
+        if (!stopped) timer = window.setTimeout(tick, 150);
+      };
+      timer = window.setTimeout(tick, 150);
+      return {
+        stop: () => {
+          stopped = true;
+          window.clearTimeout(timer);
+          stream.getTracks().forEach((track) => track.stop());
+          video.srcObject = null;
+        },
+        setTorch: torchControl(video),
+        zoom,
+        diagnostics: () => ({ decoder: `${DECODER_NAME}, new camera`, resolution: grantedResolution(video), frames, lastError, zoom: zoomWords(zoom.state()) }),
+      };
+    },
+  };
+}
+
 export function cameraAvailable(nav: Navigator = navigator): boolean {
   return typeof nav.mediaDevices?.getUserMedia === 'function';
 }
 
+/** Clayton's condition (5 Dec): the one sentence shown when the new camera
+ * could not start and the phone went back to today's camera. */
+export const NEW_CAMERA_FELL_BACK = 'The new camera did not start, so this is the usual camera.';
+
 const big: React.CSSProperties = { minHeight: 64, width: '100%', borderRadius: 12, border: 'none', background: colors.vein, color: 'var(--sg-paper)', fontSize: 20, fontWeight: 700, font: 'inherit', cursor: 'pointer', padding: '14px 18px' };
 const quiet: React.CSSProperties = { minHeight: 48, borderRadius: 10, border: '1px solid var(--sg-muted-2)', background: 'transparent', color: 'var(--sg-paper)', fontSize: 16, fontWeight: 600, font: 'inherit', cursor: 'pointer', padding: '10px 16px' };
 
-export default function CameraScan({ onScanned, disabled = false, loadDecoder = loadZxingDecoder }: { onScanned: (text: string) => void; disabled?: boolean; loadDecoder?: () => Promise<Decoder> }) {
+export default function CameraScan({
+  onScanned,
+  disabled = false,
+  loadDecoder = loadZxingDecoder,
+  loadNewDecoder = loadNewCameraDecoder,
+}: {
+  onScanned: (text: string) => void;
+  disabled?: boolean;
+  loadDecoder?: () => Promise<Decoder>;
+  loadNewDecoder?: () => Promise<Decoder>;
+}) {
   const [state, setState] = useState<CameraState>(() => (cameraAvailable() ? 'idle' : 'unavailable'));
   const [problem, setProblem] = useState<string | null>(null);
   const [torch, setTorch] = useState<{ available: boolean; on: boolean }>({ available: false, on: false });
   const [details, setDetails] = useState<CameraDiagnostics | null>(null);
   const [showDetails, setShowDetails] = useState(false);
+  // F17 step 1: this device's "Try the new camera" switch; off unless set here.
+  const [newCamera, setNewCameraState] = useState<boolean>(() => newCameraOn());
+  const [zoom, setZoom] = useState<ZoomState | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<Controls | null>(null);
   const onScannedRef = useRef(onScanned);
@@ -71,6 +144,7 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
     controlsRef.current?.stop();
     controlsRef.current = null;
     setTorch({ available: false, on: false });
+    setZoom(null);
     setState((s) => (s === 'unavailable' ? s : 'idle'));
   }
 
@@ -85,7 +159,51 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
     return () => window.clearInterval(id);
   }, [showDetails, state]);
 
-  async function open() {
+  async function open(useNewCamera: boolean = newCamera) {
+    if (useNewCamera) {
+      // Clayton's condition (5 Dec): if the new camera cannot start, the
+      // phone goes back to today's camera and says so in one sentence. A
+      // refusal of the camera itself is today's message, from today's path.
+      try {
+        await start(loadNewDecoder);
+        return;
+      } catch (e: unknown) {
+        controlsRef.current?.stop();
+        controlsRef.current = null;
+        const name = e instanceof Error ? e.name : '';
+        if (name !== 'NotAllowedError' && name !== 'SecurityError') {
+          if (await openShipped()) setProblem(NEW_CAMERA_FELL_BACK);
+          return;
+        }
+      }
+    }
+    await openShipped();
+  }
+
+  async function start(load: () => Promise<Decoder>) {
+    setProblem(null);
+    setState('starting');
+    const decoder = await load();
+    const video = videoRef.current;
+    if (!video) throw new Error('no video element');
+    let handed = false;
+    controlsRef.current = await decoder.start(video, (text) => {
+      if (handed) return;
+      handed = true;
+      controlsRef.current?.stop();
+      controlsRef.current = null;
+      setTorch({ available: false, on: false });
+      setZoom(null);
+      setState('idle');
+      onScannedRef.current(text);
+    });
+    setTorch({ available: Boolean(controlsRef.current?.setTorch), on: false });
+    setZoom(controlsRef.current?.zoom?.state() ?? null);
+    setState('scanning');
+  }
+
+  /** Today's camera (48.4), unchanged; true when it started. */
+  async function openShipped(): Promise<boolean> {
     setProblem(null);
     setState('starting');
     try {
@@ -99,11 +217,14 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
         controlsRef.current?.stop();
         controlsRef.current = null;
         setTorch({ available: false, on: false });
+        setZoom(null);
         setState('idle');
         onScannedRef.current(text);
       });
       setTorch({ available: Boolean(controlsRef.current?.setTorch), on: false });
+      setZoom(controlsRef.current?.zoom?.state() ?? null);
       setState('scanning');
+      return true;
     } catch (e: unknown) {
       controlsRef.current = null;
       const name = e instanceof Error ? e.name : '';
@@ -117,6 +238,7 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
         setState('idle');
         setProblem(`The camera could not start: ${e instanceof Error ? e.message : 'unknown'}. Use the scanner or type the ticket code below.`);
       }
+      return false;
     }
   }
 
@@ -133,7 +255,30 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
     }
   }
 
+  async function changeZoom(direction: 'in' | 'out') {
+    const control = controlsRef.current?.zoom;
+    if (!control) return;
+    try {
+      setZoom(await (direction === 'in' ? control.zoomIn() : control.zoomOut()));
+    } catch {
+      // The camera refused the zoom it offered: keep the zoom it has.
+      setZoom(control.state());
+    }
+  }
+
+  /** The switch, from Details: stored on this device, and the open camera
+   * restarts as the chosen one. */
+  function switchNewCamera(on: boolean) {
+    const stored = setNewCamera(on);
+    setNewCameraState(stored);
+    if (controlsRef.current) {
+      stop();
+      open(stored).catch(() => undefined);
+    }
+  }
+
   const scanning = state === 'scanning' || state === 'starting';
+  const digitalScale = zoom?.kind === 'digital' && zoom.value > 1 ? zoom.value : null;
   return (
     <div data-testid="camera-scan" data-state={state} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {state === 'unavailable' && !problem ? (
@@ -142,13 +287,20 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
         </div>
       ) : null}
       {!scanning ? (
-        <button type="button" data-testid="camera-open" onClick={open} disabled={disabled || state === 'unavailable'} style={{ ...big, opacity: disabled || state === 'unavailable' ? 0.5 : 1 }}>
+        <button type="button" data-testid="camera-open" onClick={() => open().catch(() => undefined)} disabled={disabled || state === 'unavailable'} style={{ ...big, opacity: disabled || state === 'unavailable' ? 0.5 : 1 }}>
           Scan with the camera
         </button>
       ) : null}
       <div style={{ display: scanning ? 'flex' : 'none', flexDirection: 'column', gap: 10 }}>
         <div style={{ position: 'relative', width: '100%', overflow: 'hidden', borderRadius: 12 }}>
-          <video ref={videoRef} data-testid="camera-video" playsInline muted autoPlay style={{ display: 'block', width: '100%', maxHeight: '55vh', borderRadius: 12, background: '#000', objectFit: 'cover' }} />
+          <video
+            ref={videoRef}
+            data-testid="camera-video"
+            playsInline
+            muted
+            autoPlay
+            style={{ display: 'block', width: '100%', maxHeight: '55vh', borderRadius: 12, background: '#000', objectFit: 'cover', ...(digitalScale ? { transform: `scale(${digitalScale})`, transformOrigin: 'center' } : {}) }}
+          />
           {/* The framing guide (ruling A, 1 Dec 2026): a wide box where the
               ticket's barcode goes, white with a dark halo so it reads on any
               feed; it takes no taps. */}
@@ -170,6 +322,19 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
               {torch.on ? 'Light off' : 'Light on'}
             </button>
           ) : null}
+          {zoom ? (
+            <span style={{ display: 'flex', gap: 6, alignItems: 'center' }} data-testid="camera-zoom" data-kind={zoom.kind}>
+              <button type="button" data-testid="camera-zoom-out" aria-label="Zoom out" disabled={!zoom.canOut} onClick={() => changeZoom('out').catch(() => undefined)} style={{ ...quiet, minWidth: 48, opacity: zoom.canOut ? 1 : 0.5 }}>
+                −
+              </button>
+              <span data-testid="camera-zoom-value" style={{ fontSize: 15, color: 'var(--sg-paper)', minWidth: 36, textAlign: 'center' }}>
+                ×{zoom.value}
+              </span>
+              <button type="button" data-testid="camera-zoom-in" aria-label="Zoom in" disabled={!zoom.canIn} onClick={() => changeZoom('in').catch(() => undefined)} style={{ ...quiet, minWidth: 48, opacity: zoom.canIn ? 1 : 0.5 }}>
+                +
+              </button>
+            </span>
+          ) : null}
           <button type="button" data-testid="camera-details-toggle" aria-expanded={showDetails} onClick={() => setShowDetails((v) => !v)} style={{ ...quiet, minHeight: 40, fontSize: 14, fontWeight: 500 }}>
             Details
           </button>
@@ -181,8 +346,12 @@ export default function CameraScan({ onScanned, disabled = false, loadDecoder = 
       {scanning && showDetails ? (
         <div data-testid="camera-details" style={{ fontSize: 12, color: 'var(--sg-paper-muted)', fontFamily: 'ui-monospace, Menlo, monospace' }}>
           {details
-            ? `${details.decoder} · ${details.resolution ?? 'size not known yet'} · ${details.frames} frame${details.frames === 1 ? '' : 's'} tried · last error ${details.lastError ?? 'none'}`
+            ? `${details.decoder} · ${details.resolution ?? 'size not known yet'} · ${details.frames} frame${details.frames === 1 ? '' : 's'} tried · last error ${details.lastError ?? 'none'}${details.zoom ? ` · ${details.zoom}` : ''}`
             : 'The camera has not reported yet.'}
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, fontFamily: 'inherit', fontSize: 14, color: 'var(--sg-paper)' }}>
+            <input type="checkbox" data-testid="camera-new-switch" checked={newCamera} onChange={(e) => switchNewCamera(e.target.checked)} />
+            Try the new camera (this phone only)
+          </label>
         </div>
       ) : null}
       {problem ? (
