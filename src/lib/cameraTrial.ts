@@ -1,34 +1,51 @@
-/** F17 step 1 (bead 8hfm, Clayton 4 Dec 2026): "Try the new camera", a switch
- * kept on this device only. Off — the default, and the answer whenever storage
- * cannot be read — is 48.4's camera exactly as shipped (CameraScan's zxing
- * loop). On, the camera adds ONE change: zoom, native when the camera track
- * offers it, otherwise digital (a magnified centre crop of each frame is what
- * the decoder reads). Nothing changes for any other phone until Clayton
- * promotes it. */
+/** F17 (bead 8hfm). Clayton, 7 Dec 2026 11:16: the new camera (zoom, native
+ * when the camera track offers it, otherwise digital) passed his test on a
+ * printed ticket and is the default on every phone from Deploy 4. The
+ * previous camera (48.4's zxing loop, as shipped) stays as a fallback, chosen
+ * on this device only under Camera → Details, until after cutover (16 Dec),
+ * then it is removed. Storage that is missing, blocked or throws reads as the
+ * default: the new camera. */
 
+/** This device chose the previous camera ("on"). Absent means the new one. */
+export const PREVIOUS_CAMERA_KEY = 'teaky.floor.previousCamera';
+
+/** F17 step 1's opt-in key (4-6 Dec). A phone that opted in stays on the new
+ * camera, which is now everyone's default; the key is no longer read and is
+ * removed when this device's choice is next stored. */
 export const NEW_CAMERA_KEY = 'teaky.floor.newCamera';
 
-/** Whether this device has switched the new camera on. Storage that is
- * missing, blocked or throws reads as off. */
-export function newCameraOn(storage: Pick<Storage, 'getItem'> | undefined = safeStorage()): boolean {
+/** Whether this device has chosen the previous camera. */
+export function previousCameraOn(storage: Pick<Storage, 'getItem'> | undefined = safeStorage()): boolean {
   try {
-    return storage?.getItem(NEW_CAMERA_KEY) === 'on';
+    return storage?.getItem(PREVIOUS_CAMERA_KEY) === 'on';
   } catch {
     return false;
   }
 }
 
-/** Stores the switch on this device; returns what was actually stored (false
- * when storage refuses, so the screen never claims a setting it lost). */
-export function setNewCamera(on: boolean, storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = safeStorage()): boolean {
+/** Whether this device uses the new camera: the default, unless it chose the previous one. */
+export function newCameraOn(storage: Pick<Storage, 'getItem'> | undefined = safeStorage()): boolean {
+  return !previousCameraOn(storage);
+}
+
+/** Stores this device's choice; returns what is actually in force afterwards
+ * (false = the new camera, when storage refuses, so the screen never claims a
+ * setting it lost). */
+export function setPreviousCamera(on: boolean, storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = safeStorage()): boolean {
   try {
     if (!storage) return false;
-    if (on) storage.setItem(NEW_CAMERA_KEY, 'on');
-    else storage.removeItem(NEW_CAMERA_KEY);
+    storage.removeItem(NEW_CAMERA_KEY);
+    if (on) storage.setItem(PREVIOUS_CAMERA_KEY, 'on');
+    else storage.removeItem(PREVIOUS_CAMERA_KEY);
     return on;
   } catch {
     return false;
   }
+}
+
+/** F17 step 1's setter, kept for its callers: the new camera on is the previous camera off. */
+export function setNewCamera(on: boolean, storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = safeStorage()): boolean {
+  return !setPreviousCamera(!on, storage);
 }
 
 function safeStorage(): Storage | undefined {

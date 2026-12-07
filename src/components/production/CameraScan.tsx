@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { colors } from './ProductionLayout';
 import { isNewRead, keepScanningOn, setKeepScanning } from '../../lib/keepScanning';
 import { CAMERA_CONSTRAINTS, DECODER_NAME, grantedResolution, ticketHints, torchControl, type CameraDiagnostics, type TorchSwitch } from '../../lib/cameraConfig';
-import { newCameraOn, setNewCamera, toLuma, zoomControl, zoomWords, type ZoomControl, type ZoomState } from '../../lib/cameraTrial';
+import { previousCameraOn, setPreviousCamera, toLuma, zoomControl, zoomWords, type ZoomControl, type ZoomState } from '../../lib/cameraTrial';
 
 /** The phone's camera as the scanner (rev 49, 30 Nov 2026, item 6). One big
  * button opens the camera; the decoder reads the ticket's Code 128 (and a QR
@@ -110,9 +110,9 @@ export function cameraAvailable(nav: Navigator = navigator): boolean {
   return typeof nav.mediaDevices?.getUserMedia === 'function';
 }
 
-/** Clayton's condition (5 Dec): the one sentence shown when the new camera
- * could not start and the phone went back to today's camera. */
-export const NEW_CAMERA_FELL_BACK = 'The new camera did not start, so this is the usual camera.';
+/** Clayton's condition (5 Dec, kept 7 Dec 11:16): the one sentence shown when
+ * the new camera could not start and the phone went back to the previous one. */
+export const NEW_CAMERA_FELL_BACK = "The new camera didn't start on this phone, so the previous camera is in use.";
 
 const big: React.CSSProperties = { minHeight: 64, width: '100%', borderRadius: 12, border: 'none', background: colors.vein, color: 'var(--sg-paper)', fontSize: 20, fontWeight: 700, font: 'inherit', cursor: 'pointer', padding: '14px 18px' };
 const quiet: React.CSSProperties = { minHeight: 48, borderRadius: 10, border: '1px solid var(--sg-muted-2)', background: 'transparent', color: 'var(--sg-paper)', fontSize: 16, fontWeight: 600, font: 'inherit', cursor: 'pointer', padding: '10px 16px' };
@@ -133,8 +133,9 @@ export default function CameraScan({
   const [torch, setTorch] = useState<{ available: boolean; on: boolean }>({ available: false, on: false });
   const [details, setDetails] = useState<CameraDiagnostics | null>(null);
   const [showDetails, setShowDetails] = useState(false);
-  // F17 step 1: this device's "Try the new camera" switch; off unless set here.
-  const [newCamera, setNewCameraState] = useState<boolean>(() => newCameraOn());
+  // Clayton, 7 Dec 11:16: the new camera is the default; this device may
+  // choose the previous one under Details (until after cutover).
+  const [previousCamera, setPreviousCameraState] = useState<boolean>(() => previousCameraOn());
   const [zoom, setZoom] = useState<ZoomState | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<Controls | null>(null);
@@ -166,8 +167,8 @@ export default function CameraScan({
     return () => window.clearInterval(id);
   }, [showDetails, state]);
 
-  async function open(useNewCamera: boolean = newCamera) {
-    if (useNewCamera) {
+  async function open(usePrevious: boolean = previousCamera) {
+    if (!usePrevious) {
       // Clayton's condition (5 Dec): if the new camera cannot start, the
       // phone goes back to today's camera and says so in one sentence. A
       // refusal of the camera itself is today's message, from today's path.
@@ -283,11 +284,11 @@ export default function CameraScan({
     }
   }
 
-  /** The switch, from Details: stored on this device, and the open camera
+  /** The choice, from Details: stored on this device, and the open camera
    * restarts as the chosen one. */
-  function switchNewCamera(on: boolean) {
-    const stored = setNewCamera(on);
-    setNewCameraState(stored);
+  function switchPreviousCamera(on: boolean) {
+    const stored = setPreviousCamera(on);
+    setPreviousCameraState(stored);
     if (controlsRef.current) {
       stop();
       open(stored).catch(() => undefined);
@@ -370,8 +371,8 @@ export default function CameraScan({
             ? `${details.decoder} · ${details.resolution ?? 'size not known yet'} · ${details.frames} frame${details.frames === 1 ? '' : 's'} tried · last error ${details.lastError ?? 'none'}${details.zoom ? ` · ${details.zoom}` : ''}`
             : 'The camera has not reported yet.'}
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, fontFamily: 'inherit', fontSize: 14, color: 'var(--sg-paper)' }}>
-            <input type="checkbox" data-testid="camera-new-switch" checked={newCamera} onChange={(e) => switchNewCamera(e.target.checked)} />
-            Try the new camera (this phone only)
+            <input type="checkbox" data-testid="camera-previous-switch" checked={previousCamera} onChange={(e) => switchPreviousCamera(e.target.checked)} />
+            Use the previous camera (this phone only)
           </label>
         </div>
       ) : null}

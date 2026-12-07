@@ -5,7 +5,7 @@ import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CameraScan, { NEW_CAMERA_FELL_BACK, type Decoder } from '../CameraScan';
 import { ticketHints } from '../../../lib/cameraConfig';
-import { NEW_CAMERA_KEY, centreCrop, newCameraOn, setNewCamera, toLuma, zoomControl, type ZoomControl } from '../../../lib/cameraTrial';
+import { NEW_CAMERA_KEY, PREVIOUS_CAMERA_KEY, centreCrop, newCameraOn, setNewCamera, toLuma, zoomControl, type ZoomControl } from '../../../lib/cameraTrial';
 import { decodeLuma } from '../../../lib/cameraTrialDecode';
 import { TICKET_CODE, TICKET_ROW } from './fixtures/ticketRow';
 
@@ -60,22 +60,23 @@ afterEach(() => {
   Object.defineProperty(window.navigator, 'mediaDevices', { value: undefined, configurable: true });
   try {
     window.localStorage.removeItem(NEW_CAMERA_KEY);
+    window.localStorage.removeItem(PREVIOUS_CAMERA_KEY);
   } catch {
     // no storage in this environment
   }
 });
 
-describe('the switch is per device and off by default', () => {
-  it('reads off when nothing is stored, when storage is missing, and when it throws', () => {
-    expect(newCameraOn(memoryStorage())).toBe(false);
-    expect(newCameraOn(undefined)).toBe(false);
+describe('the switch is per device and the new camera is the default (Clayton, 7 Dec 11:16)', () => {
+  it('reads the new camera when nothing is stored, when storage is missing, and when it throws', () => {
+    expect(newCameraOn(memoryStorage())).toBe(true);
+    expect(newCameraOn(undefined)).toBe(true);
     expect(
       newCameraOn({
         getItem: () => {
           throw new Error('blocked');
         },
       }),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('stores on and off on this device; a storage that refuses reports off', () => {
@@ -90,7 +91,10 @@ describe('the switch is per device and off by default', () => {
       },
       removeItem: () => undefined,
     };
-    expect(setNewCamera(true, refusing)).toBe(false);
+    // A storage that refuses keeps the default, the new camera: the previous
+    // camera could not be stored, and the screen never claims a setting it lost.
+    expect(setNewCamera(true, refusing)).toBe(true);
+    expect(setNewCamera(false, refusing)).toBe(true);
   });
 });
 
@@ -159,7 +163,8 @@ describe('the camera screen', () => {
     Object.defineProperty(window.navigator, 'mediaDevices', { value: { getUserMedia: vi.fn() }, configurable: true });
   });
 
-  it('switch off (default): opens the shipped camera, no zoom buttons, the switch unticked', async () => {
+  it('the previous camera chosen on this phone: opens the shipped camera, no zoom buttons, the choice ticked', async () => {
+    window.localStorage.setItem(PREVIOUS_CAMERA_KEY, 'on');
     const shipped = fakeDecoder();
     const loadNew = vi.fn(() => Promise.resolve(fakeDecoder(zoomControl(undefined))));
     render(<CameraScan onScanned={() => undefined} loadDecoder={() => Promise.resolve(shipped)} loadNewDecoder={loadNew} />);
@@ -169,22 +174,23 @@ describe('the camera screen', () => {
     expect(loadNew).not.toHaveBeenCalled();
     expect(screen.queryByTestId('camera-zoom')).toBeNull();
     await userEvent.click(screen.getByTestId('camera-details-toggle'));
-    expect(screen.getByTestId('camera-new-switch')).not.toBeChecked();
+    expect(screen.getByTestId('camera-previous-switch')).toBeChecked();
     expect(screen.getByTestId('camera-video').style.transform).toBe('');
   });
 
-  it('ticking the switch stores it on this device and reopens as the new camera, with zoom', async () => {
+  it('unticking the previous camera stores it on this device and reopens as the new camera, with zoom', async () => {
+    window.localStorage.setItem(PREVIOUS_CAMERA_KEY, 'on');
     const shipped = fakeDecoder();
     const fresh = fakeDecoder(zoomControl(undefined));
     const loadNew = vi.fn(() => Promise.resolve(fresh));
     render(<CameraScan onScanned={() => undefined} loadDecoder={() => Promise.resolve(shipped)} loadNewDecoder={loadNew} />);
     await userEvent.click(screen.getByTestId('camera-open'));
     await userEvent.click(await screen.findByTestId('camera-details-toggle'));
-    await userEvent.click(screen.getByTestId('camera-new-switch'));
+    await userEvent.click(screen.getByTestId('camera-previous-switch'));
     await waitFor(() => expect(loadNew).toHaveBeenCalledTimes(1));
-    expect(window.localStorage.getItem(NEW_CAMERA_KEY)).toBe('on');
+    expect(window.localStorage.getItem(PREVIOUS_CAMERA_KEY)).toBeNull();
     expect(await screen.findByTestId('camera-zoom')).toHaveAttribute('data-kind', 'digital');
-    expect(screen.getByTestId('camera-new-switch')).toBeChecked();
+    expect(screen.getByTestId('camera-previous-switch')).not.toBeChecked();
   });
 
   it('switch on, the new camera fails to start: today\'s camera opens and one sentence says so, no raw error', async () => {
@@ -198,7 +204,7 @@ describe('the camera screen', () => {
     expect(loadNew).toHaveBeenCalledTimes(1);
     expect(shipped.start).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('camera-problem')).toHaveTextContent(NEW_CAMERA_FELL_BACK);
-    expect(NEW_CAMERA_FELL_BACK).toBe('The new camera did not start, so this is the usual camera.');
+    expect(NEW_CAMERA_FELL_BACK).toBe("The new camera didn't start on this phone, so the previous camera is in use.");
     expect(screen.queryByText(/exploded/)).toBeNull();
     expect(screen.queryByTestId('camera-zoom')).toBeNull();
   });
