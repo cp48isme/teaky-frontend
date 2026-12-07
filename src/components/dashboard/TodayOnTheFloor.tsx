@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listBatches } from '../../api/production';
 import { listHeldQueue } from '../../api/releaseUnits';
+import { pastPushOut } from '../../lib/batchesList';
 import type { BatchSummary } from '../../types/production';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
 
@@ -25,7 +26,9 @@ function sameLocalDay(iso: string | null | undefined, now: Date): boolean {
 
 export function todayCounts(batches: BatchSummary[], held: HeldQueueEntry[], now: Date = new Date()): TodayCounts {
   const live = batches.filter((b) => !b.cancelled && !b.marked_done_at);
-  const notPushed = live.filter((b) => !b.docket_number && b.release_state !== 'released');
+  // onlk (Deploy 4, 7 Dec 2026): "not pushed" is the Batches page's own rule
+  // (pastPushOut), so a batch in production with no Docket number is never Open.
+  const notPushed = live.filter((b) => !pastPushOut(b));
   return {
     open: notPushed.length,
     readyToPush: notPushed.filter((b) => b.full).length,

@@ -10,7 +10,7 @@ import type { HeldQueueEntry } from '../../types/releaseUnit';
 import BatchesTable from '../../components/production/BatchesTable';
 import PathStrip from '../../components/production/PathStrip';
 import HeldNotice from '../../components/production/HeldNotice';
-import { batchLevelHolds, isHeld } from '../../lib/holds';
+import { batchLevelHolds, holdBlocksPushOut, isHeld } from '../../lib/holds';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import { matchesSearch } from '../../lib/productionSearch';
 import { sortBatches, type SortKey, pastPushOut } from '../../lib/batchesList';
@@ -320,7 +320,7 @@ export function halfBatchOffered(batch: BatchSummary): boolean {
 
 function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen, onPushOut, onHalfBatch, onMarkDone, onReleased }: { batch: BatchSummary; featured?: boolean; readOnly?: boolean; refusal?: string; onOpen: () => void; onPushOut: () => void; onHalfBatch?: () => void; onMarkDone?: () => void; onReleased?: () => void | Promise<void> }) {
   const state = stateText(batch);
-  const pushable = !readOnly && !batch.cancelled && !batch.marked_done_at && !pastPushOut(batch) && batch.release_state !== 'releasing' && batch.used > 0;
+  const pushable = !readOnly && !batch.cancelled && !batch.marked_done_at && !pastPushOut(batch) && !holdBlocksPushOut(batch) && batch.release_state !== 'releasing' && batch.used > 0;
   // t05 (19 Nov 2026): the whole card opens the batch for staff — a click or
   // Enter anywhere on it; its own links and buttons keep their jobs; the
   // footer is the "Open batch" button, the same action for anyone who looks

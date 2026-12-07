@@ -12,7 +12,7 @@ import { pastPushOut, stateText } from '../../lib/batchesList';
 import { ageText } from '../../lib/production';
 import { currentUserId, isShadowReader } from '../../lib/roles';
 import HeldNotice from '../../components/production/HeldNotice';
-import { holdReasonWords } from '../../lib/holds';
+import { holdBlocksPushOut, holdReasonWords } from '../../lib/holds';
 import { isNoFloorRole, isNotInThisShop, loadFailureText } from '../../lib/productionAccess';
 import type { BatchPage as BatchPageFacts, BatchPageAuditEntry } from '../../types/batchPage';
 import type { BatchSummary } from '../../types/production';
@@ -38,7 +38,7 @@ export { artText };
 export const PUSH_OUT_BLOCKED_STATES = new Set(['releasing', 'released']);
 
 export function pushable(b: BatchSummary): boolean {
-  return !b.cancelled && !b.marked_done_at && !pastPushOut(b) && !PUSH_OUT_BLOCKED_STATES.has(b.release_state ?? '') && b.used > 0;
+  return !b.cancelled && !b.marked_done_at && !pastPushOut(b) && !holdBlocksPushOut(b) && !PUSH_OUT_BLOCKED_STATES.has(b.release_state ?? '') && b.used > 0;
 }
 
 export function laneText(lane: string | null): string {

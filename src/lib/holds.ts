@@ -90,6 +90,16 @@ export function batchLevelHolds(b: Pick<BatchSummary, 'holds'>): OpenHold[] {
   return openHolds(b).filter((h) => !h.line_item_id);
 }
 
+/** y9p5 (Deploy 4, 7 Dec 2026): the server's rule for every push path
+ * (hold_words.blocks_a_push, Guardian ruling 5 Dec 2026): a batch is held for
+ * a push when it carries an open hold of its own (any reason) or a person's
+ * hold on one of its lines. Push out is not offered while this is true. */
+export function holdBlocksPushOut(b: Pick<BatchSummary, 'holds'>): boolean {
+  // The Docket setup hold is the push-out's own: the next push-out clears it,
+  // so the server never refuses on it (docket_send_service.push_out).
+  return openHolds(b).some((h) => h.reason !== 'needs_config' && (!h.line_item_id || h.reason === 'person_hold'));
+}
+
 export function isHeld(b: Pick<BatchSummary, 'holds'>): boolean {
   return openHolds(b).length > 0;
 }
