@@ -69,7 +69,7 @@ describe('F6: no silent buttons on the floor', () => {
   it('Hold says it needs a short note about what is wrong until one is typed', async () => {
     card = open();
     await lookUp();
-    await userEvent.click(screen.getByText('A problem? Hold this batch'));
+    await userEvent.click(screen.getByText('Hold this batch')); // W3: renamed (declared)
     const hold = screen.getByText('Hold batch 101');
     expect(hold).toBeDisabled();
     expect(screen.getByTestId('station-hold-why')).toHaveTextContent('Add a short note about what is wrong');

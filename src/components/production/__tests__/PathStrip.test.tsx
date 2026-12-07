@@ -29,8 +29,8 @@ describe('PathStrip', () => {
     expect(lit[0]).toHaveAttribute('data-path-step', 'pushed_out');
     expect(strip.querySelectorAll('[data-path-step]').length).toBe(6);
     expect(screen.getByTestId('path-strip-current')).toHaveTextContent('Pushed out · 1 h ago');
-    expect(screen.getByTestId('path-strip-waiting')).toHaveTextContent('waits on next 1 Press · on the floor; held: Proof not approved yet · 1 d · on the buyer');
-    expect(strip).toHaveAccessibleName('Path: Pushed out, since 1 h ago; waits on next 1 Press · on the floor; held: Proof not approved yet · 1 d · on the buyer');
+    expect(screen.getByTestId('path-strip-waiting')).toHaveTextContent('waits on step 1 Press (not started) · on the floor; held: Proof not approved yet · 1 d · on the buyer');
+    expect(strip).toHaveAccessibleName('Path: Pushed out, since 1 h ago; waits on step 1 Press (not started) · on the floor; held: Proof not approved yet · 1 d · on the buyer');
   });
 
   it('shows a cancelled thing as cancelled alone and renders nothing without a path', () => {
@@ -47,7 +47,7 @@ describe('PathStrip', () => {
     const strip = screen.getByTestId('row-path');
     expect(strip.querySelector('[data-lit="true"]')).toHaveAttribute('data-path-step', 'in_production');
     expect(screen.getByTestId('row-path-current')).toHaveTextContent('In production');
-    expect(screen.getByTestId('row-path-waiting')).toHaveTextContent('waits on at 2 Cut · 1 h · on the floor');
+    expect(screen.getByTestId('row-path-waiting')).toHaveTextContent('waits on step 2 Cut (arrived, not done yet) · 1 h · on the floor'); // W4 (declared)
   });
 
   it('waitingText is empty when nothing is waited on', () => {

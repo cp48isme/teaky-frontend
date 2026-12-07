@@ -73,7 +73,7 @@ describe('Floor, phone first', () => {
     const last = screen.getByTestId('last-scan');
     expect(last).toHaveAttribute('data-outcome', 'found');
     expect(last).toHaveTextContent('Batch 139');
-    expect(last).toHaveTextContent('Next: arrived at Cut');
+    expect(last).toHaveTextContent('Nothing recorded yet. Tap Arrived at Cut to record it.'); // W2 (declared)
   });
 
   it('a camera read reaches the same handler as the typed path', async () => {

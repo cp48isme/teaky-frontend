@@ -2,12 +2,25 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getBatchPage, getPushOutPreview, pushOut } from '../../api/production';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
-import type { PushOutPreview, PushOutResult } from '../../types/production';
+import type { BatchSummary, PushOutPreview, PushOutResult } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
 import GoesWithIt from '../../components/production/GoesWithIt';
 import type { BatchPage as BatchPageFacts } from '../../types/batchPage';
 import PageSentence from '../../components/PageSentence';
+import { pastPushOut } from '../../lib/batchesList';
 import { RECORDED_NOT_SENT, RECORD_AGAIN, WHERE_TO_TURN_ON, latestRecordedNotSent } from '../../lib/recordedNotSent';
+
+
+/** W7 by URL (Clayton's word, 6 Dec 2026, 17:50): a batch already past
+ * push-out by its own path (in production, shipped, cancelled) or holding a
+ * Docket number is never pushed out again from this page either. Null when
+ * the page may push it out. */
+export function pastPushOutSentence(summary: Pick<BatchSummary, 'batch_number' | 'path' | 'docket_number' | 'release_state'> | null | undefined): string | null {
+  if (!summary || summary.docket_number || !pastPushOut(summary)) return null;
+  const step = summary.path?.step;
+  const where = step === 'shipped' ? 'already shipped' : step === 'cancelled' ? 'cancelled' : step === 'pushed_out' ? 'already pushed out' : 'already in production';
+  return `Batch ${summary.batch_number} is ${where}, so it is not pushed out again.`;
+}
 
 /** Push-out, one decision (ruling 26 Nov 2026; overnight dispatch item 2).
  * Board 2's rule stands: never push out without a confirmation that shows the
@@ -37,6 +50,14 @@ export function payloadTitle(preview: Pick<PushOutPreview, 'batch_number' | 'doc
   return preview.docket_send_enabled
     ? `Docket order for batch ${preview.batch_number}`
     : `Docket order for batch ${preview.batch_number} — recorded only, send is OFF`;
+}
+
+/** D7 (5 Dec 2026): why push-out is off, in words — which piece is missing
+ * and where the shop's setup is read — never the configuration's keys. */
+export function missingText(preview: Pick<PushOutPreview, 'payload_missing' | 'payload_problem'>): string {
+  if (preview.payload_missing === 'item_code') return "The Docket item code for this batch's stock is not set up yet, so the Docket order cannot be built.";
+  if (preview.payload_missing === 'docket_customer') return "The Docket customer (with its contact) for this batch's channel is not set up yet, so the Docket order cannot be built.";
+  return 'The Docket order cannot be built yet: part of the shop\'s DocketManager setup is missing.';
 }
 
 export function orderLine(preview: PushOutPreview): string {
@@ -79,7 +100,8 @@ export default function PushOutConfirmPage() {
     if (node && node.textContent && node.textContent.trim().length > 0) setPayloadRendered(true);
   };
 
-  const canConfirm = Boolean(preview && preview.payload_xml && payloadRendered && !preview.existing_docket_number && !busy && !result);
+  const alreadyPast = pastPushOutSentence(facts?.summary);
+  const canConfirm = Boolean(preview && preview.payload_xml && payloadRendered && !preview.existing_docket_number && !alreadyPast && !busy && !result);
   const batchHref = `/production/batches/${unitId}`;
 
   async function confirm() {
@@ -118,6 +140,9 @@ export default function PushOutConfirmPage() {
             {preview.existing_docket_number ? (
               <div style={{ color: 'var(--sg-danger)' }}>Already in DocketManager as order #{preview.existing_docket_number}; it will not be sent again.</div>
             ) : null}
+            {alreadyPast ? (
+              <div style={{ color: 'var(--sg-danger)' }} data-testid="past-push-out">{alreadyPast}</div>
+            ) : null}
           </div>
           <div
             role="status"
@@ -133,8 +158,15 @@ export default function PushOutConfirmPage() {
               {payloadTitle(preview)}
             </h2>
             {preview.payload_problem ? (
-              <div role="alert" style={{ color: 'var(--sg-danger)' }}>
-                The Docket order cannot be built: {preview.payload_problem}
+              <div role="alert" style={{ color: 'var(--sg-danger)', display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="payload-missing">
+                <span>{missingText(preview)}</span>
+                <span style={{ fontSize: 13 }}>
+                  Teaky support sets it for the shop; the shop's current setup shows in{' '}
+                  <Link to="/settings/floor" style={{ color: 'inherit', textDecoration: 'underline' }} data-testid="payload-missing-link">
+                    Production settings
+                  </Link>
+                  . The button stays off until it is set.
+                </span>
               </div>
             ) : preview.payload && preview.payload_xml ? (
               <>
@@ -183,7 +215,7 @@ export default function PushOutConfirmPage() {
               <button type="button" onClick={() => navigate(batchHref)} style={{ ...btn, alignSelf: 'flex-start' }}>
                 Not now
               </button>
-              <span style={{ fontSize: 13, color: 'var(--sg-muted)', alignSelf: 'flex-start' }}>{canConfirm ? 'Nothing moves until you press the button.' : 'The button stays off until the Docket order above has rendered.'}</span>
+              <span style={{ fontSize: 13, color: 'var(--sg-muted)', alignSelf: 'flex-start' }}>{canConfirm ? 'Nothing moves until you press the button.' : alreadyPast ? alreadyPast : 'The button stays off until the Docket order above has rendered.'}</span>
             </div>
           )}
           {/* One home (overnight dispatch item 3; word 27 Nov 2026): proposals live on the batch page and the Batches page, not here. */}

@@ -43,7 +43,7 @@ export async function switchToShop(organizationId: string): Promise<void> {
  * once (#272) and clears this browser. Shop selection (ruling 3 Dec 2026):
  * the current shop's name is always shown beside the avatar, and a person who
  * holds roles in more than one shop switches here. */
-export default function AccountMenu({ showSettings = true, onDark = false }: { showSettings?: boolean; onDark?: boolean }) {
+export default function AccountMenu({ showSettings = true, onDark = false, shopInHeader = true }: { showSettings?: boolean; onDark?: boolean; shopInHeader?: boolean }) {
   const auth = useOptionalAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -110,7 +110,7 @@ export default function AccountMenu({ showSettings = true, onDark = false }: { s
 
   return (
     <div ref={ref} className="relative flex items-center gap-2" data-testid="account-menu">
-      {currentShop ? (
+      {currentShop && shopInHeader ? (
         // F14 (walk 4 Dec 2026): which shop, in the header of every staff
         // page, labelled, from the session's own shops — never a stored name.
         <span
@@ -153,6 +153,14 @@ export default function AccountMenu({ showSettings = true, onDark = false }: { s
             {identity.displayName && identity.email ? (
               <p className="truncate text-xs text-gray-500" data-testid="account-menu-email">
                 {identity.email}
+              </p>
+            ) : null}
+            {currentShop ? (
+              // W6 (Clayton's walk, 5 Dec 2026): the current shop's full name,
+              // wrapped, never cut — for every sign-in, one shop or several.
+              <p className="mt-1 text-xs text-gray-700" style={{ overflowWrap: 'anywhere' }} data-testid="account-menu-shop">
+                <span className="uppercase tracking-wide text-gray-500">Shop </span>
+                {currentShop.name}
               </p>
             ) : null}
           </div>
