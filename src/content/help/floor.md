@@ -38,7 +38,7 @@ For the person at a press, a cutter or the bench, and for whoever runs the Batch
 ## Pushing a batch out
 
 1. On a full batch press **Push out 12 →** (the batch number). On a batch with blanks the button reads **Push out with 6 blanks…**.
-2. The screen is headed **Push out 12 — confirm**. Check **Batch**, **Stock**, **Slots**, **Sheets per run**, **Blanks**, **Orders · lines** and **Docket send** ("Docket send is ON for this shop — …" or "Docket send is OFF for this shop: confirming records this push-out on the batch; nothing is sent to DocketManager.").
+2. The screen is headed **Push out 12 — confirm**. Check **Batch**, **Stock**, **Slots**, **Sheets per run**, **Blanks**, **Orders · lines** and **Sending to DocketManager** ("Sending to DocketManager is on for this shop: …" or "Sending to DocketManager is off for this shop: confirming records this push-out on the batch; nothing is sent.").
 3. **What goes with it** is the batch page's block: the job ticket with its button (**Open the ticket** or **Generate and open the ticket**), the imposed sheet, and how many lines have art.
 4. **The Docket order that would be sent** shows **Order**, **Customer**, **Item**, **POs**, **Cards** and the order text itself. Until the text has appeared the note reads "The button stays off until the Docket order above has rendered."
 5. Press **Push out 12**; beneath it, what pressing does: "Sends the Docket order and records its number on the batch" or "Records this push-out on the batch; nothing is sent". "Nothing moves until you press the button." **Not now** returns to the batch.

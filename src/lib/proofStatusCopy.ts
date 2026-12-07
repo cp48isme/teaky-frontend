@@ -52,6 +52,12 @@ export function proofSummarySentence(lines: LineItem[]): string | null {
   return `Proofs: ${parts.join(", ")}.`;
 }
 
+/** A proof's status in words on the staff side (7 Dec 2026, backend #411: the
+ * void withdraws an open proof). Unknown values read as themselves. */
+export function proofStatusWords(status: string): string {
+  return status === "withdrawn" ? "Withdrawn — the order was cancelled" : status;
+}
+
 /** True when the group's own awaiting_proof hold is still open. */
 export function awaitingProofHoldOpen(unit: Pick<ReleaseUnit, "holds">): boolean {
   return unit.holds.some((h) => h.reason === "awaiting_proof" && !h.cleared_at);

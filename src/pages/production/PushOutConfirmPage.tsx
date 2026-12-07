@@ -34,8 +34,8 @@ export function pastPushOutSentence(summary: Pick<BatchSummary, 'batch_number' |
 
 export function switchText(preview: Pick<PushOutPreview, 'docket_send_enabled' | 'docket_host'>): string {
   return preview.docket_send_enabled
-    ? `Docket send is ON for this shop — confirming sends this order to DocketManager at ${preview.docket_host ?? 'the configured site'} and records its number on the batch.`
-    : 'Docket send is OFF for this shop: confirming records this push-out on the batch; nothing is sent to DocketManager.';
+    ? `Sending to DocketManager is on for this shop: confirming sends this order to DocketManager at ${preview.docket_host ?? 'the configured site'} and records its number on the batch.`
+    : 'Sending to DocketManager is off for this shop: confirming records this push-out on the batch; nothing is sent.';
 }
 
 /** What pressing the button does, as small text beneath it (word 28 Nov 2026). */

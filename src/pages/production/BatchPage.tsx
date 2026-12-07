@@ -24,6 +24,7 @@ import { RECORD_AGAIN, latestRecordedNotSent, recordedNotSentAuditLine, recorded
 import PathStrip from '../../components/production/PathStrip';
 import NoteButton from '../../components/production/NoteButton';
 import { addUnitNote } from '../../api/notes';
+import { SettlePushOnCancelled } from '../../components/orders/CancelledOrderLeftovers';
 
 export { artText };
 
@@ -39,6 +40,14 @@ export const PUSH_OUT_BLOCKED_STATES = new Set(['releasing', 'released']);
 
 export function pushable(b: BatchSummary): boolean {
   return !b.cancelled && !b.marked_done_at && !pastPushOut(b) && !holdBlocksPushOut(b) && !PUSH_OUT_BLOCKED_STATES.has(b.release_state ?? '') && b.used > 0;
+}
+
+/** 7 Dec 2026 (backend #411): what the server refuses on this batch, in its
+ * own sentence. Every change when all its orders are cancelled; push-out when
+ * any order on it is cancelled. The page shows no action the server refuses. */
+export function batchRefusals(facts: Pick<BatchPageFacts, 'changes_refused' | 'push_refused'>): { changes: string | null; push: string | null } {
+  const changes = facts.changes_refused?.trim() || null;
+  return { changes, push: changes ?? (facts.push_refused?.trim() || null) };
 }
 
 export function laneText(lane: string | null): string {
@@ -168,6 +177,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
   const title = b ? batchName(b) : 'Batch';
   const waiting = useMemo(() => (facts ? facts.audit : []), [facts]);
   const recorded = useMemo(() => (facts ? latestRecordedNotSent(facts.audit) : null), [facts]);
+  const refused = facts ? batchRefusals(facts) : { changes: null, push: null };
 
   return (
     <ProductionLayout readOnly={readOnly}>
@@ -192,7 +202,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
         <>
           {b.holds?.length ? (
             <section style={card} aria-label="Held" data-testid="batch-held">
-              <HeldNotice unitId={unitId} name={batchName(b)} holds={b.holds} canRelease={!readOnly} onReleased={() => void load()} />
+              <HeldNotice unitId={unitId} name={batchName(b)} holds={b.holds} canRelease={!readOnly && !refused.changes} onReleased={() => void load()} />
             </section>
           ) : null}
           <section style={card} aria-label="Batch facts" data-testid="batch-facts">
@@ -266,9 +276,21 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
               <h2 id="actions-heading" style={h2}>Actions</h2>
               {b.marked_done_at ? (
                 <ActionResult kind="done" testId="marked-done-line">{markedDoneLine(b, currentUserId())}</ActionResult>
+              ) : refused.changes ? (
+                <>
+                  <ActionResult kind="refused" testId="changes-refused">{refused.changes}</ActionResult>
+                  {/* Failure audit F2 / L11 (7 Dec 2026): a push left unsettled when every
+                      order was cancelled is still settled by a person, with a reason. */}
+                  {b.release_state === 'needs_human' || b.release_state === 'releasing' ? (
+                    <SettlePushOnCancelled unitId={unitId} name={batchName(b)} onSettled={load} />
+                  ) : null}
+                </>
               ) : (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                {pushable(b) ? (
+                {refused.push ? (
+                  <span style={{ fontSize: 14, color: 'var(--sg-danger)', flexBasis: '100%' }} data-testid="push-refused">{refused.push}</span>
+                ) : null}
+                {pushable(b) && !refused.push ? (
                   <Action leads="Opens the confirmation" testId="push-out-leads">
                     <button type="button" onClick={() => navigate(`/production/batches/${unitId}/push-out`)} style={{ ...btn, ...(b.full ? btnPrimary : {}) }} data-testid="push-out">
                       {recorded && !facts.docket_send_enabled ? RECORD_AGAIN : 'Push out'}
@@ -287,7 +309,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                     </button>
                   </Action>
                 ) : null}
-                {pushable(b) && !b.half ? (
+                {pushable(b) && !refused.push && !b.half ? (
                   <Action leads="Opens the form below" testId="propose-short-run-leads">
                     <a href="#proposals" style={{ ...btn, textDecoration: 'none', color: 'inherit', display: 'inline-flex', alignItems: 'center' }} data-testid="propose-short-run">
                       Propose a short run
@@ -317,7 +339,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
             />
           ) : null}
 
-          <ProposalsPanel targets={pushable(b) || !b.marked_done_at ? [{ target_kind: 'release_unit', target_id: unitId, label: batchName(b) }] : []} readOnly={readOnly} focusTargetId={unitId} />
+          <ProposalsPanel targets={!refused.changes && (pushable(b) || !b.marked_done_at) ? [{ target_kind: 'release_unit', target_id: unitId, label: batchName(b) }] : []} readOnly={readOnly} focusTargetId={unitId} />
 
           <section id="audit" style={card} aria-labelledby="audit-heading" data-testid="batch-audit">
             <h2 id="audit-heading" style={h2}>Audit trail</h2>

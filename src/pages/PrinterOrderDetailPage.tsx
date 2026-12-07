@@ -13,6 +13,7 @@ import OrderLinesPanel from "../components/orders/OrderLinesPanel";
 import OrderShippingPanel from "../components/orders/OrderShippingPanel";
 import OrderDetailsPanel from "../components/orders/OrderDetailsPanel";
 import OrderProofsPanel from "../components/orders/OrderProofsPanel";
+import CancelledOrderLeftovers from "../components/orders/CancelledOrderLeftovers";
 import { useOrderDetail } from "../hooks/orders/useOrderDetail";
 import { useOrderStatus } from "../hooks/orders/useOrderStatus";
 import { useOrderRelease } from "../hooks/orders/useOrderRelease";
@@ -102,6 +103,7 @@ export default function PrinterOrderDetailPage() {
         </div>
       ) : null}
       <OrderHeader order={order} release={release} />
+      {cancelled ? <CancelledOrderLeftovers order={order} onChanged={reload} /> : null}
       {cancelled ? null : (
         <OrderReleasePanel
           order={order}
