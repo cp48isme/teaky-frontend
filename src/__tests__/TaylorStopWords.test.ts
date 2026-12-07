@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { holdBlocksPushOut, holdFix, holdReasonWords } from '../lib/holds';
-import { splitHeld } from '../lib/held';
+import { isTaylorStopped, splitHeld, taylorStoppedLine } from '../lib/held';
 import { rowsFromTaylor } from '../pages/production/AllChannelOrdersPage';
 import type { BatchSummary, OpenHold, TaylorPoolLine } from '../types/production';
 
@@ -36,23 +36,35 @@ describe('a Taylor row Taylor shows stopped', () => {
   it('reads "Not written" on All Channel Orders, not "needs a person"', () => {
     const [row] = rowsFromTaylor([stoppedRow], NOW);
     expect(row.status).toBe('Not written · Taylor shows it cancelled');
-    expect(row.statusKind).toBe('held');
+  });
+  it('is neither waiting nor held on All Channel Orders', () => {
+    const [row] = rowsFromTaylor([stoppedRow], NOW);
+    expect(row.statusKind).toBe('stopped');
+    expect(['unbatched', 'waiting', 'held']).not.toContain(row.statusKind);
   });
   it('a blocked row without a stop still reads as before', () => {
     const [row] = rowsFromTaylor([{ ...stoppedRow, taylor_stop: null }], NOW);
     expect(row.status).toBe('Held · needs a person on Held');
+    expect(row.statusKind).toBe('held');
   });
-  it('shows on Held with the server sentence, waiting on the channel', () => {
-    const lists = splitHeld([], [], [stoppedRow], NOW);
-    expect(lists.waitingForFact).toHaveLength(1);
-    const [row] = lists.waitingForFact;
-    expect(row.title).toBe('Taylor shows this PO stopped');
-    expect(row.waitingOn).toBe('the channel');
-    expect(row.detail).toBe(SENTENCE);
-    expect(row.order).toBe('W799001');
+  it('a stop only counts while the row is blocked', () => {
+    expect(isTaylorStopped(stoppedRow)).toBe(true);
+    expect(isTaylorStopped({ ...stoppedRow, canonical_state: 'written' })).toBe(false);
+    expect(isTaylorStopped({ ...stoppedRow, taylor_stop: undefined })).toBe(false);
   });
-  it('a shipped stop with no sentence still says what it is', () => {
-    const [row] = splitHeld([], [], [{ ...stoppedRow, taylor_stop: 'shipped', canonical_error: null }], NOW).waitingForFact;
-    expect(row.detail).toBe('Taylor shows this PO shipped; it is not written or batched.');
+});
+
+describe('Held lists what a person acts on', () => {
+  it('a stopped row is counted, never listed, and not in held', () => {
+    const artHeld: TaylorPoolLine = { ...stoppedRow, id: 't10', po: 'W799002', canonical_state: 'pending', taylor_stop: null, taylor_status: 'New', art_state: 'hold', art_error: '404 on the artwork link' };
+    const lists = splitHeld([], [], [stoppedRow, { ...stoppedRow, id: 't11', taylor_stop: 'shipped' }, artHeld], NOW);
+    expect(lists.taylorStopped).toBe(2);
+    expect([...lists.waitingForFact, ...lists.needsDecision].map((r) => r.order)).toEqual(['W799002']);
+    expect(lists.counts.held).toBe(1);
+  });
+  it('the one line says how many, in words', () => {
+    expect(taylorStoppedLine(0)).toBeNull();
+    expect(taylorStoppedLine(1)).toBe('1 Taylor row is not written: Taylor shows it cancelled or shipped.');
+    expect(taylorStoppedLine(312)).toBe('312 Taylor rows are not written: Taylor shows them cancelled or shipped.');
   });
 });

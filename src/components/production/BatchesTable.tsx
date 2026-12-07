@@ -114,7 +114,7 @@ export default function BatchesTable({
                 <td style={td}>{readOnly ? (b.tags ?? []).join(', ') : <BatchTagEditor batch={b} options={shopTags} onWritten={onTagsWritten} />}</td>
                 <td style={td}>
                   <div>{stateText(b)}</div>
-                  {closedLine(b) ? <div style={{ fontSize: 12, color: 'var(--sg-muted)' }} data-testid="closed-line">{closedLine(b)}</div> : null}
+                  {closedLine(b) ? <div style={{ fontSize: 12, color: 'var(--sg-muted)' }} data-testid="closed-line" title="Open the batch to reopen it.">{closedLine(b)}</div> : null}
                   <PathStrip path={b.path} compact testId="batch-row-path" />
                 </td>
               </tr>

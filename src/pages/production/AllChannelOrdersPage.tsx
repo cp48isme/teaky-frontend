@@ -5,7 +5,7 @@ import { listPrinterOrders, listShopTags, updateOrder } from '../../api/orders';
 import { listBatches, listTaylorPool, listTaylorPulls } from '../../api/production';
 import { listHeldQueue } from '../../api/releaseUnits';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
-import { reasonMeta } from '../../lib/held';
+import { isTaylorStopped, reasonMeta } from '../../lib/held';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import ProductionLayout from '../../components/production/ProductionLayout';
 import ActionResult from '../../components/production/ActionResult';
@@ -40,7 +40,7 @@ export interface OrderRow {
   slots: number;
   stock: string;
   status: string;
-  statusKind: 'placed' | 'unbatched' | 'held' | 'waiting' | 'released';
+  statusKind: 'placed' | 'unbatched' | 'held' | 'waiting' | 'released' | 'stopped';
   batch: number | null;
   batchUnitId: string | null;
   /** The order the line belongs to (null for a raw Taylor line not yet written) — the whereabouts link's target. */
@@ -84,6 +84,8 @@ const STATUS_PILL: Record<OrderRow['statusKind'], { background: string; color: s
   waiting: { background: 'var(--sg-warn-bg)', color: 'var(--sg-warn)' },
   unbatched: { background: 'var(--sg-warn-bg)', color: 'var(--sg-warn)' },
   released: { background: 'var(--sg-pill)', color: 'var(--sg-muted-2)' },
+  // Backend #416: Taylor shows the PO cancelled or shipped; never written, neither waiting nor held.
+  stopped: { background: 'var(--sg-pill)', color: 'var(--sg-muted-2)' },
 };
 
 /** Demo fix D2 (5 Dec 2026): a row's channel is the order's own source
@@ -220,7 +222,7 @@ export function rowsFromTaylor(lines: TaylorPoolLine[], now: Date): OrderRow[] {
     slots: slotsFor(l.cards),
     stock: l.stock || '',
     status:
-      l.canonical_state === 'blocked' && l.taylor_stop
+      isTaylorStopped(l)
         ? `Not written · Taylor shows it ${l.taylor_stop}`
         : l.canonical_state === 'blocked'
         ? 'Held · needs a person on Held'
@@ -229,7 +231,7 @@ export function rowsFromTaylor(lines: TaylorPoolLine[], now: Date): OrderRow[] {
         : l.art_state === 'hold'
           ? `Held · art: ${l.art_error ?? 'missing'}`
           : 'Waiting for a batch',
-    statusKind: l.canonical_state === 'blocked' || l.art_state === 'hold' ? 'held' : 'unbatched',
+    statusKind: isTaylorStopped(l) ? 'stopped' : l.canonical_state === 'blocked' || l.art_state === 'hold' ? 'held' : 'unbatched',
     batch: null,
     batchUnitId: null,
     orderId: null,

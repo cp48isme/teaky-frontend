@@ -31,8 +31,6 @@ export const REASONS: Record<string, { kind: HeldKind; title: string; waitingOn:
   ship_to_unparsed: { kind: 'decision', title: 'Ship-to address unreadable', waitingOn: 'you', clears: 'Fix the address', nextStep: 'A printer admin confirms the ship-to address, then clears the hold with a note giving the address agreed.' },
   // Backend #416 (7 Dec 2026): Taylor's own page shows the PO cancelled or shipped.
   channel_stopped: { kind: 'decision', title: 'Taylor shows this PO stopped', waitingOn: 'you', clears: 'Cancel or release', nextStep: 'Check the PO in Taylor; cancel the order, or release the hold with a note if it should still print.' },
-  // A pool row Taylor shows stopped is never written: nothing to do unless Taylor changes it.
-  taylor_stopped: { kind: 'fact', title: 'Taylor shows this PO stopped', waitingOn: 'the channel', clears: 'Written if Taylor changes it', nextStep: 'Nothing to do; it is not written or batched. A later pull that shows another status writes it.' },
   needs_config: { kind: 'decision', title: 'DocketManager setup missing', waitingOn: 'a person', clears: 'Clears on the next push-out', nextStep: "Teaky support completes the shop's DocketManager setup; the next push-out clears it." },
 };
 
@@ -77,10 +75,25 @@ export interface HeldRow {
 export interface HeldLists {
   waitingForFact: HeldRow[];
   needsDecision: HeldRow[];
+  /** Backend #416: Taylor pool rows Taylor shows cancelled or shipped. Never written,
+   * nothing to act on: counted, not listed, and not in counts.held. */
+  taylorStopped: number;
   counts: { held: number; fact: number; onYou: number; onRule: number };
 }
 
 const SPEC_CASE_PREFIX = 'product_key:';
+
+/** Backend #416 (7 Dec 2026): a pool row Taylor's own page shows cancelled or
+ * shipped is blocked and never written. Not waiting, not held. */
+export function isTaylorStopped(line: Pick<TaylorPoolLine, 'taylor_stop' | 'canonical_state'>): boolean {
+  return Boolean(line.taylor_stop) && line.canonical_state === 'blocked';
+}
+
+/** The one line Held shows for them, or null when there are none. */
+export function taylorStoppedLine(count: number): string | null {
+  if (count <= 0) return null;
+  return `${count} Taylor row${count === 1 ? ' is' : 's are'} not written: Taylor shows ${count === 1 ? 'it' : 'them'} cancelled or shipped.`;
+}
 
 export function productKeyOf(hold: QueueHold): string | null {
   if (hold.case_key && hold.case_key.startsWith(SPEC_CASE_PREFIX)) return hold.case_key.slice(SPEC_CASE_PREFIX.length);
@@ -107,6 +120,7 @@ function lineSummary(order: Order | undefined, lineItemId: string | null): strin
 export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: TaylorPoolLine[], now: Date = new Date()): HeldLists {
   const byOrder = new Map(orders.map((o) => [o.id, o]));
   const rows: HeldRow[] = [];
+  let taylorStopped = 0;
   for (const entry of entries) {
     for (const hold of entry.open_holds) {
       const meta = reasonMeta(hold.reason);
@@ -138,31 +152,10 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
     }
   }
   for (const line of taylor) {
-    if (line.taylor_stop && line.canonical_state === 'blocked') {
-      // Backend #416: the row stays in the pool with Taylor's reason.
-      const stopped = REASONS.taylor_stopped;
-      rows.push({
-        key: `taylor-stop:${line.id}`,
-        kind: stopped.kind,
-        reason: 'taylor_stopped',
-        title: stopped.title,
-        waitingOn: stopped.waitingOn,
-        clears: stopped.clears,
-        nextStep: stopped.nextStep,
-        order: line.po,
-        orderId: null,
-        summary: `Taylor · ${line.product} · ${line.quantity} × ${line.pack}${line.stock ? ` · ${line.stock}` : ''}`,
-        detail: line.canonical_error || `Taylor shows this PO ${line.taylor_stop}; it is not written or batched.`,
-        ageSeconds: Math.max(0, Math.floor((now.getTime() - new Date(line.received_at).getTime()) / 1000)),
-        unitId: null,
-        holdId: null,
-        productKey: null,
-        lineItemId: null,
-        taylorLineId: null,
-        portalId: null,
-        description: line.product,
-        path: null,
-      });
+    if (isTaylorStopped(line)) {
+      // Fable on fe #193: Held lists what a person acts on; a stopped PO needs
+      // nothing, so it is counted (one line on the page), never a row.
+      taylorStopped += 1;
       continue;
     }
     if (line.art_state !== 'hold') continue;
@@ -196,6 +189,7 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
   return {
     waitingForFact,
     needsDecision,
+    taylorStopped,
     counts: {
       held: rows.length,
       fact: waitingForFact.length,

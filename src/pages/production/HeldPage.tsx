@@ -13,7 +13,7 @@ import PathStrip from '../../components/production/PathStrip';
 import ActionResult from '../../components/production/ActionResult';
 import { ageText } from '../../lib/production';
 import { releaseStateWords } from '../../lib/orderWords';
-import { onePressResolution, reasonMeta, splitHeld, stockChoices, type HeldRow } from '../../lib/held';
+import { onePressResolution, reasonMeta, splitHeld, stockChoices, taylorStoppedLine, type HeldRow } from '../../lib/held';
 import type { Order } from '../../types/order';
 import type { OpenHold, ProductionSettings, SpecSuggestion, StockEvidence, TaylorPoolLine, TaylorPull } from '../../types/production';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
@@ -458,6 +458,13 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
       {noRole ? <NoFloorRole /> : null}
+      {taylorStoppedLine(lists.taylorStopped) ? (
+        // Fable on fe #193: a stopped Taylor PO is never written and needs nothing; one line, not rows.
+        <div style={{ fontSize: 14, color: 'var(--sg-muted)' }} data-testid="held-taylor-stopped">
+          {taylorStoppedLine(lists.taylorStopped)}{' '}
+          <Link to="/production/orders" style={{ color: colors.vein }}>See them on All Channel Orders</Link>
+        </div>
+      ) : null}
       {notice ? <ActionResult kind="done">{notice}</ActionResult> : null}
       {batchParam ? (
         <div style={{ fontSize: 14, color: 'var(--sg-muted)' }} data-testid="held-batch-filter">
