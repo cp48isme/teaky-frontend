@@ -35,7 +35,7 @@ describe('OrderTaxPanel', () => {
   });
 
   it('says why and offers the three ways', () => {
-    render(<OrderTaxPanel order={order} onChanged={() => {}} />);
+    render(<OrderTaxPanel order={order} onChanged={() => {}} canSettle />);
     expect(screen.getByTestId('order-tax')).toHaveTextContent(
       'This order was placed, but tax could not be calculated: Stripe Tax answered an error (Timeout).',
     );
@@ -47,7 +47,7 @@ describe('OrderTaxPanel', () => {
   it('recalculate sends no amount and no reason', async () => {
     const user = userEvent.setup();
     const onChanged = vi.fn();
-    render(<OrderTaxPanel order={order} onChanged={onChanged} />);
+    render(<OrderTaxPanel order={order} onChanged={onChanged} canSettle />);
     await user.click(screen.getByTestId('tax-way-recalculate'));
     await user.click(screen.getByTestId('tax-settle'));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
@@ -56,7 +56,7 @@ describe('OrderTaxPanel', () => {
 
   it('entering the tax needs money and a reason of 3 characters or more', async () => {
     const user = userEvent.setup();
-    render(<OrderTaxPanel order={order} onChanged={() => {}} />);
+    render(<OrderTaxPanel order={order} onChanged={() => {}} canSettle />);
     await user.click(screen.getByTestId('tax-way-enter'));
     const save = screen.getByTestId('tax-settle');
     expect(save).toBeDisabled();
@@ -76,7 +76,7 @@ describe('OrderTaxPanel', () => {
 
   it('tax-exempt needs a reason and sends no amount', async () => {
     const user = userEvent.setup();
-    render(<OrderTaxPanel order={order} onChanged={() => {}} />);
+    render(<OrderTaxPanel order={order} onChanged={() => {}} canSettle />);
     await user.click(screen.getByTestId('tax-way-exempt'));
     expect(screen.getByTestId('tax-settle')).toBeDisabled();
     await user.type(screen.getByLabelText('Why'), 'certificate on file');
@@ -84,6 +84,15 @@ describe('OrderTaxPanel', () => {
     await waitFor(() =>
       expect(settleOrderTax).toHaveBeenLastCalledWith('o-1', { way: 'exempt', reason: 'certificate on file' }),
     );
+  });
+
+  it('a role without the pricing permission reads, with no actions', () => {
+    render(<OrderTaxPanel order={order} onChanged={() => {}} canSettle={false} />);
+    expect(screen.getByTestId('order-tax')).toHaveTextContent('tax could not be calculated');
+    expect(screen.getByTestId('tax-ask-admin')).toHaveTextContent('Ask a shop admin to settle the tax.');
+    expect(screen.queryByTestId('tax-way-recalculate')).toBeNull();
+    expect(screen.queryByTestId('tax-way-enter')).toBeNull();
+    expect(screen.queryByTestId('tax-way-exempt')).toBeNull();
   });
 
   it('reads an amount as money 0 or more', () => {

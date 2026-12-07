@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { settleOrderTax } from "../../api/orders";
+import { canAnswerMoney } from "../../lib/roles";
 import type { Order, TaxSettlementWay } from "../../types/order";
 
 /** Clayton, 7 Dec 2026 16:05: "a 'tax could not be calculated' hold clears
@@ -32,9 +33,12 @@ export function taxAmount(typed: string): string | null {
 export default function OrderTaxPanel({
   order,
   onChanged,
+  canSettle = canAnswerMoney(),
 }: {
   order: Pick<Order, "id" | "release_units">;
   onChanged: () => void;
+  /** Fable on #425: the server takes pricing:answer; others read only. */
+  canSettle?: boolean;
 }) {
   const [way, setWay] = useState<TaxSettlementWay | null>(null);
   const [amount, setAmount] = useState("");
@@ -96,11 +100,17 @@ export default function OrderTaxPanel({
       <p className="mt-1">
         This order was placed, but {detail}. It goes no further until the tax is settled one of these ways.
       </p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {choice("recalculate", "Recalculate the tax")}
-        {choice("enter", "Enter the tax")}
-        {choice("exempt", "Tax-exempt")}
-      </div>
+      {canSettle ? (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {choice("recalculate", "Recalculate the tax")}
+          {choice("enter", "Enter the tax")}
+          {choice("exempt", "Tax-exempt")}
+        </div>
+      ) : (
+        <p className="mt-2" data-testid="tax-ask-admin">
+          Ask a shop admin to settle the tax.
+        </p>
+      )}
       {way === "enter" ? (
         <label className="mt-2 block">
           Tax amount ($)

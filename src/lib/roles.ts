@@ -135,6 +135,13 @@ export function canEditCompany(roles: string[] = currentRoles()): boolean {
   return roles.includes('printer_admin') || roles.includes('super_admin');
 }
 
+/** Who may answer money on an order: a price hold, and since 7 Dec 2026 a
+ * held order's tax (backend #425). The roles that hold pricing:answer on the
+ * server: the printer_admin (and the platform's super_admin). */
+export function canAnswerMoney(roles: string[] = currentRoles()): boolean {
+  return roles.includes('printer_admin') || roles.includes('super_admin');
+}
+
 /** The shop admin surface (t03, ruled 19 Nov 2026) is the printer_admin's:
  * team:manage. The shadow_reader never sees it; buyers never do. */
 export function canAdministerShop(roles: string[] = currentRoles()): boolean {
