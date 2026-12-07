@@ -6,8 +6,10 @@ import { PATH_STEPS } from "../types/path";
  * server's `order_status_rules.py`: a button the server would refuse is not
  * shown.
  *
- * - A channel order's status follows its batches: no status buttons, and no
- *   production-status buttons; the page says where it stands instead.
+ * The rules cover portal and managed orders. A channel order (Taylor,
+ * PageDNA, Inspire) keeps its buttons until the SHIPPING build ships it from
+ * its finished units or by hand with a reason (Fable on #424); the page also
+ * says where its batches stand, read-only.
  * - "approved" waits for the proof: hidden while a line needs one that is
  *   not approved (approving the proof moves the order by itself).
  * - A move forward waits for the order's own lines: hidden while one is
@@ -23,7 +25,7 @@ const FORWARD = new Set([
   "completed",
 ]);
 
-export function statusFollowsUnits(order: Pick<Order, "channel">): boolean {
+export function isChannelOrder(order: Pick<Order, "channel">): boolean {
   return !HAND_STATUS_CHANNELS.has(order.channel ?? "standard");
 }
 
@@ -59,7 +61,7 @@ function linesNotReady(order: Order): boolean {
 
 /** The next statuses a person may set by hand, from the screen's table. */
 export function statusesOffered(order: Order, next: string[]): string[] {
-  if (statusFollowsUnits(order)) return [];
+  if (isChannelOrder(order)) return next;
   const notReady = linesNotReady(order);
   return next.filter((status) => {
     if (status === "approved") return !proofWaiting(order);
@@ -83,10 +85,11 @@ const STEP_RANK: Record<PathStep, number> = {
   cancelled: 6,
 };
 
-/** Where a channel order stands: the least advanced of its live units, as
- * the server's `order_path` composes it; null when no unit carries a path. */
-export function followsUnitsSentence(order: Order): string | null {
-  if (!statusFollowsUnits(order)) return null;
+/** Where a channel order's batches stand, read-only: the least advanced of
+ * its live units, as the server's `order_path` composes it; null for a
+ * portal order or when no unit carries a path. */
+export function batchesStandSentence(order: Order): string | null {
+  if (!isChannelOrder(order)) return null;
   const steps = (order.release_units ?? [])
     .filter((unit) => unit.cancelled_at === null && unit.path)
     .map((unit) => unit.path!.step)
@@ -95,7 +98,5 @@ export function followsUnitsSentence(order: Order): string | null {
     steps.length > 0
       ? STEP_LABEL[steps.reduce((a, b) => (STEP_RANK[a] <= STEP_RANK[b] ? a : b))]
       : null;
-  return where
-    ? `Its status follows its batches; it stands at: ${where}.`
-    : "Its status follows its batches.";
+  return where ? `Its batches stand at: ${where}.` : null;
 }

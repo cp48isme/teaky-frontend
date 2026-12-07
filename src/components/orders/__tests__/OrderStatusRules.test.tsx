@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OrderStatusActions } from "../OrderHeader";
 import { anOrder } from "./orderFixture";
-import { statusesOffered, statusFollowsUnits } from "../../../lib/orderStatusRules";
+import { isChannelOrder, statusesOffered } from "../../../lib/orderStatusRules";
 
 /** W4 and W5 (Clayton, 7 Dec 2026 15:40): a status button the server would
  * refuse from a person is not shown. */
@@ -38,27 +38,27 @@ const unit = (over: Record<string, unknown> = {}) =>
     ...over,
   }) as never;
 
-describe("a channel order follows its batches", () => {
-  it("a Taylor order gets no status buttons and says where it stands", () => {
+describe("a channel order keeps its buttons until the SHIPPING build", () => {
+  it("a Taylor order is offered its moves unfiltered and says where its batches stand", () => {
     const order = anOrder({
       status: "submitted",
       channel: "taylor",
+      line_items: [line({ needs_proof: true, proof_status: "pending" })],
       release_units: [unit({ path: { step: "batched", since: null, waiting_on: [] } })],
     });
     render(<OrderStatusActions order={order} status={statusActions()} />);
-    expect(screen.queryByRole("button", { name: "approved" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "pending approval" })).toBeNull();
-    expect(screen.getByTestId("status-follows-units")).toHaveTextContent(
-      "Its status follows its batches; it stands at: Batched.",
+    expect(screen.getByRole("button", { name: "approved" })).toBeInTheDocument();
+    expect(screen.getByTestId("batches-stand")).toHaveTextContent(
+      "Its batches stand at: Batched.",
     );
-    expect(statusFollowsUnits(order)).toBe(true);
+    expect(isChannelOrder(order)).toBe(true);
   });
 
-  it("a portal order keeps its buttons and no follows line", () => {
+  it("a portal order keeps its buttons and shows no batches line", () => {
     const order = anOrder({ status: "approved", channel: "standard" });
     render(<OrderStatusActions order={order} status={statusActions()} />);
     expect(screen.getByRole("button", { name: "in production" })).toBeInTheDocument();
-    expect(screen.queryByTestId("status-follows-units")).toBeNull();
+    expect(screen.queryByTestId("batches-stand")).toBeNull();
   });
 });
 

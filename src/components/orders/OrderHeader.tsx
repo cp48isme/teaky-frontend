@@ -3,7 +3,7 @@ import RequiredHint from '../ui/RequiredHint';
 import type { ReleaseDescription } from "../../lib/releaseCopy";
 import Breadcrumbs from "../ui/Breadcrumbs";
 import type { OrderStatusActions } from "../../hooks/orders/useOrderStatus";
-import { followsUnitsSentence, statusesOffered } from "../../lib/orderStatusRules";
+import { batchesStandSentence, statusesOffered } from "../../lib/orderStatusRules";
 
 const STATUS_COLORS: Record<string, string> = {
   submitted: "bg-blue-100 text-blue-800",
@@ -104,13 +104,12 @@ export function OrderStatusActions({ order, status }: Omit<Props, "release">) {
   // F1 (6 Dec 2026): a status change never cancels; the server refuses
   // "cancelled" on the status route. Cancel Order (a reason, the void) is the
   // one path, so no status button ever offers it.
-  // W4/W5 (7 Dec 2026): only the moves the server takes from a person; a
-  // channel order follows its batches and gets none.
+  // W4/W5 (7 Dec 2026): only the moves the server takes from a person.
   const nextStatuses = statusesOffered(
     order,
     (VALID_TRANSITIONS[order.status] || []).filter((s) => s !== "cancelled"),
   );
-  const followsUnits = followsUnitsSentence(order);
+  const batchesStand = batchesStandSentence(order);
   const {
     handleStatusTransition,
     showCancelModal,
@@ -145,9 +144,9 @@ export function OrderStatusActions({ order, status }: Omit<Props, "release">) {
         </div>
       )}
 
-      {followsUnits && order.status !== "cancelled" && (
-        <p data-testid="status-follows-units" className="text-sm text-gray-600">
-          {followsUnits}
+      {batchesStand && order.status !== "cancelled" && (
+        <p data-testid="batches-stand" className="text-sm text-gray-600">
+          {batchesStand}
         </p>
       )}
 

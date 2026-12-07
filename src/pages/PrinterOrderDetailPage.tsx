@@ -8,7 +8,6 @@ import OrderHeader, { OrderStatusActions } from "../components/orders/OrderHeade
 import OrderReleasePanel from "../components/orders/OrderReleasePanel";
 import OrderDocketPanel from "../components/orders/OrderDocketPanel";
 import OrderProductionStatusPanel from "../components/orders/OrderProductionStatusPanel";
-import { statusFollowsUnits } from "../lib/orderStatusRules";
 import OrderSummaryPanel from "../components/orders/OrderSummaryPanel";
 import OrderLinesPanel from "../components/orders/OrderLinesPanel";
 import OrderShippingPanel from "../components/orders/OrderShippingPanel";
@@ -90,11 +89,8 @@ export default function PrinterOrderDetailPage() {
   }
 
   const cancelled = isCancelledOrder(order);
-  // W5 (7 Dec 2026): a channel order's production follows its batches.
   const showProductionStatus =
-    !cancelled &&
-    !statusFollowsUnits(order) &&
-    ["approved", "in_production"].includes(order.status);
+    !cancelled && ["approved", "in_production"].includes(order.status);
   const release = cancelled ? null : describeRelease(order, releaseActions.sync);
 
   return (
