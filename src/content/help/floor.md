@@ -42,7 +42,7 @@ For the person at a press, a cutter or the bench, and for whoever runs the Batch
 3. **What goes with it** is the batch page's block: the job ticket with its button (**Open the ticket** or **Generate and open the ticket**), the imposed sheet, and how many lines have art.
 4. **The Docket order that would be sent** shows **Order**, **Customer**, **Item**, **POs**, **Cards** and the order text itself. Until the text has appeared the note reads "The button stays off until the Docket order above has rendered."
 5. Press **Push out 12**; beneath it, what pressing does: "Sends the Docket order and records its number on the batch" or "Records this push-out on the batch; nothing is sent". "Nothing moves until you press the button." **Not now** returns to the batch.
-6. On success: "Pushed out. Docket order 85954 recorded on batch 12." If Docket's answer could not be read: "Sent, but DocketManager's answer needs a person: …". If nothing was sent: "Not sent: …".
+6. On success: "Pushed out. Docket order 85954 recorded on batch 12." If Docket's answer could not be read: "Sent, but DocketManager's answer needs a person: …". With sending to DocketManager off: "Recorded, not sent. Sending to DocketManager is off for this shop." and "Teaky support turns sending on for this shop when DocketManager is ready." The batch then shows a **Recorded, not sent** badge with the time and who, stays pushable, and its button reads **Record again (sending is off)**. If nothing was sent for another reason: "Not sent: …".
 7. A batch already in Docket says "Already in DocketManager as order #…; it will not be sent again." and cannot be confirmed.
 8. **← Batches** at the top right goes back.
 

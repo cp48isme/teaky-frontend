@@ -6,6 +6,7 @@
  * mirroring the wording of the order-desk emails in email_service.py.
  */
 import type { OrderSyncStatus } from '../types/mis';
+import { ORDER_RECORDED_NOT_SENT, WHERE_TO_TURN_ON } from './recordedNotSent';
 
 export type SyncTone = 'ok' | 'hold' | 'failed' | 'pending' | 'none';
 
@@ -58,6 +59,16 @@ export function describeSync(status: OrderSyncStatus | null | undefined): SyncDe
       tone: 'hold',
       headline: 'Held in Teaky: nothing has been sent to DocketManager.',
       next: 'A changed order reaches DocketManager only when a person releases it, after the buyer approves the proof.',
+      reason: null,
+    };
+  }
+  if (s === 'not_sent') {
+    // D0 (5 Dec 2026): the shop's sending to DocketManager is off; the push was
+    // recorded and nothing was sent. Not a failure.
+    return {
+      tone: 'hold',
+      headline: ORDER_RECORDED_NOT_SENT,
+      next: WHERE_TO_TURN_ON,
       reason: null,
     };
   }

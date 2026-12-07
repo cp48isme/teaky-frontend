@@ -78,7 +78,7 @@ describe('push-out as one decision', () => {
     const button = await screen.findByRole('button', { name: /Push out 101/ });
     await userEvent.click(button);
     const result = await screen.findByTestId('push-result');
-    expect(result).toHaveTextContent('Not sent: docket_send_enabled is false');
+    expect(result).toHaveTextContent('Recorded, not sent. Sending to DocketManager is off for this shop.');
     expect(result).toHaveTextContent('abc123def456abc123def456');
     expect(within(result).getByTestId('audit-link')).toHaveAttribute('href', '/production/batches/u-101#audit');
     expect(within(result).getByTestId('back-to-batch')).toHaveAttribute('href', '/production/batches/u-101');

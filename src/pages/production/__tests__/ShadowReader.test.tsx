@@ -81,14 +81,16 @@ describe('the shadow_reader role', () => {
       </MemoryRouter>,
     );
     const table = await screen.findByTestId('read-only-held');
-    expect(table).toHaveTextContent('holds by reason: stock_unknown 1 · art_missing 1');
+    expect(table).toHaveTextContent('holds by reason: Stock unknown 1 · No art file yet 1');
     expect(table).toHaveTextContent('B4N8TJ2P');
     expect(table).toHaveTextContent('single_source');
     expect(await screen.findByTestId('held-stock_unknown')).toHaveTextContent('Stock unknown');
     expect(screen.queryByTestId('decision-stock_unknown')).toBeNull();
     expect(screen.queryByRole('button', { name: /answer and place it/ })).toBeNull();
     expect(screen.queryByText('fetch now')).toBeNull();
-    await waitFor(() => expect(screen.getByText(/No art file yet/)).toBeInTheDocument());
+    // D4 (5 Dec 2026): the queue table now names reasons in words too, so the
+    // art row is the match outside the table.
+    await waitFor(() => expect(screen.getAllByText(/No art file yet/).filter((el) => !table.contains(el))).toHaveLength(1));
     expect(listPrinterOrders).not.toHaveBeenCalled();
     expect(getProductionSettings).not.toHaveBeenCalled();
     expect(getSpecSuggestion).not.toHaveBeenCalled();
