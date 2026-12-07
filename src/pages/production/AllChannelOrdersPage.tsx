@@ -114,6 +114,22 @@ export function arrivalText(lastPull: TaylorPull | null | undefined): string {
   return `${ARRIVAL_SENTENCE} Last pull ${receivedText(lastPull.finished_at ?? lastPull.started_at)} · ${n} order${n === 1 ? '' : 's'}.`;
 }
 
+/** zj3d (Deploy 4, 7 Dec 2026): the tile says what the header says. Portal
+ * orders arrive as placed; Taylor orders arrive when pulled, so the tile shows
+ * the last pull that brought orders back, never a claim of "minutes". */
+export function lastPullTileValue(lastPull: TaylorPull | null | undefined): string {
+  if (lastPull === undefined) return '—';
+  if (lastPull === null) return 'none yet';
+  return receivedText(lastPull.finished_at ?? lastPull.started_at);
+}
+
+export function lastPullTileNote(lastPull: TaylorPull | null | undefined): string {
+  if (lastPull === undefined) return 'pulls could not be read';
+  if (lastPull === null) return 'portal orders arrive as placed';
+  const n = lastPull.orders_seen;
+  return `${n} order${n === 1 ? '' : 's'} · portal orders arrive as placed`;
+}
+
 /** D4 #19 (5 Dec 2026): the held queue, as Held reads it, by line: a hold on a
  * line holds that line; a hold on a group with no line holds every line of its
  * order. The value is the hold's title in words. */
@@ -398,7 +414,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
         <Tile label="Waiting for a batch" value={String(waiting)} note={`${waitingOld} older than 2 days`} />
         <Tile label="In open batches" value={String(inOpen)} note={`${openBatches.length} batches, ${openBatches.filter((b) => b.full).length} full`} />
         <Tile label="Held" value={String(held)} note={held ? 'waiting on you' : 'nothing held'} color={held ? 'var(--sg-danger)' : undefined} />
-        <Tile label="Order → received" value={taylor.length ? 'minutes' : '—'} note="was 3.5 days by weekly pull" />
+        <Tile label="Last Taylor pull" value={lastPullTileValue(lastPull)} note={lastPullTileNote(lastPull)} />
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
       {noRole ? <NoFloorRole /> : null}
