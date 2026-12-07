@@ -38,7 +38,7 @@ const unit = (over: Record<string, unknown> = {}) =>
     ...over,
   }) as never;
 
-describe("a channel order keeps its buttons until the SHIPPING build", () => {
+describe("a channel order follows its batches", () => {
   it("a Taylor order is offered its moves unfiltered and says where its batches stand", () => {
     const order = anOrder({
       status: "submitted",
@@ -46,8 +46,12 @@ describe("a channel order keeps its buttons until the SHIPPING build", () => {
       line_items: [line({ needs_proof: true, proof_status: "pending" })],
       release_units: [unit({ path: { step: "batched", since: null, waiting_on: [] } })],
     });
-    render(<OrderStatusActions order={order} status={statusActions()} />);
-    expect(screen.getByRole("button", { name: "approved" })).toBeInTheDocument();
+    // onShipped as the page passes it; "submitted" is a status a channel
+    // order may be marked shipped from.
+    render(<OrderStatusActions order={order} status={statusActions()} onShipped={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "approved" })).toBeNull();
+    expect(screen.getByTestId("status-follows-units")).toBeInTheDocument();
+    expect(screen.getByTestId("mark-shipped-open")).toBeInTheDocument();
     expect(screen.getByTestId("batches-stand")).toHaveTextContent(
       "Its batches stand at: Batched.",
     );

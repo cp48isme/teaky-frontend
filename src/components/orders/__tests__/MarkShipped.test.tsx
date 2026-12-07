@@ -40,6 +40,8 @@ function detailsForm() {
     setRgiOrderNumber: vi.fn(),
     notes: "",
     setNotes: vi.fn(),
+    staffNote: "",
+    setStaffNote: vi.fn(),
     handleSaveDetails: vi.fn(),
     handleSaveTags: vi.fn(),
     downloadingInvoice: false,
