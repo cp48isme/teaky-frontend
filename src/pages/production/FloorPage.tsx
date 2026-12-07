@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import NotePlacedLines from '../../components/production/NotePlacedLines';
 import { ApiError } from '../../api/client';
 import { getStationView, holdFromStation, listStationScans, resolveBarcode, scanArrived, scanDone, undoScan } from '../../api/production';
 import { clearUnitHold } from '../../api/releaseUnits';
@@ -570,6 +571,7 @@ export default function FloorPage() {
                   ) : null}
                 </div>
               ) : null}
+              <NotePlacedLines rows={card.note_placed} tone="dark" />
               {card.line_holds?.length ? (
                 <div data-testid="station-line-holds" role="note" style={{ fontSize: 15, color: 'var(--sg-paper)', borderLeft: '3px solid var(--sg-danger)', paddingLeft: 10 }}>
                   {lineHoldSentence(card.line_holds)}

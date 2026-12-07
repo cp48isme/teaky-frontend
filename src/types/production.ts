@@ -132,7 +132,22 @@ export interface DocketPayloadView {
   cards: number;
 }
 
+/** W12 (backend #430): a line placed on a batch on a person's note. */
+export interface NotePlacedLine {
+  line_item_id: string;
+  order_number: string;
+  reason: string;
+  what: string;
+  note: string | null;
+  cleared_by: string | null;
+  cleared_at: string | null;
+  no_art_file: boolean;
+  sentence: string;
+}
+
 export interface PushOutPreview {
+  /** Backend #430; absent before it. */
+  note_placed?: NotePlacedLine[];
   unit_id: string;
   batch_number: number;
   stock: string;
@@ -350,6 +365,8 @@ export interface BatchHold {
 }
 
 export interface StationView {
+  /** Backend #430; absent before it. */
+  note_placed?: NotePlacedLine[];
   unit_id: string;
   batch_number: number;
   stock: string | null;

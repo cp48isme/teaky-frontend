@@ -89,3 +89,20 @@ describe('the floor shows only the scan the server will take', () => {
     expect(screen.queryByTestId('station-held-next')).toBeNull();
   });
 });
+
+describe('a line placed on a note (W12, backend #430)', () => {
+  it('the station card names it in the server\'s sentence', async () => {
+    card = base({
+      note_placed: [
+        { line_item_id: 'l1', order_number: 'W7001', reason: 'art_missing', what: 'no art file yet', note: 'Art is on the shared drive', cleared_by: 'CP', cleared_at: '2026-12-07T18:00:00Z', no_art_file: true, sentence: 'Placed on a note: no art file yet (W7001) — cleared by CP: Art is on the shared drive' },
+      ],
+    });
+    await scanTicket();
+    expect(screen.getByTestId('note-placed')).toHaveTextContent('Placed on a note: no art file yet (W7001) — cleared by CP: Art is on the shared drive');
+  });
+  it('shows nothing when the backend sends none', async () => {
+    card = base({});
+    await scanTicket();
+    expect(screen.queryByTestId('note-placed')).toBeNull();
+  });
+});

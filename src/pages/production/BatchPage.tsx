@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import NotePlacedLines from '../../components/production/NotePlacedLines';
 import ShopRefusal, { NoFloorRole } from '../../components/production/ShopRefusal';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getBatchPage } from '../../api/production';
@@ -191,6 +192,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
       {noRole ? <NoFloorRole /> : null}
       {notHere ? <ShopRefusal kind="not-member" what="batch" /> : null}
+      {facts ? <NotePlacedLines rows={facts.note_placed} /> : null}
       {!facts && !error && !noRole && !notHere ? <div style={{ color: 'var(--sg-muted)' }}>Loading…</div> : null}
       {facts && b ? (
         <>

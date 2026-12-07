@@ -1,4 +1,4 @@
-import type { BatchSummary } from './production';
+import type { BatchSummary, NotePlacedLine } from './production';
 
 /** The batch page's one read (overnight dispatch, 26 Nov 2026, item 1):
  * mirrors `models/schemas/batch_page.py` on the backend. */
@@ -48,5 +48,7 @@ export interface BatchPage {
    * it is cancelled. Absent from a backend older than #411. */
   changes_refused?: string | null;
   push_refused?: string | null;
+  /** Backend #430: lines placed on a person's note; absent before it. */
+  note_placed?: NotePlacedLine[];
   audit: BatchPageAuditEntry[];
 }

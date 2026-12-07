@@ -78,3 +78,18 @@ describe('the push-out confirmation', () => {
     expect(pushOut).toHaveBeenCalledTimes(1); // unchanged from the first test's one call
   });
 });
+
+describe('a line placed on a note (W12, backend #430)', () => {
+  it('the confirm page lists it before the Docket order', async () => {
+    renderPage();
+    resolvePreview({
+      ...preview,
+      note_placed: [
+        { line_item_id: 'l1', order_number: 'W1', reason: 'art_missing', what: 'no art file yet', note: null, cleared_by: 'CP', cleared_at: '2026-12-07T18:00:00Z', no_art_file: true, sentence: 'Placed on a note: no art file yet (W1) — cleared by CP.' },
+      ],
+    });
+    const row = await screen.findByTestId('note-placed-row');
+    expect(row).toHaveTextContent('Placed on a note: no art file yet (W1) — cleared by CP.');
+    expect(row).toHaveAttribute('data-no-art', 'true');
+  });
+});

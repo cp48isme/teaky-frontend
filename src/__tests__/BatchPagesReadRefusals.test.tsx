@@ -174,3 +174,15 @@ describe('a withdrawn proof', () => {
     expect(proofStatusWords('pending')).toBe('pending');
   });
 });
+
+describe('a line placed on a note (W12, backend #430)', () => {
+  it('the batch page names it in the server\'s sentence', async () => {
+    facts = base({
+      note_placed: [
+        { line_item_id: 'l1', order_number: 'W7001', reason: 'ship_to_incomplete', what: 'ship-to address incomplete', note: 'Confirmed by phone', cleared_by: 'CP', cleared_at: '2026-12-07T18:00:00Z', no_art_file: false, sentence: 'Placed on a note: ship-to address incomplete (W7001) — cleared by CP: Confirmed by phone' },
+      ],
+    });
+    mount();
+    expect(await screen.findByTestId('note-placed')).toHaveTextContent('Placed on a note: ship-to address incomplete (W7001) — cleared by CP: Confirmed by phone');
+  });
+});
