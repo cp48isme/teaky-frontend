@@ -104,7 +104,7 @@ describe('wording 8: a skipped push', () => {
       useOrderRelease('o1', { order: null, syncStatus: null, setOrder: vi.fn(), setSyncStatus: vi.fn(), reload: vi.fn(async () => {}), refreshSync: vi.fn() }),
     );
     act(() => result.current.handleManualPush());
-    await waitFor(() => expect(announce).toHaveBeenCalledWith('error', 'Push to DocketManager: Nothing was sent: DocketManager is not set up for this shop.'));
+    await waitFor(() => expect(announce).toHaveBeenCalledWith('error', 'Push to DocketManager: Nothing was sent to DocketManager.'));
     expect(announce).not.toHaveBeenCalledWith('success', expect.anything());
     expect(getOrderSyncStatus).not.toHaveBeenCalled();
   });

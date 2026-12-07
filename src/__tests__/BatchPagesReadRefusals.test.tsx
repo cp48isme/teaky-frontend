@@ -116,10 +116,10 @@ describe('the batch page reads what the server refuses', () => {
 });
 
 describe('Half batch (D4)', () => {
-  it('is not offered on a batch that needs a person or is waiting to retry', () => {
+  it('is not offered on a batch that needs a person (the server takes it on a retryable one)', () => {
     expect(halfBatchOffered({ ...summary, release_state: null } as BatchSummary)).toBe(true);
     expect(halfBatchOffered({ ...summary, release_state: 'needs_human' } as BatchSummary)).toBe(false);
-    expect(halfBatchOffered({ ...summary, release_state: 'retryable' } as BatchSummary)).toBe(false);
+    expect(halfBatchOffered({ ...summary, release_state: 'retryable' } as BatchSummary)).toBe(true);
   });
 });
 

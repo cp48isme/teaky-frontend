@@ -62,7 +62,7 @@ export function useOrderRelease(orderId: string | undefined, deps: Deps) {
       const answered = await manualPushOrder(id);
       // Wording 8 (functional audit A-G25, 7 Dec 2026): a skip is not a success.
       if (answered.status === "skipped") {
-        throw new Error("Nothing was sent: DocketManager is not set up for this shop.");
+        throw new Error("Nothing was sent to DocketManager.");
       }
       const status = await getOrderSyncStatus(id);
       setSyncStatus(status);
