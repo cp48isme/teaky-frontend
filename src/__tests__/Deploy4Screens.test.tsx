@@ -56,6 +56,9 @@ describe("y9p5: Push out follows the server's held rule", () => {
     expect(holdBlocksPushOut(batch({ holds: [hold({ reason: 'art_missing', line_item_id: 'l1' })] }))).toBe(false);
     expect(holdBlocksPushOut(batch({ holds: [] }))).toBe(false);
   });
+  it("the Docket setup hold never blocks it: the push-out clears it, as the server does", () => {
+    expect(holdBlocksPushOut(batch({ holds: [hold({ reason: 'needs_config' })] }))).toBe(false);
+  });
   it('the batch page offers no Push out on a held batch, and still does on a clear one', () => {
     expect(pushable(batch({ holds: [hold({})] }))).toBe(false);
     expect(pushable(batch({}))).toBe(true);
