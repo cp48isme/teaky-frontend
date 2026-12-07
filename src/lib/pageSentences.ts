@@ -38,7 +38,7 @@ export interface PageSentenceWords {
 }
 
 export const PAGE_SENTENCES: Record<PageKey, PageSentenceWords> = {
-  orders: { what: 'Every line from every channel, the moment it arrives. For anyone asking what has come in and what it waits on.' },
+  orders: { what: "Every line from every channel. Portal orders arrive as they're placed. Taylor orders arrive when pulled, and the last pull is named above. For anyone asking what has come in and what it waits on." },
   batches: { what: 'The press schedule: pooled lines grouped by stock into runs of 24. For whoever decides what prints next.' },
   batch: { what: 'One batch in full: its lines, what goes with it, its actions, its proposals, its record.' },
   'push-out': { what: 'The one confirmed decision that records a batch for the press; it goes to DocketManager only when sending is on for this shop.' },
