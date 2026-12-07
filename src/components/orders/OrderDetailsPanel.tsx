@@ -16,8 +16,8 @@ export default function OrderDetailsPanel({ order, form }: Props) {
     setTrackingNumber,
     rgiOrderNumber,
     setRgiOrderNumber,
-    notes,
-    setNotes,
+    staffNote,
+    setStaffNote,
     handleSaveDetails,
     handleSaveTags,
     downloadingInvoice,
@@ -54,12 +54,25 @@ export default function OrderDetailsPanel({ order, form }: Props) {
         />
       </div>
       <OrderTagsSection tags={order.tags ?? []} onSave={handleSaveTags} />
+      {/* Clayton, 7 Dec 2026 ("1 (b)"): the customer's own note is theirs and
+          shown as they wrote it; staff write in the internal note, which the
+          customer never sees. */}
+      <div data-testid="customer-note">
+        <div className="block text-xs font-medium text-gray-500">Customer's note</div>
+        <p className="mt-1 text-sm text-gray-700 whitespace-pre-wrap">
+          {order.notes?.trim() ? order.notes : "None"}
+        </p>
+      </div>
       <div>
-        <label className="block text-xs font-medium text-gray-500">Notes</label>
+        <label htmlFor="staff-note" className="block text-xs font-medium text-gray-500">
+          Internal note (staff only)
+        </label>
         <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          id="staff-note"
+          value={staffNote}
+          onChange={(e) => setStaffNote(e.target.value)}
           rows={2}
+          maxLength={2000}
           className="mt-1 block w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
         />
       </div>
