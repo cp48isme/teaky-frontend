@@ -1,7 +1,7 @@
 import { apiRequest, authenticatedFetch } from './client';
 import { fetchFailureWords } from '../lib/fetchWords';
 import type { BatchPage } from '../types/batchPage';
-import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, ScanUndoResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine, TaylorPull,
+import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, ScanUndoResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine, TaylorPull, PlacePoolResult,
   MarkPickedResult,
   StockedGoodsUnit,
   BarcodeResolution,
@@ -22,6 +22,12 @@ export async function getPushOutPreview(unitId: string): Promise<PushOutPreview>
 
 export async function pushOut(unitId: string): Promise<PushOutResult> {
   return apiRequest<PushOutResult>(`/release-units/${unitId}/push-out`, { method: 'POST' });
+}
+
+/** M11 (usability read, 5 Dec 2026): run the placer over the shop's waiting
+ * lines now — the run a pull makes, for lines that can be placed already. */
+export async function placeWaitingLines(): Promise<PlacePoolResult> {
+  return apiRequest<PlacePoolResult>('/intake/taylor/place-pool', { method: 'POST' });
 }
 
 /** The shop's Taylor pulls, latest first. */

@@ -17,7 +17,7 @@ export type WaitingOn = 'the channel' | 'the buyer' | 'you' | 'a shop rule' | 'a
 export const REASONS: Record<string, { kind: HeldKind; title: string; waitingOn: WaitingOn; clears: string; nextStep: string }> = {
   awaiting_proof: { kind: 'fact', title: 'Proof not approved', waitingOn: 'the buyer', clears: 'Clears on approval', nextStep: 'The buyer approves the proof in the portal; the hold clears on approval.' },
   art_missing: { kind: 'fact', title: 'No art file yet', waitingOn: 'the channel', clears: 'Clears itself', nextStep: "Add the art in the order's files; the hold clears when the file is there." },
-  art_ambiguous: { kind: 'decision', title: 'More than one art file', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin picks the one art file to print on the order.' },
+  art_ambiguous: { kind: 'decision', title: 'More than one art file', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin agrees which art file to print, then clears the hold with a note saying which file.' },
   art_preflight: { kind: 'decision', title: 'The art failed its check', waitingOn: 'you', clears: 'A new file', nextStep: "Prepress puts a corrected file in the order's files; a file that passes clears it." },
   stock_unknown: { kind: 'decision', title: 'Stock unknown', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin picks the stock here; one press clears it.' },
   stock_mixed: { kind: 'decision', title: 'Mixed stock', waitingOn: 'a shop rule', clears: 'Split or wait', nextStep: 'A printer admin splits it by stock here, or sets the shop rule.' },
@@ -27,8 +27,8 @@ export const REASONS: Record<string, { kind: HeldKind; title: string; waitingOn:
   batch_pending: { kind: 'fact', title: 'Waiting for its batch', waitingOn: 'the channel', clears: 'Clears when the batch forms', nextStep: 'Nothing to do; it clears when its batch forms.' },
   class_unknown: { kind: 'decision', title: 'Product type unknown', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin sorts it: a press run or stocked goods.' },
   needs_price: { kind: 'decision', title: 'No price yet', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin prices the line on Held.' },
-  ship_to_incomplete: { kind: 'decision', title: 'Ship-to address incomplete', waitingOn: 'you', clears: 'Fix the address', nextStep: 'A printer admin completes the ship-to address on the order.' },
-  ship_to_unparsed: { kind: 'decision', title: 'Ship-to address unreadable', waitingOn: 'you', clears: 'Fix the address', nextStep: 'A printer admin retypes the ship-to address on the order.' },
+  ship_to_incomplete: { kind: 'decision', title: 'Ship-to address incomplete', waitingOn: 'you', clears: 'Fix the address', nextStep: 'A printer admin confirms the full ship-to address, then clears the hold with a note giving the address agreed.' },
+  ship_to_unparsed: { kind: 'decision', title: 'Ship-to address unreadable', waitingOn: 'you', clears: 'Fix the address', nextStep: 'A printer admin confirms the ship-to address, then clears the hold with a note giving the address agreed.' },
   needs_config: { kind: 'decision', title: 'DocketManager setup missing', waitingOn: 'a person', clears: 'Clears on the next push-out', nextStep: "Teaky support completes the shop's DocketManager setup; the next push-out clears it." },
 };
 

@@ -15,6 +15,18 @@ import { roleLabel } from '../../lib/roles';
 import Spinner from '../../components/ui/Spinner';
 
 // Role words come from the one shared map (walk C5, 26 Nov 2026).
+/** M3 (usability read #6, 5 Dec 2026): what each role actually gets, the
+ * same words its invitation email uses; there is no default role. */
+export const ROLE_GETS: Record<string, string> = {
+  printer_admin: "Runs the shop's production — orders, batches, the floor and what is on hold — and its settings and team.",
+  store_creator: "Builds the shop's hotel ordering portals and their products, and sees the orders placed on them.",
+  sales_rep: "Looks after the hotel customers: their orders and proofs, and orders placed for them.",
+  sales_team_lead: "Leads the sales team: the hotel customers' orders and proofs, the team and the shop's reports.",
+  billing_contact: 'Handles billing — invoices and payments — and can read the orders.',
+  portal_admin: "Orders for one hotel on its portal and manages that portal's buyers.",
+  sub_portal_admin: 'Orders for one part of a hotel on its portal.',
+};
+
 const ROLE_OPTIONS = ['printer_admin', 'store_creator', 'sales_rep', 'sales_team_lead', 'billing_contact', 'portal_admin', 'sub_portal_admin'].map((value) => ({ value, label: roleLabel(value) }));
 
 export default function TeamPage() {
@@ -22,7 +34,7 @@ export default function TeamPage() {
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [loading, setLoading] = useState(true);
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState('sales_rep');
+  const [inviteRole, setInviteRole] = useState('');
   const [inviting, setInviting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -49,6 +61,7 @@ export default function TeamPage() {
     setInviting(true);
     setError('');
     try {
+      if (!inviteRole) return;
       await inviteMember({ email: inviteEmail, role: inviteRole });
       setInviteEmail('');
       await loadData();
@@ -140,16 +153,24 @@ export default function TeamPage() {
               onChange={(e) => setInviteRole(e.target.value)}
               className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
             >
+              <option value="" disabled>
+                Choose a role…
+              </option>
               {ROLE_OPTIONS.map((r) => (
                 <option key={r.value} value={r.value}>
                   {r.label}
                 </option>
               ))}
             </select>
+            {inviteRole ? (
+              <p className="mt-1 text-xs text-gray-600" data-testid="invite-role-gets">
+                {ROLE_GETS[inviteRole]}
+              </p>
+            ) : null}
           </div>
           <button
             type="submit"
-            disabled={inviting}
+            disabled={inviting || !inviteRole}
             className="rounded-md bg-teak-dark px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-teak disabled:opacity-50"
           >
             {inviting ? 'Sending...' : 'Send Invite'}
