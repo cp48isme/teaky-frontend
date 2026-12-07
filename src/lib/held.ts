@@ -61,7 +61,7 @@ export interface HeldRow {
   holdId: string | null;
   productKey: string | null;
   lineItemId: string | null;
-  /** A Taylor pool line held on its art: "fetch now" is the pull. */
+  /** A Taylor pool line held on its art: "fetch now" fetches this line's art (fix C). */
   taylorLineId: string | null;
   /** The order's portal and the product's name: the suggestion's same-customer and description evidence. */
   portalId: string | null;

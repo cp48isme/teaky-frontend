@@ -3,7 +3,7 @@ import RequiredHint from '../../components/ui/RequiredHint';
 import { NoFloorRole } from '../../components/production/ShopRefusal';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listPrinterOrders } from '../../api/orders';
-import { getBatchPage, getProductionSettings, getSpecSuggestion, getTaylorPull, listTaylorPool, pullTaylorNow, updateProductionSettings } from '../../api/production';
+import { fetchTaylorLineArt, getBatchPage, getProductionSettings, getSpecSuggestion, listTaylorPool, updateProductionSettings } from '../../api/production';
 import { clearUnitHold, listHeldQueue, splitHoldOnce } from '../../api/releaseUnits';
 import HeldNotice from '../../components/production/HeldNotice';
 import PriceAnswer from '../../components/production/PriceAnswer';
@@ -427,15 +427,17 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
   }
 
   async function fetchNow(row: HeldRow) {
+    if (!row.taylorLineId) return;
     setBusy(row.key);
     setPullNote(null);
     try {
-      // D7 (5 Dec 2026): follow the run to its end and say what happened.
-      const pull = await followPull(await pullTaylorNow(), getTaylorPull);
-      setPullNote(pullResultText(pull));
+      // Fix C (Clayton, 6 Dec 2026): this line's art only, never a pull of
+      // the whole window; the answer says what happened.
+      const result = await fetchTaylorLineArt(row.taylorLineId);
+      setPullNote(result.sentence);
       await load();
     } catch (e: unknown) {
-      setPullNote(e instanceof Error ? e.message : 'The pull was refused.');
+      setPullNote(e instanceof Error ? e.message : 'The fetch was refused.');
     } finally {
       setBusy(null);
     }
