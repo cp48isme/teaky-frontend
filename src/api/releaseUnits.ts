@@ -33,6 +33,23 @@ export async function linkUnit(
   });
 }
 
+/** 1b (backend #415, 7 Dec 2026): a person reopens a closed batch to new
+ * lines, with a reason (audited). */
+export interface ReopenToPlacementResult {
+  unit_id: string;
+  batch_number: number;
+  reopened_at: string;
+  reason: string;
+  lines_placed: number;
+}
+
+export async function reopenToPlacement(unitId: string, reason: string): Promise<ReopenToPlacementResult> {
+  return apiRequest<ReopenToPlacementResult>(`/release-units/${unitId}/reopen-to-placement`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+}
+
 export async function unitNotFound(unitId: string, reason?: string): Promise<ReleaseUnit> {
   return apiRequest<ReleaseUnit>(`/release-units/${unitId}/not-found`, reason
     ? { method: "POST", body: JSON.stringify({ reason }) }

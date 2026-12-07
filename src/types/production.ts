@@ -31,6 +31,11 @@ export interface OpenHold {
 export interface BatchSummary {
   unit_id: string;
   batch_number: number;
+  /** 1b (backend #415, 7 Dec 2026): why the batch takes no new lines, or
+   * null while it is open. Absent from an older backend. */
+  closed_to_placement?: string | null;
+  /** True exactly when "Reopen to new lines" would be accepted. */
+  reopen_offered?: boolean;
   /** The unit's scan code (ruling 14 Nov 2026): what the ticket's barcode encodes. */
   scan_code?: string;
   /** Business entity codes present (13 Nov 2026 evening, C). */
@@ -180,6 +185,11 @@ export interface TaylorPoolLine {
   order_number: string | null;
   canonical_state: 'pending' | 'written' | 'blocked';
   canonical_error: string | null;
+  /** Backend #416 (7 Dec 2026): Taylor's own status, and what it means when
+   * it stops the PO. A stopped row is blocked and never written; its
+   * canonical_error is the sentence. Absent from an older backend. */
+  taylor_status?: string | null;
+  taylor_stop?: 'cancelled' | 'shipped' | null;
 }
 
 /** The spec library (board 5): where a product's stock came from. */

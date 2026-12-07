@@ -29,6 +29,10 @@ export const REASONS: Record<string, { kind: HeldKind; title: string; waitingOn:
   needs_price: { kind: 'decision', title: 'No price yet', waitingOn: 'you', clears: 'One press', nextStep: 'A printer admin prices the line on Held.' },
   ship_to_incomplete: { kind: 'decision', title: 'Ship-to address incomplete', waitingOn: 'you', clears: 'Fix the address', nextStep: 'A printer admin confirms the full ship-to address, then clears the hold with a note giving the address agreed.' },
   ship_to_unparsed: { kind: 'decision', title: 'Ship-to address unreadable', waitingOn: 'you', clears: 'Fix the address', nextStep: 'A printer admin confirms the ship-to address, then clears the hold with a note giving the address agreed.' },
+  // Backend #416 (7 Dec 2026): Taylor's own page shows the PO cancelled or shipped.
+  channel_stopped: { kind: 'decision', title: 'Taylor shows this PO stopped', waitingOn: 'you', clears: 'Cancel or release', nextStep: 'Check the PO in Taylor; cancel the order, or release the hold with a note if it should still print.' },
+  // A pool row Taylor shows stopped is never written: nothing to do unless Taylor changes it.
+  taylor_stopped: { kind: 'fact', title: 'Taylor shows this PO stopped', waitingOn: 'the channel', clears: 'Written if Taylor changes it', nextStep: 'Nothing to do; it is not written or batched. A later pull that shows another status writes it.' },
   needs_config: { kind: 'decision', title: 'DocketManager setup missing', waitingOn: 'a person', clears: 'Clears on the next push-out', nextStep: "Teaky support completes the shop's DocketManager setup; the next push-out clears it." },
 };
 
@@ -134,6 +138,33 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
     }
   }
   for (const line of taylor) {
+    if (line.taylor_stop && line.canonical_state === 'blocked') {
+      // Backend #416: the row stays in the pool with Taylor's reason.
+      const stopped = REASONS.taylor_stopped;
+      rows.push({
+        key: `taylor-stop:${line.id}`,
+        kind: stopped.kind,
+        reason: 'taylor_stopped',
+        title: stopped.title,
+        waitingOn: stopped.waitingOn,
+        clears: stopped.clears,
+        nextStep: stopped.nextStep,
+        order: line.po,
+        orderId: null,
+        summary: `Taylor · ${line.product} · ${line.quantity} × ${line.pack}${line.stock ? ` · ${line.stock}` : ''}`,
+        detail: line.canonical_error || `Taylor shows this PO ${line.taylor_stop}; it is not written or batched.`,
+        ageSeconds: Math.max(0, Math.floor((now.getTime() - new Date(line.received_at).getTime()) / 1000)),
+        unitId: null,
+        holdId: null,
+        productKey: null,
+        lineItemId: null,
+        taylorLineId: null,
+        portalId: null,
+        description: line.product,
+        path: null,
+      });
+      continue;
+    }
     if (line.art_state !== 'hold') continue;
     const meta = REASONS.art_missing;
     rows.push({

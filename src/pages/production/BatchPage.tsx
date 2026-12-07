@@ -25,6 +25,7 @@ import PathStrip from '../../components/production/PathStrip';
 import NoteButton from '../../components/production/NoteButton';
 import { addUnitNote } from '../../api/notes';
 import { SettlePushOnCancelled } from '../../components/orders/CancelledOrderLeftovers';
+import ClosedToPlacement from '../../components/production/ClosedToPlacement';
 
 export { artText };
 
@@ -226,6 +227,8 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                 <PathStrip path={b.path} testId="batch-path" />
               </div>
             ) : null}
+            {/* 1b (backend #415, 7 Dec 2026): why it takes no new lines, and the way back with a reason. */}
+            <ClosedToPlacement batch={b} readOnly={readOnly} onReopened={load} />
           </section>
 
           <section style={card} aria-labelledby="lines-heading">

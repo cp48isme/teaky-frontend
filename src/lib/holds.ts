@@ -22,6 +22,8 @@ export const HOLD_REASON_WORDS: Record<string, string> = {
   ship_to_incomplete: 'Ship-to address incomplete',
   ship_to_unparsed: 'Ship-to address unreadable',
   needs_config: 'DocketManager setup missing',
+  // Backend #416 (7 Dec 2026): Taylor's own page shows the PO cancelled or shipped.
+  channel_stopped: 'Taylor shows this PO stopped',
 };
 
 export function holdReasonWords(reason: string): string {
@@ -76,6 +78,9 @@ export function holdFix(hold: Pick<OpenHold, 'reason' | 'order_id'>): HoldFix | 
       return { text: 'The buyer approves the proof; open the order to see it.', href: order };
     case 'needs_price':
       return { text: 'Price the line on Held.', href: '/production/held' };
+    case 'channel_stopped':
+      // Backend #416: never voided automatically; a person cancels the order or releases the hold with a reason.
+      return { text: 'Check Taylor; cancel the order, or release the hold with a note if it should still print.', href: order };
     default:
       return { text: 'Decide it on Held.', href: '/production/held' };
   }
@@ -97,7 +102,8 @@ export function batchLevelHolds(b: Pick<BatchSummary, 'holds'>): OpenHold[] {
 export function holdBlocksPushOut(b: Pick<BatchSummary, 'holds'>): boolean {
   // The Docket setup hold is the push-out's own: the next push-out clears it,
   // so the server never refuses on it (docket_send_service.push_out).
-  return openHolds(b).some((h) => h.reason !== 'needs_config' && (!h.line_item_id || h.reason === 'person_hold'));
+  // channel_stopped (backend #416) blocks a push like a person's hold.
+  return openHolds(b).some((h) => h.reason !== 'needs_config' && (!h.line_item_id || h.reason === 'person_hold' || h.reason === 'channel_stopped'));
 }
 
 export function isHeld(b: Pick<BatchSummary, 'holds'>): boolean {

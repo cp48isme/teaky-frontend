@@ -27,6 +27,7 @@ import { useProposalsWaiting } from '../../components/production/ProductionLayou
 import type { BatchSummary, MarkDoneResult } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
 import PageSentence from '../../components/PageSentence';
+import ClosedToPlacement from '../../components/production/ClosedToPlacement';
 
 /** Board 2: a batch is 24 slots on one stock. The strip shows what is
  * filled, what the fill advice could fill now, and what stays blank; nothing
@@ -440,6 +441,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
       </div>
       {batch.holds?.length ? <HeldNotice unitId={batch.unit_id} name={`Batch ${batch.batch_number}`} holds={batch.holds} canRelease={!readOnly} onReleased={onReleased} /> : null}
       <PathStrip path={batch.path} testId="batch-card-path" />
+      <ClosedToPlacement batch={batch} readOnly={readOnly} onReopened={onReleased ?? (() => undefined)} />
       {refusal ? <ActionResult kind="refused" testId="batch-refusal">Refused: {refusal}</ActionResult> : null}
       <SlotStrip used={batch.used} fillable={batch.fillable_slots} capacity={batch.capacity} />
       {batch.fill_candidates.length ? (

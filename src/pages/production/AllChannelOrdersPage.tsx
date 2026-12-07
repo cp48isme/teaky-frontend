@@ -220,7 +220,9 @@ export function rowsFromTaylor(lines: TaylorPoolLine[], now: Date): OrderRow[] {
     slots: slotsFor(l.cards),
     stock: l.stock || '',
     status:
-      l.canonical_state === 'blocked'
+      l.canonical_state === 'blocked' && l.taylor_stop
+        ? `Not written · Taylor shows it ${l.taylor_stop}`
+        : l.canonical_state === 'blocked'
         ? 'Held · needs a person on Held'
         : l.lane === 'stocked_goods'
           ? 'Stocked goods · pick and pack'
