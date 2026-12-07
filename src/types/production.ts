@@ -316,6 +316,10 @@ export interface StationView {
   marked_done_at?: string | null;
   /** D7: the unit's name on the floor — "Batch N", else its order's PO. */
   label?: string;
+  /** Item 2 (7 Dec 2026, pair of backend orders/cancelled-refuses-2026-12-07):
+   * every line on the unit belongs to a cancelled order, so the server refuses
+   * a scan or a hold. Absent from an older backend; the refusal stands either way. */
+  all_lines_cancelled?: boolean;
 }
 
 export interface LineHoldWarning {

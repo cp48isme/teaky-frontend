@@ -121,12 +121,22 @@ function pressRunState(unit: ReleaseUnit): string | null {
     : `In batch ${unit.ordinal}, not pushed out`;
 }
 
+/** Item 6 (7 Dec 2026): a production job with no recorded DocketManager
+ * order number has not been sent, whatever the send switch says. */
+export const NOT_SENT_LABEL = "Not sent to DocketManager";
+export const NOT_SENT_HEADLINE =
+  "This job has no DocketManager number; nothing has been sent to DocketManager.";
+
 export function unitStateLabel(unit: ReleaseUnit): string {
   if (unit.cancelled_at) return "Cancelled";
   if (!unit.release_state) {
     const pressRun = pressRunState(unit);
     if (pressRun) return pressRun;
-    if (unit.kind === "production") return "Sent at placement";
+    // Clayton's walk on Deploy 3 (7 Dec 2026), item 6: "Sent at placement"
+    // only when a Docket number really exists — never from the send switch
+    // or from placement alone.
+    if (unit.kind === "production")
+      return dmOrderNumber(unit) ? "Sent at placement" : NOT_SENT_LABEL;
     return unit.frozen_at ? "Sent to production" : "Ready";
   }
   return RELEASE_LABELS[unit.release_state];
@@ -148,7 +158,10 @@ export function unitHeadline(unit: ReleaseUnit): string {
     case null: {
       const pressRun = pressRunState(unit);
       if (pressRun) return `${pressRun}.`;
-      return "This job went to DocketManager at placement.";
+      const dm = dmOrderNumber(unit);
+      return dm
+        ? `This job went to DocketManager at placement as order ${dm.value}.`
+        : NOT_SENT_HEADLINE;
     }
     case "releasing":
       return "This job is being released now.";

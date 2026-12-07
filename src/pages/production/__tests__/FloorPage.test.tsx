@@ -63,12 +63,12 @@ describe('Floor, the station view', () => {
     const arrived = screen.getByTestId('scan-arrived');
     expect(arrived).toHaveTextContent('Arrived at Cut');
     expect(arrived).not.toBeDisabled();
-    expect(screen.getByTestId('scan-done')).toBeDisabled();
+    expect(screen.queryByTestId('scan-done')).toBeNull();
     await userEvent.click(arrived);
     await waitFor(() => expect(scanArrived).toHaveBeenCalledWith('u-139', 3, 'D.', 'Cutter'));
     // Ruling A (1 Dec 2026): one result sentence — batch, step, time, initials.
     expect(await screen.findByText('Batch 139 arrived at Cut · 1:31 pm · D.', { exact: true })).toBeTruthy();
-    await waitFor(() => expect(screen.getByTestId('scan-done')).not.toBeDisabled());
+    await waitFor(() => expect(screen.getByTestId('scan-done')).toBeEnabled());
     expect(screen.getByTestId('scan-done')).toHaveTextContent('Done — to Pack');
     } finally {
       vi.useRealTimers();

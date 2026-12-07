@@ -83,7 +83,8 @@ describe("OrderStatusActions", () => {
       />,
     );
     expect(screen.getByText("Staff-assisted order (placed on behalf of customer)")).toBeInTheDocument();
-    expect(screen.getByText("Duplicate", { selector: "div" })).toBeInTheDocument();
+    expect(screen.getByTestId("order-cancelled")).toHaveTextContent(/Cancelled:\s*Duplicate/);
+    expect(screen.getByTestId("order-cancelled")).toHaveTextContent("This order takes no further changes.");
     await user.click(screen.getByRole("button", { name: "Confirm Cancel" }));
     expect(actions.handleCancel).toHaveBeenCalled();
   });

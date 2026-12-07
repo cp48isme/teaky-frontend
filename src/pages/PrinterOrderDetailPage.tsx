@@ -18,6 +18,7 @@ import { useOrderStatus } from "../hooks/orders/useOrderStatus";
 import { useOrderRelease } from "../hooks/orders/useOrderRelease";
 import { useOrderDetailsForm } from "../hooks/orders/useOrderDetailsForm";
 import { useOrderProofs } from "../hooks/orders/useOrderProofs";
+import type { Order } from "../types/order";
 
 /** The printer's order page (the split, review 19 Nov 2026, item 12): the
  * route param, five hooks that own the state and the calls, and the panels
@@ -31,6 +32,16 @@ export function floorOrigin(params: URLSearchParams): { to: string; label: strin
   if (!from || !from.startsWith("/production/")) return null;
   const batch = params.get("batch");
   return { to: from, label: batch ? `Back to batch ${batch}` : "Back to the floor" };
+}
+
+/** Clayton's walk on Deploy 3 (7 Dec 2026), item 1: a cancelled (voided)
+ * order takes no change — the server refuses push to Docket, release, proof
+ * approval and hold-clear with a sentence. The page shows the cancellation
+ * and its reason, and what the order was (summary, lines, shipping, trail),
+ * and none of the panels that act: release and its units, status actions,
+ * production status, costs, details and invoice, files, Docket push, proofs. */
+export function isCancelledOrder(order: Pick<Order, "status">): boolean {
+  return order.status === "cancelled";
 }
 
 export default function PrinterOrderDetailPage() {
@@ -76,10 +87,10 @@ export default function PrinterOrderDetailPage() {
     return <p className="py-8 text-center text-gray-500">Order not found.</p>;
   }
 
-  const showProductionStatus = ["approved", "in_production"].includes(
-    order.status,
-  );
-  const release = describeRelease(order, releaseActions.sync);
+  const cancelled = isCancelledOrder(order);
+  const showProductionStatus =
+    !cancelled && ["approved", "in_production"].includes(order.status);
+  const release = cancelled ? null : describeRelease(order, releaseActions.sync);
 
   return (
     <div className="space-y-6">
@@ -91,18 +102,22 @@ export default function PrinterOrderDetailPage() {
         </div>
       ) : null}
       <OrderHeader order={order} release={release} />
-      <OrderReleasePanel
-        order={order}
-        release={release}
-        actions={releaseActions}
-        reload={reload}
-      />
+      {cancelled ? null : (
+        <OrderReleasePanel
+          order={order}
+          release={release}
+          actions={releaseActions}
+          reload={reload}
+        />
+      )}
       <OrderStatusActions order={order} status={status} />
 
       {/* Costs and gross profit (plan §5.3): printer-side only */}
-      <div className="mt-6">
-        <OrderCostsPanel orderId={order.id} subtotal={Number(order.subtotal)} />
-      </div>
+      {cancelled ? null : (
+        <div className="mt-6">
+          <OrderCostsPanel orderId={order.id} subtotal={Number(order.subtotal)} />
+        </div>
+      )}
 
       {showProductionStatus && (
         <OrderProductionStatusPanel
@@ -125,25 +140,29 @@ export default function PrinterOrderDetailPage() {
       {/* Shipping, Tracking & Invoice */}
       <div className="grid gap-6 lg:grid-cols-2">
         <OrderShippingPanel order={order} trackingInfo={trackingInfo} />
-        <OrderDetailsPanel order={order} form={form} />
+        {cancelled ? null : <OrderDetailsPanel order={order} form={form} />}
       </div>
 
       {/* Order Files (one section; the inline duplicate was removed 2026-10-15) */}
-      <OrderFilesSection orderId={orderId!} />
+      {cancelled ? null : <OrderFilesSection orderId={orderId!} />}
 
       {/* The trail with Note… (rev 49, 30 Nov 2026; backend #339) */}
       <OrderTrailPanel orderId={orderId!} />
 
-      <OrderDocketPanel
-        syncStatus={syncStatus}
-        sync={releaseActions.sync}
-        release={release}
-        priceHoldStands={releaseActions.priceHoldStands}
-        pushing={releaseActions.pushing}
-        onPush={releaseActions.handleManualPush}
-      />
+      {cancelled ? null : (
+        <OrderDocketPanel
+          syncStatus={syncStatus}
+          sync={releaseActions.sync}
+          release={release}
+          priceHoldStands={releaseActions.priceHoldStands}
+          pushing={releaseActions.pushing}
+          onPush={releaseActions.handleManualPush}
+        />
+      )}
 
-      <OrderProofsPanel order={order} proofs={proofs} actions={proofActions} />
+      {cancelled ? null : (
+        <OrderProofsPanel order={order} proofs={proofs} actions={proofActions} />
+      )}
     </div>
   );
 }

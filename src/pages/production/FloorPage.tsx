@@ -546,10 +546,14 @@ export default function FloorPage() {
                       {holdWhoWhenWhere(h)}
                     </span>
                   ))}
+                  {/* Fable on fe #189 (7 Dec 2026): the server refuses a release on a batch whose
+                      every order is cancelled, so neither the next step nor the form shows. */}
+                  {!card.all_lines_cancelled ? (
                   <span data-testid="station-held-next" style={{ fontSize: 15 }}>
                     {isShadowReader() ? ASK_ADMIN_NEXT_STEP : RELEASE_NEXT_STEP}
                   </span>
-                  {!isShadowReader() ? (
+                  ) : null}
+                  {!isShadowReader() && !card.all_lines_cancelled ? (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                     <input aria-label="Release note" value={releaseNote} onChange={(e) => setReleaseNote(e.target.value)} placeholder="What was done (shows with your name)" style={{ flex: '1 1 260px', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--sg-muted-2)', background: 'var(--sg-ink)', color: 'var(--sg-paper)', font: 'inherit', minHeight: 44 }} />
                     <button type="button" data-testid="station-release" onClick={() => release().catch(() => undefined)} disabled={busy || releaseNote.trim().length < 3 || !(card.batch_holds ?? []).length} style={{ ...quiet, width: narrow ? '100%' : undefined }}>
@@ -582,15 +586,27 @@ export default function FloorPage() {
                 ))}
               </ol>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-                {card.held ? null : card.expected && expectedLabel ? (
-                  <>
-                    <button type="button" data-testid="scan-arrived" disabled={busy || card.expected_scan !== 'arrived'} onClick={() => press('arrived')} style={{ ...(card.expected_scan === 'arrived' ? go : btn), width: narrow ? '100%' : undefined }}>
+                {card.all_lines_cancelled ? (
+                  // Item 2/4 (7 Dec 2026): every order on it is cancelled; the
+                  // server refuses a scan or a hold, so neither is offered.
+                  <span data-testid="station-all-cancelled" style={{ color: 'var(--sg-paper-line)', fontSize: 17 }}>
+                    Every order on {unitName(card)} is cancelled, so nothing is recorded here.
+                  </span>
+                ) : card.held ? null : card.expected && expectedLabel ? (
+                  // Clayton's walk on Deploy 3 (7 Dec 2026), item 4: a button the
+                  // server would refuse is not shown. The server takes "arrived"
+                  // only while the expected step is pending and "done" only
+                  // while it is arrived (floor_service._check), so the card
+                  // shows the one scan it will accept.
+                  card.expected_scan === 'arrived' ? (
+                    <button type="button" data-testid="scan-arrived" disabled={busy} onClick={() => press('arrived')} style={{ ...go, width: narrow ? '100%' : undefined }}>
                       Arrived at {card.expected.name}
                     </button>
-                    <button type="button" data-testid="scan-done" disabled={busy || card.expected_scan !== 'done'} onClick={() => press('done')} style={{ ...(card.expected_scan === 'done' ? go : btn), width: narrow ? '100%' : undefined }}>
-                      {card.expected_scan === 'done' ? expectedLabel : `Done with ${card.expected.name}`}
+                  ) : (
+                    <button type="button" data-testid="scan-done" disabled={busy} onClick={() => press('done')} style={{ ...go, width: narrow ? '100%' : undefined }}>
+                      {expectedLabel}
                     </button>
-                  </>
+                  )
                 ) : routeStanding(card) === 'none' ? (
                   // The result state above already says it in full; the card
                   // repeats it only when there is no result state to read.
@@ -606,13 +622,15 @@ export default function FloorPage() {
                 ) : (
                   <span style={{ color: 'var(--sg-paper-line)' }}>Nothing is expected at this batch right now.</span>
                 )}
-                {!card.held && !isShadowReader() ? (
-                  // W3 (Clayton's walk, 5 Dec 2026): Hold is on every found card, labelled.
-                  <button type="button" data-testid="station-hold-open" onClick={() => setHolding((h) => !h)} disabled={busy || !card.expected} style={{ ...quiet, marginLeft: narrow ? undefined : 'auto', width: narrow ? '100%' : undefined }}>
+                {!card.held && card.expected && !card.all_lines_cancelled && !isShadowReader() ? (
+                  // W3 (Clayton's walk, 5 Dec 2026): Hold is on every found card
+                  // with a step left to hold it at; with none, the sentence below
+                  // says so and the button is not shown (item 4, 7 Dec 2026).
+                  <button type="button" data-testid="station-hold-open" onClick={() => setHolding((h) => !h)} disabled={busy} style={{ ...quiet, marginLeft: narrow ? undefined : 'auto', width: narrow ? '100%' : undefined }}>
                     Hold this batch
                   </button>
                 ) : null}
-                {!card.held && !card.expected && !isShadowReader() ? (
+                {!card.held && !card.expected && !card.all_lines_cancelled && !isShadowReader() ? (
                   <span data-testid="station-hold-none" style={{ fontSize: 15, color: 'var(--sg-paper-line)' }}>
                     Nothing is left on its route to hold it at.
                   </span>
