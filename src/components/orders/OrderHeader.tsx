@@ -3,6 +3,7 @@ import RequiredHint from '../ui/RequiredHint';
 import type { ReleaseDescription } from "../../lib/releaseCopy";
 import Breadcrumbs from "../ui/Breadcrumbs";
 import type { OrderStatusActions } from "../../hooks/orders/useOrderStatus";
+import { batchesStandSentence, statusesOffered } from "../../lib/orderStatusRules";
 
 const STATUS_COLORS: Record<string, string> = {
   submitted: "bg-blue-100 text-blue-800",
@@ -103,9 +104,12 @@ export function OrderStatusActions({ order, status }: Omit<Props, "release">) {
   // F1 (6 Dec 2026): a status change never cancels; the server refuses
   // "cancelled" on the status route. Cancel Order (a reason, the void) is the
   // one path, so no status button ever offers it.
-  const nextStatuses = (VALID_TRANSITIONS[order.status] || []).filter(
-    (s) => s !== "cancelled",
+  // W4/W5 (7 Dec 2026): only the moves the server takes from a person.
+  const nextStatuses = statusesOffered(
+    order,
+    (VALID_TRANSITIONS[order.status] || []).filter((s) => s !== "cancelled"),
   );
+  const batchesStand = batchesStandSentence(order);
   const {
     handleStatusTransition,
     showCancelModal,
@@ -138,6 +142,12 @@ export function OrderStatusActions({ order, status }: Omit<Props, "release">) {
             </span>
           )}
         </div>
+      )}
+
+      {batchesStand && order.status !== "cancelled" && (
+        <p data-testid="batches-stand" className="text-sm text-gray-600">
+          {batchesStand}
+        </p>
       )}
 
       {/* Status Actions */}
