@@ -5,6 +5,7 @@ import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, 
   MarkPickedResult,
   StockedGoodsUnit,
   BarcodeResolution,
+  LineArtFetchResult,
 } from '../types/production';
 
 export async function listBatches(): Promise<BatchSummary[]> {
@@ -96,6 +97,13 @@ export async function updateProductionSettings(settings: ProductionSettings): Pr
  * at once with the run, which stays "running" until it ends. */
 export async function pullTaylorNow(): Promise<TaylorPull> {
   return apiRequest<TaylorPull>('/intake/taylor/pull-now', { method: 'POST' });
+}
+
+/** "Fetch now" on one held Taylor line (fix C, 6 Dec 2026): one GET to that
+ * line's art link, never a pull of the window. Refused with a sentence while
+ * a pull runs, for a line with no art link, or one whose art is already in. */
+export async function fetchTaylorLineArt(lineId: string): Promise<LineArtFetchResult> {
+  return apiRequest<LineArtFetchResult>(`/intake/taylor/pool/${encodeURIComponent(lineId)}/fetch-art`, { method: 'POST' });
 }
 
 /** One Taylor run, read back by id until it reaches a final status. */

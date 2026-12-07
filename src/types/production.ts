@@ -157,6 +157,18 @@ export interface TaylorPull {
   orders_seen: number;
 }
 
+/** "Fetch now" on one held Taylor line (fix C, 6 Dec 2026): that line's art
+ * only, never a pull of the window; ``sentence`` says what happened. */
+export interface LineArtFetchResult {
+  line_id: string;
+  po: string;
+  line_no: number;
+  art_state: 'missing' | 'fetched' | 'hold' | 'not_needed';
+  art_error: string | null;
+  attached: boolean;
+  sentence: string;
+}
+
 export interface TaylorPoolLine {
   id: string;
   po: string;
