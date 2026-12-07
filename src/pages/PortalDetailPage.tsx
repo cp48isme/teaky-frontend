@@ -76,6 +76,18 @@ export default function PortalDetailPage() {
     { success: 'Classification and share rate set' },
   );
 
+  // O7 (Clayton, 7 Dec 2026): customer email is off unless a person turns it on.
+  const customerEmail = useAction(
+    'Customer email',
+    (id: string, on: boolean) => updatePortal(id, { customer_email_enabled: on }),
+    {
+      success: (updated: Portal) =>
+        updated.customer_email_enabled
+          ? 'Customers of this portal now get order and proof emails'
+          : 'Customers of this portal get no order or proof emails',
+    },
+  );
+
   const duplicate = useAction(
     'Duplicate portal',
     (id: string) =>
@@ -270,6 +282,27 @@ export default function PortalDetailPage() {
             <div className="flex justify-between">
               <dt className="text-gray-500">Require PO</dt>
               <dd className="text-gray-900">{portal.require_po ? 'Yes' : 'No'}</dd>
+            </div>
+            <div className="flex items-start justify-between gap-3">
+              <dt className="text-gray-500">
+                <label htmlFor="customer-email-enabled">Email customers about their orders</label>
+                <p className="text-xs text-gray-400" data-testid="customer-email-help">
+                  The order confirmation and the proof-ready email. Invitations and password resets always go.
+                </p>
+              </dt>
+              <dd className="text-gray-900">
+                <input
+                  id="customer-email-enabled"
+                  type="checkbox"
+                  data-testid="customer-email-enabled"
+                  checked={Boolean(portal.customer_email_enabled)}
+                  disabled={customerEmail.pending}
+                  onChange={async (e) => {
+                    const updated = await customerEmail.run(portal.id, e.target.checked);
+                    if (updated) setPortal(updated);
+                  }}
+                />
+              </dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-gray-500">Customer classification</dt>
