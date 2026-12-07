@@ -133,7 +133,10 @@ export default function OrderEntryPage() {
       ordering_contact: contact,
       for_whom: showForWhom ? cleanContact(forWhom) : null,
       reordered_from_order_id: reorderOf ?? null,
-      notes: [came, bill, notes.trim()].filter(Boolean).join(' · '),
+      // Clayton, 7 Dec 2026 ("1 (b)"): how it came in, the bill-to and the
+      // spec are staff's own words, so they are the internal note; the
+      // customer's "Your notes" stays empty on an order staff enter.
+      staff_note: [came, bill, notes.trim()].filter(Boolean).join(' · '),
     };
   }
 
@@ -381,7 +384,7 @@ export default function OrderEntryPage() {
         </div>
         <div>
           <label className={label} htmlFor="notes">
-            Notes
+            Internal note (staff only)
           </label>
           <textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={field} placeholder="Spec, as you'd write it today" />
         </div>

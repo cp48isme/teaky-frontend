@@ -93,6 +93,8 @@ export interface Order {
   for_whom?: OrderContact | null;
   reordered_from_order_id?: string | null;
   notes: string | null;
+  /** The staff's internal note; the customer never sees it (7 Dec 2026). */
+  staff_note?: string | null;
   tags: string[];
   /** Where proofs go (the portal's support contact by default) and the buyer's copy. */
   proof_email?: string | null;
@@ -144,6 +146,8 @@ export interface CreateOrderFromCartRequest {
 
 export interface UpdateOrderRequest {
   notes?: string;
+  /** The staff's internal note (7 Dec 2026); the order page edits this. */
+  staff_note?: string;
   tags?: string[];
   tracking_number?: string;
   rgi_order_number?: string | null;
@@ -179,7 +183,11 @@ export interface CreateOrderOnBehalfRequest {
   shipping_address: ShippingAddress;
   payment_method: "invoice_later" | "stripe";
   po_number?: string;
+  /** The note the customer sees under "Your notes". The order-entry form
+   * leaves it empty: what staff type here is theirs (staff_note). */
   notes?: string;
+  /** The staff's internal note; the customer never sees it (7 Dec 2026). */
+  staff_note?: string;
   /** Day 5: the widened on-behalf path (#198). needed_by is never copied on a reorder. */
   needed_by?: string | null;
   channel?: 'standard' | 'managed';

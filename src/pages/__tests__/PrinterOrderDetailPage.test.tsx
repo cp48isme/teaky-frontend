@@ -71,7 +71,8 @@ describe("PrinterOrderDetailPage", () => {
     expect(await screen.findByText("In transit")).toBeInTheDocument();
     // details: the RGI field, the tags, the notes
     expect(screen.getByPlaceholderText("not yet assigned")).toHaveValue("");
-    expect(screen.getByDisplayValue("Reprint, no changes")).toBeInTheDocument();
+    // Clayton, 7 Dec 2026 ("1 (b)"): the customer's note is shown as theirs, not edited.
+    expect(screen.getByTestId("customer-note")).toHaveTextContent("Reprint, no changes");
     expect(screen.getByText("Express")).toBeInTheDocument();
     // DocketManager block with the number
     expect(await screen.findByText(/DocketManager #85991/)).toBeInTheDocument();

@@ -4,7 +4,9 @@ import type { Order } from "../../types/order";
 import { useAction } from "../useAction";
 
 /** The Details card's form (the design note's "notes" concern, the split,
- * review 19 Nov 2026, item 12): tracking number, RGI order number, notes,
+ * review 19 Nov 2026, item 12): tracking number, RGI order number, the
+ * staff's internal note (Clayton, 7 Dec 2026, "1 (b)": the customer's own
+ * note is shown, never edited, here),
  * tags, Save and the invoice download. The fields follow the order each time
  * it is (re)loaded, as the page did. */
 export function useOrderDetailsForm(
@@ -15,7 +17,7 @@ export function useOrderDetailsForm(
 ) {
   const [trackingNumber, setTrackingNumber] = useState("");
   const [rgiOrderNumber, setRgiOrderNumber] = useState("");
-  const [notes, setNotes] = useState("");
+  const [staffNote, setStaffNote] = useState("");
 
   // What the page set on every fetch: the fields from the loaded order. The
   // order is read through a ref so the effect keys on the load alone — a
@@ -27,7 +29,7 @@ export function useOrderDetailsForm(
     if (!current) return;
     setTrackingNumber(current.tracking_number || "");
     setRgiOrderNumber(current.rgi_order_number || "");
-    setNotes(current.notes || "");
+    setStaffNote(current.staff_note || "");
   }, [loadCount]);
 
   // Every mutation on this page reports through the status region (30 Oct
@@ -38,7 +40,7 @@ export function useOrderDetailsForm(
     updateOrder(id, {
       tracking_number: trackingNumber || undefined,
       rgi_order_number: rgiOrderNumber.trim() || null,
-      notes: notes || undefined,
+      staff_note: staffNote,
     }),
   );
   const handleSaveDetails = async () => {
@@ -83,8 +85,8 @@ export function useOrderDetailsForm(
     setTrackingNumber,
     rgiOrderNumber,
     setRgiOrderNumber,
-    notes,
-    setNotes,
+    staffNote,
+    setStaffNote,
     handleSaveDetails,
     handleSaveTags,
     downloadingInvoice,

@@ -27,6 +27,23 @@ vi.mock('../../api/portals', () => ({ listPortals: vi.fn(() => Promise.resolve([
 vi.mock('../../api/products', () => ({ listProducts: vi.fn(() => Promise.resolve([product])) }));
 
 describe('Order entry, the reorder', () => {
+  it("sends what staff type as the internal note and leaves the customer's note empty (7 Dec 2026, 1 (b))", async () => {
+    render(
+      <MemoryRouter initialEntries={['/orders/entry?reorder=o-10391']}>
+        <OrderEntryPage />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect((screen.getByLabelText('Contact name') as HTMLInputElement).value).toBe('Pat Buyer'));
+    await userEvent.type(screen.getByLabelText('Internal note (staff only)'), 'Matte stock');
+    createOrderOnBehalf.mockClear();
+    await userEvent.click(screen.getByTestId('save-order'));
+    await waitFor(() => expect(createOrderOnBehalf).toHaveBeenCalledTimes(1));
+    const [sent] = createOrderOnBehalf.mock.calls[0] as unknown as [Record<string, unknown>];
+    expect(String(sent.staff_note)).toContain('Matte stock');
+    expect('notes' in sent).toBe(false);
+    createOrderOnBehalf.mockClear();
+  });
+
   it('leaves needed-by blank on a reorder and saves with the source and no needed_by', async () => {
     render(
       <MemoryRouter initialEntries={['/orders/entry?reorder=o-10391']}>
