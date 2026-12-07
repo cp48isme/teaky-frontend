@@ -236,7 +236,7 @@ describe('every page opens with its sentence', () => {
   });
 
   it("the Guide's lines are the sentences, verbatim (ruling 30 Nov 2026 night), and only the unnamed pages stay provisional", () => {
-    expect(pageSentence('orders')).toBe("Every line from every channel. Portal orders arrive as they're placed. Taylor orders arrive when pulled, and the last pull is named above. For anyone asking what has come in and what it waits on.");
+    expect(pageSentence('orders')).toBe("Every line from every channel. Portal orders arrive as they're placed. Taylor orders arrive when pulled, and the last pull is named on this page. For anyone asking what has come in and what it waits on.");
     expect(pageSentence('batches')).toBe('The press schedule: pooled lines grouped by stock into runs of 24. For whoever decides what prints next.');
     expect(pageSentence('batch')).toBe('One batch in full: its lines, what goes with it, its actions, its proposals, its record.');
     expect(pageSentence('push-out')).toBe('The one confirmed decision that records a batch for the press; it goes to DocketManager only when sending is on for this shop.'); // D4 #8 (declared)
