@@ -149,6 +149,18 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
         </div>
       );
     }
+    // Clayton, 7 Dec 2026 16:05: a tax hold clears only when the tax is
+    // settled (recalculate, enter, exempt), on this page's tax panel; the
+    // server refuses a note alone, so no Clear is shown.
+    if (hold.reason === "tax_not_calculated") {
+      return (
+        <div className="text-xs" data-testid="settle-tax-pointer">
+          <a href="#order-tax" className="font-medium text-amber-900 underline">
+            Settle the tax for this order
+          </a>
+        </div>
+      );
+    }
     // S3 (Clayton's ruling, 5 Dec 2026): a fact hold clears only when the
     // fact is supplied; the server refuses a note alone. The order page says
     // what is needed and where it is supplied, with no note-only Clear.

@@ -16,6 +16,7 @@ import OrderProofsPanel from "../components/orders/OrderProofsPanel";
 import CancelledOrderLeftovers from "../components/orders/CancelledOrderLeftovers";
 import FinishCancelControl from "../components/orders/FinishCancelControl";
 import OrderFollowUpsPanel from "../components/orders/OrderFollowUpsPanel";
+import OrderTaxPanel from "../components/orders/OrderTaxPanel";
 import { useOrderDetail } from "../hooks/orders/useOrderDetail";
 import { useOrderStatus } from "../hooks/orders/useOrderStatus";
 import { useOrderRelease } from "../hooks/orders/useOrderRelease";
@@ -114,6 +115,7 @@ export default function PrinterOrderDetailPage() {
           it renders nothing for a live order. */}
       <FinishCancelControl order={order} onChanged={reload} />
       <OrderFollowUpsPanel order={order} onChanged={reload} />
+      {cancelled ? null : <OrderTaxPanel order={order} onChanged={reload} />}
       {cancelled ? null : (
         <OrderReleasePanel
           order={order}

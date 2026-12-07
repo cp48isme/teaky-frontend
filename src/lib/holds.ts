@@ -82,7 +82,8 @@ export function holdFix(hold: Pick<OpenHold, 'reason' | 'order_id'>): HoldFix | 
       return { text: 'Price the line on Held.', href: '/production/held' };
     case 'tax_not_calculated':
       // Backend F7: placed, never refused; a person checks the tax and releases the hold with a note.
-      return { text: 'Check the tax for this order, then release the hold with a note.', href: order };
+      // Clayton 16:05: settled only by recalculating, entering the tax, or marking it tax-exempt.
+      return { text: 'Settle the tax on the order: recalculate, enter it, or mark it tax-exempt.', href: order ? `${order}#order-tax` : null };
     case 'channel_stopped':
       // Backend #416: never voided automatically; a person cancels the order or releases the hold with a reason.
       return { text: 'Check Taylor; cancel the order, or release the hold with a note if it should still print.', href: order };

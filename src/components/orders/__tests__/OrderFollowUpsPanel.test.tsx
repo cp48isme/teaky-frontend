@@ -75,8 +75,8 @@ describe('OrderFollowUpsPanel', () => {
   it('a tax that could not be calculated reads in words, with what to do', () => {
     expect(holdReasonWords('tax_not_calculated')).toBe('Tax could not be calculated');
     expect(holdFix({ reason: 'tax_not_calculated', order_id: 'o-1' })).toEqual({
-      text: 'Check the tax for this order, then release the hold with a note.',
-      href: '/production/orders/o-1',
+      text: 'Settle the tax on the order: recalculate, enter it, or mark it tax-exempt.',
+      href: '/production/orders/o-1#order-tax',
     });
   });
 });

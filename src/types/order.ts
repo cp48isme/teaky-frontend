@@ -325,3 +325,20 @@ export interface OrderFollowUp {
   done_at?: string | null;
   done_reason?: string | null;
 }
+
+/** Clayton, 7 Dec 2026 16:05: how a held order's tax is settled. */
+export type TaxSettlementWay = 'recalculate' | 'enter' | 'exempt';
+
+export interface SettleTaxRequest {
+  way: TaxSettlementWay;
+  amount?: string;
+  reason?: string;
+}
+
+export interface SettleTaxResult {
+  order_id: string;
+  way: TaxSettlementWay;
+  tax_amount: string;
+  total: string;
+  holds_closed: number;
+}

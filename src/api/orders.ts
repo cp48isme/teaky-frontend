@@ -10,6 +10,8 @@ import type {
   CreateOrderOnBehalfRequest,
   Order,
   OrderFollowUp,
+  SettleTaxRequest,
+  SettleTaxResult,
   UpdateOrderRequest,
   UpdateOrderStatusRequest,
   UpdateProductionStatusRequest,
@@ -169,6 +171,19 @@ export async function markFollowUpDone(
   return apiRequest<OrderFollowUp[]>(`/orders/${orderId}/follow-ups/${key}/done`, {
     method: 'POST',
     body: JSON.stringify({ reason }),
+  });
+}
+
+/** Clayton, 7 Dec 2026 16:05: a held order's tax is settled one of three
+ *  ways, each audited: recalculate, enter the amount (with a reason), or mark
+ *  the order tax-exempt (with a reason). */
+export async function settleOrderTax(
+  orderId: string,
+  body: SettleTaxRequest,
+): Promise<SettleTaxResult> {
+  return apiRequest<SettleTaxResult>(`/orders/${orderId}/tax/settle`, {
+    method: 'POST',
+    body: JSON.stringify(body),
   });
 }
 
