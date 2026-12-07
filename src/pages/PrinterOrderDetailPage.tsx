@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { describeRelease } from "../lib/releaseCopy";
 import Spinner from "../components/ui/Spinner";
@@ -12,6 +13,7 @@ import OrderSummaryPanel from "../components/orders/OrderSummaryPanel";
 import OrderLinesPanel from "../components/orders/OrderLinesPanel";
 import OrderShippingPanel from "../components/orders/OrderShippingPanel";
 import OrderDetailsPanel from "../components/orders/OrderDetailsPanel";
+import OrderContactsPanel from "../components/orders/OrderContactsPanel";
 import OrderProofsPanel from "../components/orders/OrderProofsPanel";
 import { useOrderDetail } from "../hooks/orders/useOrderDetail";
 import { useOrderStatus } from "../hooks/orders/useOrderStatus";
@@ -62,6 +64,13 @@ export default function PrinterOrderDetailPage() {
     refreshSync,
   });
   const form = useOrderDetailsForm(orderId, order, loadCount, setOrder);
+  // C3 (1 Dec 2026): an in-place edit answers with the refreshed order and
+  // the trail re-reads so the audit row shows newest first.
+  const [trailKey, setTrailKey] = useState(0);
+  const onOrderChanged = (next: typeof order) => {
+    if (next) setOrder(next);
+    setTrailKey((k) => k + 1);
+  };
   const proofActions = useOrderProofs(orderId, reload);
 
   if (loading) {
@@ -120,19 +129,22 @@ export default function PrinterOrderDetailPage() {
         placedBy={placedBy}
       />
 
-      <OrderLinesPanel order={order} />
+      <OrderLinesPanel order={order} onOrderChanged={onOrderChanged} />
 
       {/* Shipping, Tracking & Invoice */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <OrderShippingPanel order={order} trackingInfo={trackingInfo} />
+        <OrderShippingPanel order={order} trackingInfo={trackingInfo} onOrderChanged={onOrderChanged} />
         <OrderDetailsPanel order={order} form={form} />
+      </div>
+      <div className="grid gap-6">
+        <OrderContactsPanel order={order} onOrderChanged={onOrderChanged} />
       </div>
 
       {/* Order Files (one section; the inline duplicate was removed 2026-10-15) */}
       <OrderFilesSection orderId={orderId!} />
 
       {/* The trail with Note… (rev 49, 30 Nov 2026; backend #339) */}
-      <OrderTrailPanel orderId={orderId!} />
+      <OrderTrailPanel orderId={orderId!} refreshKey={trailKey} />
 
       <OrderDocketPanel
         syncStatus={syncStatus}

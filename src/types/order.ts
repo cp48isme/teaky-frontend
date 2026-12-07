@@ -47,6 +47,8 @@ export interface LineItem {
   artwork_disposition?: ArtworkDisposition;
   artwork_change_note?: string | null;
   artwork_upload_url?: string | null;
+  /** Where the line's art comes from: channel_supplied, shop_held or needed. */
+  art_source?: string | null;
   /** H v3: the line's shipment unit and production unit (null until formed). */
   shipment_unit_id?: string | null;
   production_unit_id?: string | null;
@@ -143,6 +145,25 @@ export interface UpdateOrderRequest {
   tags?: string[];
   tracking_number?: string;
   rgi_order_number?: string | null;
+  /** C3 in-place edits (1 Dec 2026): the ordering contact, who the order is for
+   * and the ship-to, each edited after placement with a reason; every change
+   * is one audit row (order_contact_changed, order_ship_to_changed). */
+  ordering_contact?: OrderContact | null;
+  for_whom?: OrderContact | null;
+  shipping_address?: ShippingAddress;
+  why?: string;
+}
+
+/** C3: a line's lane changed in place, with a reason (one audit row). */
+export interface LaneChangeRequest {
+  lane: 'press_run' | 'stocked_goods';
+  why: string;
+}
+
+/** C3: one of the order's files becomes a line's art, with a reason. */
+export interface LineArtRequest {
+  file_id: string;
+  why: string;
 }
 
 export interface UpdateOrderStatusRequest {

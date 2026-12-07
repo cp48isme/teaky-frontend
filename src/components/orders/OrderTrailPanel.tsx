@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import NoteButton from '../production/NoteButton';
 import { addOrderNote, getOrderTrail } from '../../api/notes';
 import { isShadowReader } from '../../lib/roles';
+import { channelWords } from '../../lib/plainWords';
 import type { AuditTrailEntry } from '../../types/notes';
 
 /** The order's trail (backend #339, `GET /orders/{id}/audit`): the order's
@@ -10,9 +11,48 @@ import type { AuditTrailEntry } from '../../types/notes';
  * here with the author. A reader sees neither (the routes are
  * order:update). */
 
+const CONTACT_FIELD_WORDS: Record<string, string> = { ordering_contact: 'ordering contact', for_whom: 'who it is for' };
+
+function contactWords(value: unknown): string {
+  if (!value || typeof value !== 'object') return 'nobody';
+  const c = value as { name?: string; email?: string };
+  return [c.name, c.email].filter(Boolean).join(', ') || 'nobody';
+}
+
+function shipToWords(value: unknown): string {
+  if (!value || typeof value !== 'object') return '—';
+  const a = value as { line1?: string; city?: string; state?: string };
+  return [a.line1, a.city, a.state].filter(Boolean).join(', ') || '—';
+}
+
+const withWhy = (text: string, why: unknown) => (why ? `${text} — ${String(why)}` : text);
+
+/** C3 in-place edits (1 Dec 2026): the five edit rows in words. */
+export function editText(entry: AuditTrailEntry): string | null {
+  const d = entry.details ?? {};
+  switch (entry.action) {
+    case 'order_contact_changed':
+      return withWhy(`${CONTACT_FIELD_WORDS[String(d.field)] ?? 'Contact'} changed: ${contactWords(d.before)} → ${contactWords(d.after)}`, d.why);
+    case 'order_ship_to_changed':
+      return withWhy(`Ship-to changed: ${shipToWords(d.before)} → ${shipToWords(d.after)}`, d.why);
+    case 'line_lane_changed':
+      return withWhy(`Lane changed: ${channelWords(String(d.before ?? ''))} → ${channelWords(String(d.after ?? ''))}`, d.why);
+    case 'line_art_changed':
+      return withWhy(`Art set from the order's files: ${String(d.filename ?? '')}`, d.why);
+    case 'order_file_uploaded':
+      return `File uploaded: ${String(d.filename ?? '')}`;
+    case 'order_file_deleted':
+      return `File deleted: ${String(d.filename ?? '')}`;
+    default:
+      return null;
+  }
+}
+
 export function trailText(entry: AuditTrailEntry): string {
   const d = entry.details ?? {};
   if (entry.action === 'note_added') return `Note: ${String(d.text ?? '')}`;
+  const edit = editText(entry);
+  if (edit !== null) return edit;
   const words = entry.action.replace(/_/g, ' ');
   const extras: string[] = [];
   for (const key of ['outcome', 'docket_number', 'reason', 'step', 'scan', 'tag', 'tags', 'order_number'] as const) {
@@ -23,7 +63,7 @@ export function trailText(entry: AuditTrailEntry): string {
   return extras.length ? `${words} · ${extras.join(' · ')}` : words;
 }
 
-export default function OrderTrailPanel({ orderId, readOnly = isShadowReader() }: { orderId: string; readOnly?: boolean }) {
+export default function OrderTrailPanel({ orderId, readOnly = isShadowReader(), refreshKey = 0 }: { orderId: string; readOnly?: boolean; /** C3 (1 Dec 2026): bumped by the page after an in-place edit so the new row shows newest first. */ refreshKey?: number }) {
   const [entries, setEntries] = useState<AuditTrailEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -40,7 +80,7 @@ export default function OrderTrailPanel({ orderId, readOnly = isShadowReader() }
   useEffect(() => {
     if (readOnly) return;
     void load();
-  }, [load, readOnly]);
+  }, [load, readOnly, refreshKey]);
 
   if (readOnly) return null;
 
