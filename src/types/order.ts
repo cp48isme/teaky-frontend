@@ -149,12 +149,22 @@ export interface UpdateOrderRequest {
   /** The staff's internal note (7 Dec 2026); the order page edits this. */
   staff_note?: string;
   tags?: string[];
+  /** Blank clears it (the server stores none). */
   tracking_number?: string;
   rgi_order_number?: string | null;
 }
 
 export interface UpdateOrderStatusRequest {
   status: string;
+  /** Shipped without a tracking number needs a reason (Clayton, 7 Dec 2026). */
+  reason?: string;
+}
+
+/** Mark shipped (Clayton, 7 Dec 2026 15:55): the tracking number, or
+ * without one a reason of 3 characters or more. */
+export interface MarkShippedRequest {
+  tracking_number?: string;
+  reason?: string;
 }
 
 export interface OnBehalfLineItem {

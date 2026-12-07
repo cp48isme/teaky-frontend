@@ -20,6 +20,7 @@ import { useOrderRelease } from "../hooks/orders/useOrderRelease";
 import { useOrderDetailsForm } from "../hooks/orders/useOrderDetailsForm";
 import { useOrderProofs } from "../hooks/orders/useOrderProofs";
 import type { Order } from "../types/order";
+import { statusFollowsUnits } from "../lib/orderShipping";
 
 /** The printer's order page (the split, review 19 Nov 2026, item 12): the
  * route param, five hooks that own the state and the calls, and the panels
@@ -89,8 +90,11 @@ export default function PrinterOrderDetailPage() {
   }
 
   const cancelled = isCancelledOrder(order);
+  // W5 (7 Dec 2026): a channel order's production follows its batches.
   const showProductionStatus =
-    !cancelled && ["approved", "in_production"].includes(order.status);
+    !cancelled &&
+    !statusFollowsUnits(order) &&
+    ["approved", "in_production"].includes(order.status);
   const release = cancelled ? null : describeRelease(order, releaseActions.sync);
 
   return (
@@ -112,7 +116,7 @@ export default function PrinterOrderDetailPage() {
           reload={reload}
         />
       )}
-      <OrderStatusActions order={order} status={status} />
+      <OrderStatusActions order={order} status={status} onShipped={setOrder} />
 
       {/* Costs and gross profit (plan §5.3): printer-side only */}
       {cancelled ? null : (

@@ -7,9 +7,9 @@ import { PATH_STEPS } from "../types/path";
  * shown.
  *
  * The rules cover portal and managed orders. A channel order (Taylor,
- * PageDNA, Inspire) keeps its buttons until the SHIPPING build ships it from
- * its finished units or by hand with a reason (Fable on #424); the page also
- * says where its batches stand, read-only.
+ * PageDNA, Inspire) follows its batches: `orderShipping.statusButtons` shows
+ * it no status buttons and Mark shipped is its one hand act (#429 / fe #199);
+ * the page also says where its batches stand, read-only.
  * - "approved" waits for the proof: hidden while a line needs one that is
  *   not approved (approving the proof moves the order by itself).
  * - A move forward waits for the order's own lines: hidden while one is

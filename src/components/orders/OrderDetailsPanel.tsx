@@ -1,6 +1,7 @@
 import type { Order } from "../../types/order";
 import type { OrderDetailsForm } from "../../hooks/orders/useOrderDetailsForm";
 import OrderTagsSection from "../production/OrderTagsSection";
+import { shippedWithoutTracking } from "../../lib/orderShipping";
 
 interface Props {
   order: Order;
@@ -9,7 +10,10 @@ interface Props {
 
 /** The Details card (the design note's notes concern, the split, review
  * 19 Nov 2026, item 12): RGI order number, tracking number, tags, notes,
- * Save and the invoice download. */
+ * Save and the order summary download (Clayton, 7 Dec 2026: "Rename the
+ * in-app invoice PDF to 'Order summary'"). The tracking number can be copied
+ * (a Taylor order's shipment is reported in Taylor by a person) and cleared;
+ * shipped without one, the order says "No tracking". */
 export default function OrderDetailsPanel({ order, form }: Props) {
   const {
     trackingNumber,
@@ -43,15 +47,39 @@ export default function OrderDetailsPanel({ order, form }: Props) {
         />
       </div>
       <div>
-        <label className="block text-xs font-medium text-gray-500">
+        <label className="block text-xs font-medium text-gray-500" htmlFor="order-tracking">
           Tracking Number
         </label>
-        <input
-          type="text"
-          value={trackingNumber}
-          onChange={(e) => setTrackingNumber(e.target.value)}
-          className="mt-1 block w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
-        />
+        <div className="mt-1 flex gap-2">
+          <input
+            id="order-tracking"
+            type="text"
+            value={trackingNumber}
+            onChange={(e) => setTrackingNumber(e.target.value)}
+            className="block w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
+          />
+          {(order.tracking_number ?? "").trim() && (
+            <button
+              type="button"
+              data-testid="copy-tracking"
+              onClick={() => void navigator.clipboard?.writeText((order.tracking_number ?? "").trim())}
+              className="rounded border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Copy
+            </button>
+          )}
+        </div>
+        {shippedWithoutTracking(order) && (
+          <p data-testid="no-tracking" className="mt-1 text-xs font-medium text-amber-700">
+            No tracking
+          </p>
+        )}
+        {order.channel === "taylor" && (order.tracking_number ?? "").trim() && (
+          <p data-testid="report-in-taylor" className="mt-1 text-xs text-gray-600">
+            Report the shipment in Taylor: copy this number into the Taylor order.
+            Teaky never changes anything in Taylor.
+          </p>
+        )}
       </div>
       <OrderTagsSection tags={order.tags ?? []} onSave={handleSaveTags} />
       {/* Clayton, 7 Dec 2026 ("1 (b)"): the customer's own note is theirs and
@@ -88,7 +116,7 @@ export default function OrderDetailsPanel({ order, form }: Props) {
           disabled={downloadingInvoice}
           className="rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
         >
-          {downloadingInvoice ? "Downloading..." : "Download Invoice"}
+          {downloadingInvoice ? "Downloading..." : "Download order summary"}
         </button>
       </div>
     </div>

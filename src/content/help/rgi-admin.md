@@ -47,7 +47,7 @@ For RGI's administrator, signed in as the shop's **Printer Admin**: the portals,
 ## Invoices
 
 1. Every hotel is on invoice terms: the buyer sees "You will be invoiced for this order. No payment is taken now." and freight as "Billed at cost on your invoice".
-2. On an order, under **Details**, press **Download Invoice**; the file downloads.
+2. On an order, under **Details**, press **Download order summary**; the file downloads.
 3. Under **Settings** → **Integrations** → **QuickBooks Online**, once connected: "Invoices are automatically created in QuickBooks when orders are placed."
 4. On a split order each group is invoiced separately; the buyer is told "These groups ship and are invoiced separately, each with its own freight charge."
 
