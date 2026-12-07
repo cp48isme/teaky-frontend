@@ -137,6 +137,13 @@ export interface HoldResolution {
   answer?: string | null;
 }
 
+/** A hold cleared by a person. The floor's Release sets from_floor: a floor
+ * Release clears the hold only, never runs the placer and never auto-pushes a
+ * batch (Guardian ruling, 5 Dec 2026, security register #29). */
+export interface ClearHoldRequest extends HoldResolution {
+  from_floor?: boolean;
+}
+
 export const LEAD_TIME_BANDS: { value: string; label: string }[] = [
   { value: "days_2_5", label: "2–5 days" },
   { value: "days_7_10", label: "7–10 days" },

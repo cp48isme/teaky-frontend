@@ -381,7 +381,8 @@ export default function FloorPage() {
     setBusy(true);
     try {
       for (const h of holds) {
-        await clearUnitHold(card.unit_id, h.hold_id, { evidence_kind: 'in_person', evidence_note: `${releaseNote.trim()} (${person}${station ? ` at ${station}` : ''})` });
+        // A floor Release clears the hold only: no placer run, no auto-push (ruling 5 Dec 2026).
+        await clearUnitHold(card.unit_id, h.hold_id, { evidence_kind: 'in_person', evidence_note: `${releaseNote.trim()} (${person}${station ? ` at ${station}` : ''})`, from_floor: true });
       }
       setLast({ outcome: 'released', sentence: `Batch ${card.batch_number} released · ${clockTime()} · ${person} — “${releaseNote.trim()}”` });
       setReleaseNote('');
