@@ -98,4 +98,4 @@ export interface DuplicatePortalBatchResponse {
 
 /** Whether an act that would email a customer did (backend #413):
  * ``off_for_portal`` when the portal's customer email is off. */
-export type CustomerEmailOutcome = 'emailed' | 'off_for_portal' | 'no_address';
+export type CustomerEmailOutcome = 'emailed' | 'off_for_portal' | 'no_address' | 'send_failed' | 'channel_order';

@@ -38,13 +38,31 @@ describe("Not emailed: customer email is off for this portal", () => {
       "Not emailed: customer email is off for this portal.",
     );
     expect(screen.getByTestId("not-emailed-setting")).toHaveAttribute("href", "/portals/portal-9");
-    for (const outcome of ["emailed", "no_address", null, undefined] as const) {
+    for (const outcome of ["emailed", null, undefined] as const) {
       rerender(
         <MemoryRouter>
           <NotEmailedNote outcome={outcome} portalId="portal-9" />
         </MemoryRouter>,
       );
       expect(screen.queryByTestId("not-emailed")).toBeNull();
+    }
+  });
+
+  it("names each other reason, staff-side, with no setting link", () => {
+    const cases = [
+      ["no_address", "Not emailed: this order has no address to send to."],
+      ["send_failed", "Not emailed: the email could not be sent."],
+      ["channel_order", "Not emailed: channel orders never email the customer."],
+    ] as const;
+    for (const [outcome, sentence] of cases) {
+      const { unmount } = render(
+        <MemoryRouter>
+          <NotEmailedNote outcome={outcome} portalId="portal-9" />
+        </MemoryRouter>,
+      );
+      expect(screen.getByTestId("not-emailed")).toHaveTextContent(sentence);
+      expect(screen.queryByTestId("not-emailed-setting")).toBeNull();
+      unmount();
     }
   });
 
