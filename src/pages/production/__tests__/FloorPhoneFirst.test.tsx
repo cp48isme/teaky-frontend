@@ -130,14 +130,22 @@ describe('Floor, phone first', () => {
   });
 
   it('the targets are at least 48 px tall', async () => {
+    scanArrived.mockImplementation(() => {
+      card = { ...card, steps: [step(1, 'Prepress', 'done'), step(2, 'Press', 'done'), step(3, 'Cut', 'at'), step(4, 'Pack', 'pending')], expected: step(3, 'Cut', 'at'), expected_scan: 'done' };
+      return Promise.resolve({ unit_id: 'u-139', batch_number: 139, step: step(3, 'Cut', 'at'), scanned_at: 'now', scanned_by: 'D.', station: 'Cutter', next_expected: step(3, 'Cut', 'at') });
+    });
     mount();
     const field = await screen.findByLabelText('Scan the batch ticket');
     await userEvent.type(field, 'u-139{enter}');
     await screen.findByTestId('station-card');
-    for (const id of ['camera-open', 'scan-arrived', 'scan-done']) {
+    for (const id of ['camera-open', 'scan-arrived']) {
       const px = parseInt(screen.getByTestId(id).style.minHeight, 10);
       expect(px, id).toBeGreaterThanOrEqual(48);
     }
+    // 7 Dec (item 4 / D3): Done is hidden until the arrival; measured once it shows.
+    await userEvent.click(screen.getByTestId('scan-arrived'));
+    const done = await screen.findByTestId('scan-done');
+    expect(parseInt(done.style.minHeight, 10), 'scan-done').toBeGreaterThanOrEqual(48);
     expect(parseInt(screen.getByRole('button', { name: 'Look up' }).style.minHeight, 10)).toBeGreaterThanOrEqual(48);
     expect(parseInt(field.style.minHeight, 10)).toBeGreaterThanOrEqual(48);
   });

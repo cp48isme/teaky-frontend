@@ -58,8 +58,8 @@ describe('M1: an un-pushed press-run batch is in its batch, not "sent at placeme
     expect(unitHeadline(unit())).toBe('In batch 12, not pushed out.');
     expect(unitStateLabel(unit({ references: [ref('order_number', '85999')] as never }))).toBe('Pushed out · Docket 85999');
   });
-  it('a single job with no release state still reads as before', () => {
-    expect(unitStateLabel(unit({ formation: 'single' }))).toBe('Sent at placement');
+  it('a single job with no release state and no Docket number reads not sent', () => {
+    expect(unitStateLabel(unit({ formation: 'single' }))).toBe('Not sent to DocketManager');
   });
 });
 
