@@ -42,5 +42,11 @@ export interface BatchPage {
   lines_with_art: number;
   docket_send_enabled: boolean;
   docket_host: string | null;
+  /** 7 Dec 2026 (backend #411): the sentence every change on this batch is
+   * refused with when all its orders are cancelled, else null; and the one a
+   * push to DocketManager (push-out, bundle) is refused with when any order on
+   * it is cancelled. Absent from a backend older than #411. */
+  changes_refused?: string | null;
+  push_refused?: string | null;
   audit: BatchPageAuditEntry[];
 }

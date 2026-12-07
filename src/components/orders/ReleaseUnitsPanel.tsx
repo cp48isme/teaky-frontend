@@ -381,7 +381,18 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
                 })}
               </ul>
             )}
-            {unitCanRelease(unit, productions) && (
+            {/* D7 (functional audit A-G17, 7 Dec 2026): a press-run group is never
+                released on its own — the server refuses it; its cards go out
+                with their batch, pushed from Batches. */}
+            {unit.channel === "press_run" && !unit.cancelled_at && unitCanRelease(unit, productions) ? (
+              <p className="text-xs text-gray-700" data-testid="goes-with-batch">
+                Goes out with its batch —{" "}
+                <Link to="/production/batches" className="underline underline-offset-2">
+                  Batches
+                </Link>
+              </p>
+            ) : null}
+            {unit.channel !== "press_run" && unitCanRelease(unit, productions) && (
               <button
                 onClick={async () => {
                   const updated = await release.run(unit.id);

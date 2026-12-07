@@ -20,20 +20,23 @@ export async function releaseUnit(unitId: string): Promise<Order> {
   });
 }
 
+/** 7 Dec 2026 (backend #411, L11): on a cancelled order, settling what
+ * DocketManager did with the push takes a reason, audited. */
 export async function linkUnit(
   unitId: string,
   dmOrderNumber: string,
+  reason?: string,
 ): Promise<ReleaseUnit> {
   return apiRequest<ReleaseUnit>(`/release-units/${unitId}/link`, {
     method: "POST",
-    body: JSON.stringify({ dm_order_number: dmOrderNumber }),
+    body: JSON.stringify(reason ? { dm_order_number: dmOrderNumber, reason } : { dm_order_number: dmOrderNumber }),
   });
 }
 
-export async function unitNotFound(unitId: string): Promise<ReleaseUnit> {
-  return apiRequest<ReleaseUnit>(`/release-units/${unitId}/not-found`, {
-    method: "POST",
-  });
+export async function unitNotFound(unitId: string, reason?: string): Promise<ReleaseUnit> {
+  return apiRequest<ReleaseUnit>(`/release-units/${unitId}/not-found`, reason
+    ? { method: "POST", body: JSON.stringify({ reason }) }
+    : { method: "POST" });
 }
 
 export async function clearUnitHold(

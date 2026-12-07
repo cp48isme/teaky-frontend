@@ -4,6 +4,7 @@ import type { Proof } from "../../types/proof";
 import type { OrderProofActions } from "../../hooks/orders/useOrderProofs";
 import SignatureCapture from "../proofs/SignatureCapture";
 import ActionButton from "../ui/ActionButton";
+import { proofStatusWords } from "../../lib/proofStatusCopy";
 
 interface Props {
   order: Order;
@@ -90,10 +91,13 @@ export default function OrderProofsPanel({ order, proofs, actions }: Props) {
                           ? "bg-green-100 text-green-800"
                           : proof.status === "rejected"
                             ? "bg-red-100 text-red-800"
-                            : "bg-yellow-100 text-yellow-800"
+                            : proof.status === "withdrawn"
+                              ? "bg-gray-100 text-gray-700"
+                              : "bg-yellow-100 text-yellow-800"
                       }`}
+                      data-testid="proof-status"
                     >
-                      {proof.status}
+                      {proofStatusWords(proof.status)}
                     </span>
                   </p>
                   {proof.file_url && (

@@ -341,7 +341,7 @@ export const HALF_CAPACITY = 12;
 export const HALF_SHEETS = 125;
 
 export function halfBatchOffered(batch: BatchSummary): boolean {
-  return !batch.half && !batch.full && !batch.cancelled && !batch.marked_done_at && !batch.docket_number && batch.release_state !== 'releasing' && batch.release_state !== 'released' && batch.used > 0 && batch.used <= HALF_CAPACITY;
+  return !batch.half && !batch.full && !batch.cancelled && !batch.marked_done_at && !batch.docket_number && batch.release_state !== 'releasing' && batch.release_state !== 'released' && batch.release_state !== 'needs_human' && batch.release_state !== 'retryable' && batch.used > 0 && batch.used <= HALF_CAPACITY;
 }
 
 function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen, onPushOut, onHalfBatch, onMarkDone, onReleased }: { batch: BatchSummary; featured?: boolean; readOnly?: boolean; refusal?: string; onOpen: () => void; onPushOut: () => void; onHalfBatch?: () => void; onMarkDone?: () => void; onReleased?: () => void | Promise<void> }) {

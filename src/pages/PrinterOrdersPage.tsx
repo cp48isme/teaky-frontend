@@ -8,6 +8,7 @@ import { listHeldQueue } from "../api/releaseUnits";
 import { formatAge } from "../lib/releaseUnitCopy";
 import type { HeldQueueEntry } from "../types/releaseUnit";
 import { RELEASE_LABELS } from "../lib/releaseCopy";
+import { holdReasonWords } from "../lib/holds";
 import { useFloorOffered } from "../hooks/useFloorOffered";
 import Spinner from "../components/ui/Spinner";
 import SearchBox from "../components/ui/SearchBox";
@@ -212,8 +213,8 @@ export default function PrinterOrdersPage() {
                         {e.open_holds
                           .map((h) =>
                             h.prior_decision?.answer
-                              ? `${h.reason}: ${h.detail ?? ""} (last time: ${h.prior_decision.answer})`
-                              : `${h.reason}${h.detail ? `: ${h.detail}` : ""}`,
+                              ? `${holdReasonWords(h.reason)}: ${h.detail ?? ""} (last time: ${h.prior_decision.answer})`
+                              : `${holdReasonWords(h.reason)}${h.detail ? `: ${h.detail}` : ""}`,
                           )
                           .join("; ")}
                       </td>
@@ -291,7 +292,8 @@ export default function PrinterOrdersPage() {
                     >
                       {order.status.replace(/_/g, " ")}
                     </span>
-                    {isHeld(order) && (
+                    {/* Wording 7 (functional audit A-G22, 7 Dec 2026): a cancelled order is not held. */}
+                    {order.status !== "cancelled" && isHeld(order) && describeRelease(order)?.label && (
                       <span className="ml-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
                         {describeRelease(order)?.label}
                       </span>

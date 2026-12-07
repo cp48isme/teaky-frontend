@@ -661,6 +661,8 @@ export default function FloorPage() {
                   <span style={mono}>{s.batch_number ?? '?'}</span> {s.scan === 'refused' ? 'refused' : s.scan === 'hold' ? 'held' : s.scan === 'released' ? 'released' : s.scan}
                   {s.step ? ` · ${s.step}` : ''}
                   {s.scan === 'hold' && s.detail.startsWith('held: ') ? ` — ${s.detail.slice('held: '.length)}` : ''}
+                  {/* Wording 5 (functional audit B-G30, 7 Dec 2026): a refused scan says why. */}
+                  {s.scan === 'refused' && s.detail ? <span data-testid="last-scan-refused-reason"> — {s.detail}</span> : null}
                   {s.scan === 'released' && s.detail.startsWith('released: ') ? ` — ${s.detail.slice('released: '.length)}` : ''} · {ageText(Math.max(0, Math.round((Date.now() - new Date(s.at).getTime()) / 1000)))} ago · {s.scanned_by}
                 </span>
               ))
