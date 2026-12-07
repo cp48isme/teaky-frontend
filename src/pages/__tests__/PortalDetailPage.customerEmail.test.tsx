@@ -6,7 +6,8 @@ import PortalDetailPage from '../PortalDetailPage';
 import { PreviewProvider } from '../../context/PreviewContext';
 
 // O7 (Clayton, 7 Dec 2026): "we should be able to turn off email
-// notifications to customers. In fact they should default to off."
+// notifications to customers. In fact they should default to off." Switched
+// "by an admin with a reason", on and off alike (backend #413).
 
 const base = {
   id: 'portal-1',
@@ -61,8 +62,8 @@ describe('PortalDetailPage — email customers about their orders', () => {
   it('reads off when the portal says off, and is absent when a backend does not send it yet', async () => {
     portal = { ...base, customer_email_enabled: false };
     const { unmount } = renderPage();
-    expect(await screen.findByTestId('customer-email-enabled')).not.toBeChecked();
-    expect(screen.getByLabelText('Email customers about their orders')).not.toBeChecked();
+    expect(await screen.findByTestId('customer-email-state')).toHaveTextContent('Off');
+    expect(screen.getByText('Email customers about their orders')).toBeInTheDocument();
     expect(screen.getByTestId('customer-email-help')).toHaveTextContent(
       'The order confirmation and the proof-ready email. Invitations and password resets always go.',
     );
@@ -70,25 +71,39 @@ describe('PortalDetailPage — email customers about their orders', () => {
     portal = { ...base };
     renderPage();
     expect(await screen.findByText('Require PO')).toBeInTheDocument();
-    expect(screen.queryByTestId('customer-email-enabled')).toBeNull();
+    expect(screen.queryByTestId('customer-email-state')).toBeNull();
     expect(screen.queryByText('Email customers about their orders')).toBeNull();
   });
 
-  it('turning it on sends exactly that change and shows it on', async () => {
+  it('turning it on asks for a reason first and sends nothing until it has 3 characters', async () => {
     portal = { ...base, customer_email_enabled: false };
     renderPage();
-    await userEvent.click(await screen.findByTestId('customer-email-enabled'));
-    expect(setPortalCustomerEmail).toHaveBeenCalledWith('portal-1', true);
-    await waitFor(() => expect(screen.getByTestId('customer-email-enabled')).toBeChecked());
+    await userEvent.click(await screen.findByTestId('customer-email-open'));
+    const send = screen.getByTestId('customer-email-send');
+    expect(send).toHaveTextContent('Turn customer email on');
+    expect(send).toBeDisabled();
+    expect(screen.getByTestId('customer-email-why')).toHaveTextContent('Add a short reason (3 characters or more).');
+    await userEvent.type(screen.getByLabelText('Reason'), '  ab ');
+    expect(send).toBeDisabled();
+    expect(setPortalCustomerEmail).not.toHaveBeenCalled();
+    await userEvent.clear(screen.getByLabelText('Reason'));
+    await userEvent.type(screen.getByLabelText('Reason'), ' Hotel launched ');
+    expect(send).toBeEnabled();
+    await userEvent.click(send);
+    expect(setPortalCustomerEmail).toHaveBeenCalledWith('portal-1', true, 'Hotel launched');
+    await waitFor(() => expect(screen.getByTestId('customer-email-state')).toHaveTextContent('On'));
+    expect(screen.queryByTestId('customer-email-form')).toBeNull();
   });
 
-  it('turning it off sends false', async () => {
+  it('turning it off takes a reason too and sends false', async () => {
     portal = { ...base, customer_email_enabled: true };
     renderPage();
-    const box = await screen.findByTestId('customer-email-enabled');
-    expect(box).toBeChecked();
-    await userEvent.click(box);
-    expect(setPortalCustomerEmail).toHaveBeenCalledWith('portal-1', false);
-    await waitFor(() => expect(screen.getByTestId('customer-email-enabled')).not.toBeChecked());
+    expect(await screen.findByTestId('customer-email-state')).toHaveTextContent('On');
+    await userEvent.click(screen.getByTestId('customer-email-open'));
+    expect(screen.getByTestId('customer-email-send')).toHaveTextContent('Turn customer email off');
+    await userEvent.type(screen.getByLabelText('Reason'), 'Hotel paused');
+    await userEvent.click(screen.getByTestId('customer-email-send'));
+    expect(setPortalCustomerEmail).toHaveBeenCalledWith('portal-1', false, 'Hotel paused');
+    await waitFor(() => expect(screen.getByTestId('customer-email-state')).toHaveTextContent('Off'));
   });
 });

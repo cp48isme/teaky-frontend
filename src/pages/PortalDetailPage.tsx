@@ -43,6 +43,9 @@ export default function PortalDetailPage() {
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState('');
   const [showDuplicateModal, setShowDuplicateModal] = useState(false);
+  // O7: switching customer email takes a reason, on and off alike.
+  const [emailFormOpen, setEmailFormOpen] = useState(false);
+  const [emailReason, setEmailReason] = useState('');
   const [duplicateLocation, setDuplicateLocation] = useState('');
   const [duplicateSubdomain, setDuplicateSubdomain] = useState('');
 
@@ -80,7 +83,7 @@ export default function PortalDetailPage() {
   // O7 (Clayton, 7 Dec 2026): customer email is off unless a person turns it on.
   const customerEmail = useAction(
     'Customer email',
-    (id: string, on: boolean) => setPortalCustomerEmail(id, on),
+    (id: string, on: boolean, reason: string) => setPortalCustomerEmail(id, on, reason),
     {
       success: (updated: Portal) =>
         updated.customer_email_enabled
@@ -289,23 +292,67 @@ export default function PortalDetailPage() {
             {portal.customer_email_enabled !== undefined && (
             <div className="flex items-start justify-between gap-3">
               <dt className="text-gray-500">
-                <label htmlFor="customer-email-enabled">Email customers about their orders</label>
+                <span>Email customers about their orders</span>
                 <p className="text-xs text-gray-400" data-testid="customer-email-help">
                   The order confirmation and the proof-ready email. Invitations and password resets always go.
                 </p>
               </dt>
-              <dd className="text-gray-900">
-                <input
-                  id="customer-email-enabled"
-                  type="checkbox"
-                  data-testid="customer-email-enabled"
-                  checked={portal.customer_email_enabled}
-                  disabled={customerEmail.pending}
-                  onChange={async (e) => {
-                    const updated = await customerEmail.run(portal.id, e.target.checked);
-                    if (updated) setPortal(updated);
-                  }}
-                />
+              <dd className="flex flex-col items-end gap-2 text-gray-900">
+                <span data-testid="customer-email-state">
+                  {portal.customer_email_enabled ? 'On' : 'Off'}
+                </span>
+                {!emailFormOpen ? (
+                  <button
+                    type="button"
+                    data-testid="customer-email-open"
+                    onClick={() => {
+                      setEmailReason('');
+                      setEmailFormOpen(true);
+                    }}
+                    className="text-sm text-teak-dark underline"
+                  >
+                    {portal.customer_email_enabled ? 'Turn off…' : 'Turn on…'}
+                  </button>
+                ) : (
+                  <div className="flex flex-col items-end gap-1" data-testid="customer-email-form">
+                    <input
+                      aria-label="Reason"
+                      value={emailReason}
+                      onChange={(e) => setEmailReason(e.target.value)}
+                      placeholder="Why (kept with your name)"
+                      className="w-56 rounded border border-gray-300 px-2 py-1 text-sm"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        data-testid="customer-email-send"
+                        disabled={customerEmail.pending || emailReason.trim().length < 3}
+                        onClick={async () => {
+                          const updated = await customerEmail.run(
+                            portal.id,
+                            !portal.customer_email_enabled,
+                            emailReason.trim(),
+                          );
+                          if (updated) {
+                            setPortal(updated);
+                            setEmailFormOpen(false);
+                          }
+                        }}
+                        className="rounded bg-teak-dark px-2 py-1 text-xs font-medium text-white disabled:opacity-50"
+                      >
+                        {portal.customer_email_enabled ? 'Turn customer email off' : 'Turn customer email on'}
+                      </button>
+                      <button type="button" onClick={() => setEmailFormOpen(false)} className="text-xs text-gray-600 underline">
+                        Cancel
+                      </button>
+                    </div>
+                    {emailReason.trim().length < 3 ? (
+                      <span data-testid="customer-email-why" className="text-xs text-gray-500">
+                        Add a short reason (3 characters or more).
+                      </span>
+                    ) : null}
+                  </div>
+                )}
               </dd>
             </div>
             )}
