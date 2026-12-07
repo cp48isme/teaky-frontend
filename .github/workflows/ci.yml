@@ -9,7 +9,7 @@ on:
 
 # CI cost (Clayton, 7 Dec 2026; backend bead 0sq7): a newer push to the same
 # pull request cancels that PR's older run. A push to main gets a group of its
-# own (run_id), so a main run is never cancelled or dropped while pending.
+# own (run_id), so a main run is never cancelled or dropped while it is pending.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
