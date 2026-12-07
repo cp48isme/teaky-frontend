@@ -16,6 +16,7 @@ import Spinner from '../components/ui/Spinner';
 import Breadcrumbs from '../components/ui/Breadcrumbs';
 import SplitScreenLayout from '../components/layout/SplitScreenLayout';
 import { useAction } from '../hooks/useAction';
+import { canEditCompany } from '../lib/roles';
 
 const CLASSIFICATION_LABELS: Record<CustomerClassification, string> = {
   existing: 'Existing (RGI account before Teaky)',
@@ -301,7 +302,9 @@ export default function PortalDetailPage() {
                 <span data-testid="customer-email-state">
                   {portal.customer_email_enabled ? 'On' : 'Off'}
                 </span>
-                {!emailFormOpen ? (
+                {/* Fable on fe #192: the control only for the roles the server
+                    takes (settings:manage); the state is everyone's to read. */}
+                {!canEditCompany() ? null : !emailFormOpen ? (
                   <button
                     type="button"
                     data-testid="customer-email-open"

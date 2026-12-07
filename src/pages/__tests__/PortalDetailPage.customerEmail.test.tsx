@@ -39,6 +39,14 @@ vi.mock('../../api/portals', () => ({
   setPortalCustomerEmail: (...args: unknown[]) => setPortalCustomerEmail(...args),
 }));
 
+// Fable on fe #192: the control shows only to the roles the server takes
+// (settings:manage: printer_admin, super_admin).
+let roles: string[] = ['printer_admin'];
+vi.mock('../../lib/roles', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/roles')>()),
+  canEditCompany: () => roles.includes('printer_admin') || roles.includes('super_admin'),
+}));
+
 function renderPage() {
   return render(
     <PreviewProvider>
@@ -53,6 +61,7 @@ function renderPage() {
 
 describe('PortalDetailPage — email customers about their orders', () => {
   beforeEach(() => {
+    roles = ['printer_admin'];
     setPortalCustomerEmail.mockReset();
     setPortalCustomerEmail.mockImplementation((_id: string, enabled: boolean) =>
       Promise.resolve({ ...portal, customer_email_enabled: enabled }),
@@ -105,5 +114,15 @@ describe('PortalDetailPage — email customers about their orders', () => {
     await userEvent.click(screen.getByTestId('customer-email-send'));
     expect(setPortalCustomerEmail).toHaveBeenCalledWith('portal-1', false, 'Hotel paused');
     await waitFor(() => expect(screen.getByTestId('customer-email-state')).toHaveTextContent('Off'));
+  });
+
+  it('a store_creator sees the state and no control (the server refuses them)', async () => {
+    roles = ['store_creator'];
+    portal = { ...base, customer_email_enabled: false };
+    renderPage();
+    expect(await screen.findByTestId('customer-email-state')).toHaveTextContent('Off');
+    expect(screen.queryByTestId('customer-email-open')).toBeNull();
+    expect(screen.queryByTestId('customer-email-form')).toBeNull();
+    expect(screen.queryByText('Turn on…')).toBeNull();
   });
 });
