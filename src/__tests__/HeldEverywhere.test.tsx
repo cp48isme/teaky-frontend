@@ -260,6 +260,15 @@ describe('a held batch reads as held on every screen', () => {
     expect(count).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('Batches: a typed search the Show filter hides says so once, with no "No results" beside it (Fable on fe #189)', async () => {
+    vi.mocked(listBatches).mockResolvedValue([heldBatch, pushedOut]);
+    renderAt('/production/batches', '/production/batches', <BatchesPage readOnly={false} />);
+    await screen.findByTestId('held-count');
+    await userEvent.type(screen.getByTestId('production-search'), String(pushedOut.batch_number));
+    expect(await screen.findByTestId('hidden-by-filter')).toHaveTextContent('1 batch matches but is hidden by the Open filter.');
+    expect(screen.queryByText(/No results for/)).toBeNull();
+  });
+
   it('Batches: a search that finds a batch the Show filter hides says so, and Show them clears it (item 5)', async () => {
     vi.mocked(listBatches).mockResolvedValue([heldBatch, pushedOut]);
     renderAt('/production/batches', '/production/batches', <BatchesPage readOnly={false} />);

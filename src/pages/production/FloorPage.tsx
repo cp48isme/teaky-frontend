@@ -546,10 +546,14 @@ export default function FloorPage() {
                       {holdWhoWhenWhere(h)}
                     </span>
                   ))}
+                  {/* Fable on fe #189 (7 Dec 2026): the server refuses a release on a batch whose
+                      every order is cancelled, so neither the next step nor the form shows. */}
+                  {!card.all_lines_cancelled ? (
                   <span data-testid="station-held-next" style={{ fontSize: 15 }}>
                     {isShadowReader() ? ASK_ADMIN_NEXT_STEP : RELEASE_NEXT_STEP}
                   </span>
-                  {!isShadowReader() ? (
+                  ) : null}
+                  {!isShadowReader() && !card.all_lines_cancelled ? (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                     <input aria-label="Release note" value={releaseNote} onChange={(e) => setReleaseNote(e.target.value)} placeholder="What was done (shows with your name)" style={{ flex: '1 1 260px', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--sg-muted-2)', background: 'var(--sg-ink)', color: 'var(--sg-paper)', font: 'inherit', minHeight: 44 }} />
                     <button type="button" data-testid="station-release" onClick={() => release().catch(() => undefined)} disabled={busy || releaseNote.trim().length < 3 || !(card.batch_holds ?? []).length} style={{ ...quiet, width: narrow ? '100%' : undefined }}>

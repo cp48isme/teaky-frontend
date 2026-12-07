@@ -77,4 +77,15 @@ describe('the floor shows only the scan the server will take', () => {
     expect(screen.queryByTestId('station-hold-none')).toBeNull();
     expect(screen.getByTestId('station-all-cancelled')).toHaveTextContent('Every order on Batch 113 is cancelled, so nothing is recorded here.');
   });
+  it('held and every order cancelled: the hold is said, but no Release form (the server refuses it)', async () => {
+    card = base({
+      all_lines_cancelled: true, held: true,
+      batch_holds: [{ hold_id: 'h-1', reason: 'person_hold', why: 'Wrong stock', detail: 'held at step 2 Press by CP: Wrong stock', opened_by: 'CP', opened_at: '2026-12-07T14:00:00Z', step: 'step 2 Press' }],
+    });
+    await scanTicket();
+    expect(screen.getByTestId('station-held-reason')).toHaveTextContent('Wrong stock');
+    expect(screen.queryByTestId('station-release')).toBeNull();
+    expect(screen.queryByLabelText('Release note')).toBeNull();
+    expect(screen.queryByTestId('station-held-next')).toBeNull();
+  });
 });

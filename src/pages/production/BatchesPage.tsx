@@ -202,7 +202,8 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
   }, [batches, bySection, search, numberFilter, matchesTyped, tagFilter, show]);
   const nextNumber = batches.reduce((m, b) => Math.max(m, b.batch_number), 0) + 1;
   const [first, ...rest] = shown;
-  const emptyText = search.trim() ? `No results for "${search.trim()}"` : 'No batches to show.';
+  // Fable on fe #189: when the filter is hiding the matches, that line says so; "No results" would contradict it.
+  const emptyText = hidden ? '' : search.trim() ? `No results for "${search.trim()}"` : 'No batches to show.';
   // Proposals (dispatch 17–18 Nov 2026, item 1): every open batch is a target (a short run, mark done).
   // One home (overnight dispatch 26 Nov 2026, item 3): the held queue's orders are targets here too (push alone, void, mark done) — the panel left the Held page.
   // Rev 48 walk (30 Nov 2026), item 7: proposals have a page of their own; this
