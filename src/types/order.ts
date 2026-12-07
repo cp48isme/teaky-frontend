@@ -109,6 +109,10 @@ export interface Order {
   delivered_at: string | null;
   cancelled_at: string | null;
   cancellation_reason: string | null;
+  /** Staff tasks on the order (backend W6, 7 Dec 2026): "payment to settle"
+   * and "cancel it in DocketManager by hand" after a cancel, plus a channel's
+   * own follow-ups. Closed by a person with a reason. Absent on older backends. */
+  follow_ups?: OrderFollowUp[];
   tracking_number: string | null;
   dm_order_id: string | null;
   /** RGI's own order number for this job (ruling 2026-10-20); set by printer staff. */
@@ -311,3 +315,13 @@ export const PRODUCTION_STATUSES = [
 ] as const;
 
 export type ProductionStatus = (typeof PRODUCTION_STATUSES)[number];
+
+/** One staff task on an order (backend W6, 7 Dec 2026). */
+export interface OrderFollowUp {
+  key: string;
+  text: string;
+  done: boolean;
+  done_by_id?: string | null;
+  done_at?: string | null;
+  done_reason?: string | null;
+}

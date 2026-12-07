@@ -9,6 +9,7 @@ import type {
   CreateOrderFromCartRequest,
   CreateOrderOnBehalfRequest,
   Order,
+  OrderFollowUp,
   UpdateOrderRequest,
   UpdateOrderStatusRequest,
   UpdateProductionStatusRequest,
@@ -155,6 +156,19 @@ export async function finishCancelOrder(
   return apiRequest<FinishCancelResult>(`/orders/${orderId}/finish-cancel`, {
     method: 'POST',
     body: JSON.stringify(data),
+  });
+}
+
+/** Backend W6 (7 Dec 2026): a person closes a staff task on an order with a
+ *  reason (3+ characters); audited. Answers the order's tasks. */
+export async function markFollowUpDone(
+  orderId: string,
+  key: string,
+  reason: string,
+): Promise<OrderFollowUp[]> {
+  return apiRequest<OrderFollowUp[]>(`/orders/${orderId}/follow-ups/${key}/done`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
   });
 }
 
