@@ -27,6 +27,10 @@ export interface Portal {
   approval_workflow: string;
   require_po: boolean;
   self_registration: boolean;
+  /** Clayton, 7 Dec 2026: off unless a person turns it on. Off: no order
+   * confirmation and no proof-ready email to this portal's customers.
+   * Absent from a backend older than #413 (read as off). */
+  customer_email_enabled?: boolean;
   /** Set once (plan §5.3); the API refuses an in-place change. */
   customer_classification?: CustomerClassification | null;
   revenue_share_rate?: number | null;
@@ -91,3 +95,7 @@ export interface DuplicatePortalBatchResponse {
   portals: Portal[];
   total_created: number;
 }
+
+/** Whether an act that would email a customer did (backend #413):
+ * ``off_for_portal`` when the portal's customer email is off. */
+export type CustomerEmailOutcome = 'emailed' | 'off_for_portal' | 'no_address' | 'send_failed' | 'channel_order';

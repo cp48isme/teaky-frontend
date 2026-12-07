@@ -7,6 +7,7 @@ import type { CreateOrderOnBehalfRequest, Order, OrderContact, ShippingAddress }
 import { money, priceNow } from '../lib/orderEntry';
 import type { Portal } from '../types/portal';
 import type { Product } from '../types/product';
+import NotEmailedNote from '../components/orders/NotEmailedNote';
 
 /** Canvas board 6 — order entry, one system, reorder (day 5, 7 Nov 2026,
  * Part C) on the widened on-behalf path (#198): who / what / when, the
@@ -179,6 +180,7 @@ export default function OrderEntryPage() {
           <Link to={`/orders/${saved.id}`} className="underline">
             Open it
           </Link>
+          <NotEmailedNote outcome={saved.customer_emailed} portalId={saved.portal_id} />
         </div>
       ) : null}
       {error ? (

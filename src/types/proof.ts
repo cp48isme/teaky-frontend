@@ -1,3 +1,5 @@
+import type { CustomerEmailOutcome } from './portal';
+
 export interface Proof {
   id: string;
   order_id: string;
@@ -15,6 +17,9 @@ export interface Proof {
   approved_by_name: string | null;
   created_at: string;
   updated_at: string;
+  /** Set only on the submit response (backend #413): whether the customer
+   * was emailed that the proof is ready. */
+  customer_emailed?: CustomerEmailOutcome | null;
 }
 
 export interface SubmitProofRequest {

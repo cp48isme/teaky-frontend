@@ -146,3 +146,16 @@ export async function duplicatePortalBatch(
     },
   );
 }
+
+/** O7 (backend #413): turn a portal's customer email on or off, by an
+ * admin with a reason (3 characters or more); audited. */
+export async function setPortalCustomerEmail(
+  portalId: string,
+  enabled: boolean,
+  reason: string,
+): Promise<Portal> {
+  return apiRequest<Portal>(`/portals/${portalId}/customer-email`, {
+    method: 'PUT',
+    body: JSON.stringify({ enabled, reason }),
+  });
+}
