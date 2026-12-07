@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { approveProof, rejectProof, submitProof } from "../../api/proofs";
 import { useAction } from "../useAction";
+import type { CustomerEmailOutcome } from "../../types/portal";
 
 /** Proof submission, approval with a signature and rejection (the split,
  * review 19 Nov 2026, item 12); each re-reads the order and its proofs. */
@@ -12,12 +13,13 @@ export function useOrderProofs(
   const [selectedLineItem, setSelectedLineItem] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [signingProofId, setSigningProofId] = useState<string | null>(null);
+  // Backend #413: whether the last submit emailed the customer.
+  const [proofEmail, setProofEmail] = useState<CustomerEmailOutcome | null>(null);
 
   const proofSubmit = useAction(
     "Proof",
-    async (id: string, lineItemId: string, fileUrl: string) => {
-      await submitProof(id, { line_item_id: lineItemId, file_url: fileUrl });
-    },
+    async (id: string, lineItemId: string, fileUrl: string) =>
+      submitProof(id, { line_item_id: lineItemId, file_url: fileUrl }),
     { success: "Proof submitted" },
   );
   const handleSubmitProof = async () => {
@@ -28,6 +30,7 @@ export function useOrderProofs(
       proofFileUrl,
     );
     if (result === undefined) return;
+    setProofEmail(result.customer_emailed ?? null);
     setProofFileUrl("");
     setSelectedLineItem("");
     await reload();
@@ -80,7 +83,10 @@ export function useOrderProofs(
     handleSubmitProof,
     handleApproveProof,
     handleRejectProof,
+    proofEmail,
   };
 }
 
-export type OrderProofActions = ReturnType<typeof useOrderProofs>;
+/** What the proofs panel acts with; the last submit's email outcome is passed
+ * to the panel on its own (``proofEmail``). */
+export type OrderProofActions = Omit<ReturnType<typeof useOrderProofs>, "proofEmail">;

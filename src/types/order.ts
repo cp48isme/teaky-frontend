@@ -1,3 +1,4 @@
+import type { CustomerEmailOutcome } from './portal';
 import type { ArtworkDisposition } from "./cart";
 
 export type ReleaseState =
@@ -74,6 +75,9 @@ export interface Order {
   user_id: string;
   organization_id: string;
   status: string;
+  /** Set only on the on-behalf create response (backend #413): whether the
+   * customer was emailed the confirmation. */
+  customer_emailed?: CustomerEmailOutcome | null;
   payment_status: string;
   payment_method: string | null;
   stripe_payment_intent_id: string | null;

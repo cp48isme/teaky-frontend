@@ -163,7 +163,7 @@ export default function PrinterOrderDetailPage() {
       )}
 
       {cancelled ? null : (
-        <OrderProofsPanel order={order} proofs={proofs} actions={proofActions} />
+        <OrderProofsPanel order={order} proofs={proofs} actions={proofActions} proofEmail={proofActions.proofEmail} />
       )}
     </div>
   );

@@ -58,7 +58,6 @@ export interface UpdatePortalRequest {
   approval_workflow?: string;
   require_po?: boolean;
   self_registration?: boolean;
-  customer_email_enabled?: boolean;
   customer_classification?: CustomerClassification;
   revenue_share_rate?: number;
   is_template?: boolean;
@@ -96,3 +95,7 @@ export interface DuplicatePortalBatchResponse {
   portals: Portal[];
   total_created: number;
 }
+
+/** Whether an act that would email a customer did (backend #413):
+ * ``off_for_portal`` when the portal's customer email is off. */
+export type CustomerEmailOutcome = 'emailed' | 'off_for_portal' | 'no_address';

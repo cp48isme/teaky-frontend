@@ -5,17 +5,21 @@ import type { OrderProofActions } from "../../hooks/orders/useOrderProofs";
 import SignatureCapture from "../proofs/SignatureCapture";
 import ActionButton from "../ui/ActionButton";
 import { proofStatusWords } from "../../lib/proofStatusCopy";
+import NotEmailedNote from "./NotEmailedNote";
+import type { CustomerEmailOutcome } from "../../types/portal";
 
 interface Props {
   order: Order;
   proofs: Proof[];
   actions: OrderProofActions;
+  /** Backend #413: whether the last proof submit emailed the customer. */
+  proofEmail?: CustomerEmailOutcome | null;
 }
 
 /** Proofs: submit one for a line, approve with a signature, reject with a
  * reason (the split, review 19 Nov 2026, item 12). Rendered only when a line
  * needs a proof. */
-export default function OrderProofsPanel({ order, proofs, actions }: Props) {
+export default function OrderProofsPanel({ order, proofs, actions, proofEmail = null }: Props) {
   const {
     proofFileUrl,
     setProofFileUrl,
@@ -74,6 +78,9 @@ export default function OrderProofsPanel({ order, proofs, actions }: Props) {
         >
           Submit Proof
         </button>
+      </div>
+      <div className="mt-2">
+        <NotEmailedNote outcome={proofEmail} portalId={order.portal_id} />
       </div>
 
       {/* Existing Proofs */}

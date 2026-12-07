@@ -27,14 +27,15 @@ const base = {
   updated_at: '2026-10-01T00:00:00Z',
 };
 let portal: Record<string, unknown>;
-const updatePortal = vi.fn();
+const setPortalCustomerEmail = vi.fn();
 vi.mock('../../api/portals', () => ({
   getPortal: vi.fn(() => Promise.resolve(portal)),
   listPortalInvitations: vi.fn(() => Promise.resolve([])),
   publishPortal: vi.fn(),
   invitePortalUser: vi.fn(),
   duplicatePortal: vi.fn(),
-  updatePortal: (...args: unknown[]) => updatePortal(...args),
+  updatePortal: vi.fn(),
+  setPortalCustomerEmail: (...args: unknown[]) => setPortalCustomerEmail(...args),
 }));
 
 function renderPage() {
@@ -51,13 +52,13 @@ function renderPage() {
 
 describe('PortalDetailPage — email customers about their orders', () => {
   beforeEach(() => {
-    updatePortal.mockReset();
-    updatePortal.mockImplementation((_id: string, data: Record<string, unknown>) =>
-      Promise.resolve({ ...portal, ...data }),
+    setPortalCustomerEmail.mockReset();
+    setPortalCustomerEmail.mockImplementation((_id: string, enabled: boolean) =>
+      Promise.resolve({ ...portal, customer_email_enabled: enabled }),
     );
   });
 
-  it('reads off when the portal says off, and off when a backend does not send it yet', async () => {
+  it('reads off when the portal says off, and is absent when a backend does not send it yet', async () => {
     portal = { ...base, customer_email_enabled: false };
     const { unmount } = renderPage();
     expect(await screen.findByTestId('customer-email-enabled')).not.toBeChecked();
@@ -68,14 +69,16 @@ describe('PortalDetailPage — email customers about their orders', () => {
     unmount();
     portal = { ...base };
     renderPage();
-    expect(await screen.findByTestId('customer-email-enabled')).not.toBeChecked();
+    expect(await screen.findByText('Require PO')).toBeInTheDocument();
+    expect(screen.queryByTestId('customer-email-enabled')).toBeNull();
+    expect(screen.queryByText('Email customers about their orders')).toBeNull();
   });
 
   it('turning it on sends exactly that change and shows it on', async () => {
     portal = { ...base, customer_email_enabled: false };
     renderPage();
     await userEvent.click(await screen.findByTestId('customer-email-enabled'));
-    expect(updatePortal).toHaveBeenCalledWith('portal-1', { customer_email_enabled: true });
+    expect(setPortalCustomerEmail).toHaveBeenCalledWith('portal-1', true);
     await waitFor(() => expect(screen.getByTestId('customer-email-enabled')).toBeChecked());
   });
 
@@ -85,7 +88,7 @@ describe('PortalDetailPage — email customers about their orders', () => {
     const box = await screen.findByTestId('customer-email-enabled');
     expect(box).toBeChecked();
     await userEvent.click(box);
-    expect(updatePortal).toHaveBeenCalledWith('portal-1', { customer_email_enabled: false });
+    expect(setPortalCustomerEmail).toHaveBeenCalledWith('portal-1', false);
     await waitFor(() => expect(screen.getByTestId('customer-email-enabled')).not.toBeChecked());
   });
 });

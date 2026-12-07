@@ -8,6 +8,7 @@ import {
   listPortalInvitations,
   duplicatePortal,
   updatePortal,
+  setPortalCustomerEmail,
 } from '../api/portals';
 import type { Portal, CustomerClassification } from '../types/portal';
 import type { Invitation } from '../types/team';
@@ -79,7 +80,7 @@ export default function PortalDetailPage() {
   // O7 (Clayton, 7 Dec 2026): customer email is off unless a person turns it on.
   const customerEmail = useAction(
     'Customer email',
-    (id: string, on: boolean) => updatePortal(id, { customer_email_enabled: on }),
+    (id: string, on: boolean) => setPortalCustomerEmail(id, on),
     {
       success: (updated: Portal) =>
         updated.customer_email_enabled
@@ -283,6 +284,9 @@ export default function PortalDetailPage() {
               <dt className="text-gray-500">Require PO</dt>
               <dd className="text-gray-900">{portal.require_po ? 'Yes' : 'No'}</dd>
             </div>
+            {/* Fable on fe #192: shown only when the backend sends the field
+                (#413); an older backend has no switch to turn. */}
+            {portal.customer_email_enabled !== undefined && (
             <div className="flex items-start justify-between gap-3">
               <dt className="text-gray-500">
                 <label htmlFor="customer-email-enabled">Email customers about their orders</label>
@@ -295,7 +299,7 @@ export default function PortalDetailPage() {
                   id="customer-email-enabled"
                   type="checkbox"
                   data-testid="customer-email-enabled"
-                  checked={Boolean(portal.customer_email_enabled)}
+                  checked={portal.customer_email_enabled}
                   disabled={customerEmail.pending}
                   onChange={async (e) => {
                     const updated = await customerEmail.run(portal.id, e.target.checked);
@@ -304,6 +308,7 @@ export default function PortalDetailPage() {
                 />
               </dd>
             </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-gray-500">Customer classification</dt>
               <dd className="text-gray-900">
