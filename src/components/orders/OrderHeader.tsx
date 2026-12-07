@@ -125,9 +125,13 @@ export function OrderStatusActions({ order, status }: Omit<Props, "release">) {
       )}
 
       {/* Cancellation info */}
-      {order.status === "cancelled" && order.cancellation_reason && (
-        <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-800">
-          <strong>Cancelled:</strong> {order.cancellation_reason}
+      {/* Item 1 (7 Dec 2026): a cancelled order always says so, with its
+          reason, or that none was recorded; it is the one thing it shows. */}
+      {order.status === "cancelled" && (
+        <div data-testid="order-cancelled" className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-800">
+          <strong>Cancelled:</strong>{" "}
+          {order.cancellation_reason || "no reason was recorded."}{" "}
+          This order takes no further changes.
           {order.cancelled_at && (
             <span className="ml-2 text-xs text-red-600">
               ({new Date(order.cancelled_at).toLocaleString()})

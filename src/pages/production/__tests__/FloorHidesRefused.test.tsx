@@ -1,0 +1,80 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import FloorPage from '../FloorPage';
+import type { StationView } from '../../../types/production';
+
+/** Clayton's walk on Deploy 3 (7 Dec 2026), item 4: a button the server would
+ * refuse is not shown. The server takes "arrived" only while the expected step
+ * is pending and "done" only while it is arrived (floor_service._check); a
+ * batch with nothing left on its route takes no hold at a step; a batch whose
+ * every order is cancelled takes no scan and no hold (item 2). */
+
+const step = (position: number, name: string, state: 'pending' | 'at' | 'done') => ({
+  id: `s${position}`, production_unit_id: 'u-113', position, name, owner_kind: 'station' as const, owner_id: null, state, entered_at: null, left_at: null, note: null,
+});
+let card: StationView;
+vi.mock('../../../api/production', () => ({
+  getStationView: vi.fn(() => Promise.resolve(card)),
+  listStationScans: vi.fn(() => Promise.resolve([])),
+  scanArrived: vi.fn(),
+  scanDone: vi.fn(),
+  holdFromStation: vi.fn(),
+}));
+
+beforeEach(() => {
+  window.localStorage.setItem('teaky.floor.station', 'Press');
+  window.localStorage.setItem('teaky.floor.person', 'CP');
+});
+
+async function scanTicket() {
+  render(
+    <MemoryRouter>
+      <FloorPage />
+    </MemoryRouter>,
+  );
+  await userEvent.type(await screen.findByLabelText('Scan the batch ticket'), 'u-113{enter}');
+  await screen.findByTestId('station-card');
+}
+
+const base = (over: Partial<StationView>): StationView => ({
+  unit_id: 'u-113', batch_number: 113, stock: '120#', docket_number: null,
+  steps: [step(1, 'Prepress', 'done'), step(2, 'Press', 'pending')], expected: step(2, 'Press', 'pending'), expected_scan: 'arrived', held: false, ...over,
+});
+
+describe('the floor shows only the scan the server will take', () => {
+  it('pending at Press: "Arrived at Press" shown, no Done button', async () => {
+    card = base({});
+    await scanTicket();
+    expect(screen.getByTestId('scan-arrived')).toHaveTextContent('Arrived at Press');
+    expect(screen.queryByTestId('scan-done')).toBeNull();
+  });
+
+  it('already arrived at Press: no "Arrived at Press", only Done', async () => {
+    card = base({ steps: [step(1, 'Prepress', 'done'), step(2, 'Press', 'at')], expected: step(2, 'Press', 'at'), expected_scan: 'done' });
+    await scanTicket();
+    expect(screen.queryByTestId('scan-arrived')).toBeNull();
+    expect(screen.queryByText(/Arrived at Press/)).toBeNull();
+    expect(screen.getByTestId('scan-done')).toHaveTextContent('Done — route finished');
+  });
+
+  it('route finished: no scan and no Hold this batch', async () => {
+    card = base({ steps: [step(1, 'Prepress', 'done'), step(2, 'Press', 'done')], expected: null, expected_scan: null });
+    await scanTicket();
+    expect(screen.queryByTestId('scan-arrived')).toBeNull();
+    expect(screen.queryByTestId('scan-done')).toBeNull();
+    expect(screen.queryByTestId('station-hold-open')).toBeNull();
+    expect(screen.getByTestId('station-hold-none')).toHaveTextContent('Nothing is left on its route to hold it at.');
+  });
+
+  it('every order on it cancelled: no scan, no hold, and the sentence says why', async () => {
+    card = base({ all_lines_cancelled: true });
+    await scanTicket();
+    expect(screen.queryByTestId('scan-arrived')).toBeNull();
+    expect(screen.queryByTestId('scan-done')).toBeNull();
+    expect(screen.queryByTestId('station-hold-open')).toBeNull();
+    expect(screen.queryByTestId('station-hold-none')).toBeNull();
+    expect(screen.getByTestId('station-all-cancelled')).toHaveTextContent('Every order on Batch 113 is cancelled, so nothing is recorded here.');
+  });
+});

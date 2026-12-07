@@ -248,6 +248,29 @@ describe('a held batch reads as held on every screen', () => {
     expect(screen.getByRole('combobox')).toHaveValue('Held');
   });
 
+  it('Batches: the held chip toggles off on a second tap (item 5, 7 Dec 2026)', async () => {
+    vi.mocked(listBatches).mockResolvedValue([heldBatch, pushedOut]);
+    renderAt('/production/batches', '/production/batches', <BatchesPage readOnly={false} />);
+    const count = await screen.findByTestId('held-count');
+    await userEvent.click(count);
+    expect(screen.getByRole('combobox')).toHaveValue('Held');
+    expect(count).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(count);
+    expect(screen.getByRole('combobox')).toHaveValue('Open');
+    expect(count).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('Batches: a search that finds a batch the Show filter hides says so, and Show them clears it (item 5)', async () => {
+    vi.mocked(listBatches).mockResolvedValue([heldBatch, pushedOut]);
+    renderAt('/production/batches', '/production/batches', <BatchesPage readOnly={false} />);
+    await screen.findByTestId('held-count');
+    await userEvent.type(screen.getByTestId('batch-number-filter'), '102');
+    expect(await screen.findByTestId('hidden-by-filter')).toHaveTextContent('1 batch matches but is hidden by the Open filter.');
+    await userEvent.click(screen.getByTestId('hidden-by-filter-clear'));
+    expect(screen.getByRole('combobox')).toHaveValue('All');
+    expect(screen.queryByTestId('hidden-by-filter')).toBeNull();
+  });
+
   it('the floor: the station card says who, when, the step and the next step', async () => {
     localStorage.setItem('teaky.floor.station', 'Prepress');
     localStorage.setItem('teaky.floor.person', 'CP');

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMyShops } from '../../hooks/useMyShops';
 import { sessionKey } from '../../api/client';
 import { NoFloorRole } from '../../components/production/ShopRefusal';
@@ -13,7 +13,7 @@ import HeldNotice from '../../components/production/HeldNotice';
 import { batchLevelHolds, holdBlocksPushOut, isHeld } from '../../lib/holds';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import { matchesSearch } from '../../lib/productionSearch';
-import { sortBatches, type SortKey, pastPushOut } from '../../lib/batchesList';
+import { hiddenByFilters, sortBatches, type SortKey, pastPushOut } from '../../lib/batchesList';
 import { cycleTag, EMPTY_TAG_FILTER, passesTagFilter, tagMode, tagUniverse, type TagFilter } from '../../lib/tags';
 import { readViewPreference, resolveView, writeViewPreference, type ProductionView } from '../../lib/productionView';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
@@ -175,15 +175,31 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
   // Floor walk 4 Dec 2026 (F7): a batch-number box, and the cards keep the
   // list's order (oldest first by default; one tap sorts by number).
   const [numberFilter, setNumberFilter] = useState('');
+  const matchesTyped = useCallback(
+    (b: BatchSummary) => matchesSearch(search, [b.batch_number, b.scan_code, b.stock, b.oldest_line_ref, b.docket_number, ...(b.business_entities ?? []), ...(b.tags ?? [])]) && (!numberFilter.trim() || String(b.batch_number ?? '').startsWith(numberFilter.trim())),
+    [search, numberFilter],
+  );
   const shown = useMemo(
     () =>
       sortBatches(
-        bySection.filter((b) => passesTagFilter(tagFilter, b.tags) && matchesSearch(search, [b.batch_number, b.scan_code, b.stock, b.oldest_line_ref, b.docket_number, ...(b.business_entities ?? []), ...(b.tags ?? [])]) && (!numberFilter.trim() || String(b.batch_number ?? '').startsWith(numberFilter.trim()))),
+        bySection.filter((b) => passesTagFilter(tagFilter, b.tags) && matchesTyped(b)),
         sort.key,
         sort.direction,
       ),
-    [bySection, tagFilter, search, numberFilter, sort],
+    [bySection, tagFilter, matchesTyped, sort],
   );
+  // Item 5 (7 Dec 2026): a search names the filter hiding what it found.
+  const hidden = useMemo(() => {
+    const section = new Set(bySection.map((b) => b.unit_id));
+    return hiddenByFilters({
+      all: batches,
+      searching: Boolean(search.trim() || numberFilter.trim()),
+      matches: matchesTyped,
+      inSection: (b) => section.has(b.unit_id),
+      passesTags: (b) => passesTagFilter(tagFilter, b.tags),
+      show,
+    });
+  }, [batches, bySection, search, numberFilter, matchesTyped, tagFilter, show]);
   const nextNumber = batches.reduce((m, b) => Math.max(m, b.batch_number), 0) + 1;
   const [first, ...rest] = shown;
   const emptyText = search.trim() ? `No results for "${search.trim()}"` : 'No batches to show.';
@@ -205,7 +221,8 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
           </span>
         ) : null}
         {held.length ? (
-          <button type="button" onClick={() => setShow('Held')} data-testid="held-count" style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid var(--sg-danger)', background: show === 'Held' ? 'var(--sg-danger)' : 'var(--sg-surface)', color: show === 'Held' ? 'var(--sg-surface)' : 'var(--sg-danger)', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          // Item 5 (7 Dec 2026): the chip toggles — a second tap goes back to Open.
+          <button type="button" onClick={() => setShow((s) => (s === 'Held' ? 'Open' : 'Held'))} aria-pressed={show === 'Held'} data-testid="held-count" style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid var(--sg-danger)', background: show === 'Held' ? 'var(--sg-danger)' : 'var(--sg-surface)', color: show === 'Held' ? 'var(--sg-surface)' : 'var(--sg-danger)', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             {held.length} held
           </button>
         ) : null}
@@ -259,6 +276,14 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
               </button>
             );
           })}
+        </div>
+      ) : null}
+      {hidden ? (
+        <div role="status" data-testid="hidden-by-filter" style={{ fontSize: 14, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+          <span>{hidden.text}</span>
+          <button type="button" data-testid="hidden-by-filter-clear" onClick={() => { setShow('All'); setTagFilter(EMPTY_TAG_FILTER); }} style={{ padding: '4px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, background: 'var(--sg-surface)', font: 'inherit', cursor: 'pointer' }}>
+            Show them
+          </button>
         </div>
       ) : null}
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}

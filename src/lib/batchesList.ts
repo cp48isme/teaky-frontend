@@ -61,3 +61,35 @@ export function sortBatches(rows: BatchSummary[], key: SortKey, direction: 'asc'
   });
 }
 
+
+/** Clayton's walk on Deploy 3 (7 Dec 2026), item 5: a search that finds
+ * batches the page is not showing says which filter hides them. `matches` is
+ * the search and the batch-number box; `inSection` the Show choice; `passesTags`
+ * the tag chips. Null when nothing that matches is hidden, or nothing is typed. */
+export interface HiddenByFilters {
+  count: number;
+  filters: string[];
+  text: string;
+}
+
+export function hiddenByFilters(args: {
+  all: BatchSummary[];
+  searching: boolean;
+  matches: (b: BatchSummary) => boolean;
+  inSection: (b: BatchSummary) => boolean;
+  passesTags: (b: BatchSummary) => boolean;
+  show: string;
+}): HiddenByFilters | null {
+  if (!args.searching) return null;
+  const hidden = args.all.filter((b) => args.matches(b) && !(args.inSection(b) && args.passesTags(b)));
+  if (!hidden.length) return null;
+  const filters: string[] = [];
+  if (hidden.some((b) => !args.inSection(b))) filters.push(`the ${args.show} filter`);
+  if (hidden.some((b) => !args.passesTags(b))) filters.push('the tag filter');
+  const n = hidden.length;
+  return {
+    count: n,
+    filters,
+    text: `${n} batch${n === 1 ? '' : 'es'} match${n === 1 ? 'es' : ''} but ${n === 1 ? 'is' : 'are'} hidden by ${filters.join(' and ')}.`,
+  };
+}
