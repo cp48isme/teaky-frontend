@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 5eb22b932330a4d98a74be66d60fbd55a9e0ec004c8a97533d4a7453243562f3 · backend b5ddd5bbdd7c38be21b388679aa97f2f19059ae0.
+// Document sha256 8f10ffadec1646bb1b23edd8cedc0fea9ca12aa56b9a60f362b6c6bffd6edd8a · backend 307274c4bba72e518c27bc967f26155a0548cd48.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -5675,6 +5675,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/release-units/{unit_id}/holds/{hold_id}/art-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Art Files
+         * @description The PDFs in the channel's zip for a line held with more than one.
+         */
+        get: operations["list_art_files_release_units__unit_id__holds__hold_id__art_files_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/release-units/{unit_id}/holds/{hold_id}/art-pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pick Art
+         * @description One PDF from the channel's zip becomes the line's art (a second pick,
+         *     with a reason, replaces it while its batch is open).
+         */
+        post: operations["pick_art_release_units__unit_id__holds__hold_id__art_pick_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/release-units/{unit_id}/holds/{hold_id}/art-upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Art
+         * @description A file a person uploads becomes the line's art: a PDF, PNG or JPEG
+         *     whose first bytes are that type, within the art size limit (a second
+         *     upload, with a reason, replaces it while its batch is open).
+         */
+        post: operations["upload_art_release_units__unit_id__holds__hold_id__art_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/release-units/{unit_id}/holds/{hold_id}/clear": {
         parameters: {
             query?: never;
@@ -5690,6 +5753,26 @@ export interface paths {
          *     and the answer where the reason has one; written back and remembered.
          */
         post: operations["clear_hold_release_units__unit_id__holds__hold_id__clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/release-units/{unit_id}/holds/{hold_id}/preflight-accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Preflight
+         * @description A person accepts the file its check held, with a reason.
+         */
+        post: operations["accept_preflight_release_units__unit_id__holds__hold_id__preflight_accept_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5712,6 +5795,27 @@ export interface paths {
          *     the hold closes as priced with who and when, the decision is kept.
          */
         post: operations["answer_price_release_units__unit_id__holds__hold_id__price_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/release-units/{unit_id}/holds/{hold_id}/ship-to": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Supply Ship To
+         * @description The ship-to for an order held incomplete or unreadable: written to the
+         *     order, the ship-to holds closed by the fact, the placer run.
+         */
+        post: operations["supply_ship_to_release_units__unit_id__holds__hold_id__ship_to_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7653,6 +7757,24 @@ export interface components {
             signature_data?: string | null;
         };
         /**
+         * ArtPickRequest
+         * @description Held facts: the one PDF from the channel's zip that is this line's art
+         *     (``art_ambiguous``). ``line_item_id`` names the line when it is not the
+         *     hold's own (an order-mate's zip holds the order).
+         */
+        ArtPickRequest: {
+            /** Evidence Kind */
+            evidence_kind: string;
+            /** Evidence Note */
+            evidence_note: string;
+            /** Line Item Id */
+            line_item_id?: string | null;
+            /** Name */
+            name: string;
+            /** Replace Reason */
+            replace_reason?: string | null;
+        };
+        /**
          * ArtSource
          * @description Where a line's art comes from (art provenance, dispatch 14 Nov 2026,
          *     item 3): the channel supplied it (Taylor's URL, PageDNA's link, Inspire's
@@ -7680,6 +7802,28 @@ export interface components {
          * @enum {string}
          */
         ArtworkDisposition: "reuse_unchanged" | "changes_new_proof" | "no_artwork" | "channel_file" | "channel_file_ambiguous";
+        /**
+         * ArtZipListing
+         * @description The PDFs in the zip the channel sent for a line held ``art_ambiguous``.
+         *     ``kept`` is false when the zip was fetched before Teaky kept zips: the
+         *     person then uploads the PDF instead.
+         */
+        ArtZipListing: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Files */
+            files?: components["schemas"]["ZipMember"][];
+            /** Kept */
+            kept: boolean;
+            /**
+             * Line Item Id
+             * Format: uuid
+             */
+            line_item_id: string;
+        };
         /** AuditLogEntry */
         AuditLogEntry: {
             /** Action */
@@ -8172,6 +8316,22 @@ export interface components {
             MessageSid?: string;
             /** To */
             To: string;
+        };
+        /** Body_upload_art_release_units__unit_id__holds__hold_id__art_upload_post */
+        Body_upload_art_release_units__unit_id__holds__hold_id__art_upload_post: {
+            /** Evidence Kind */
+            evidence_kind: string;
+            /** Evidence Note */
+            evidence_note: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Line Item Id */
+            line_item_id?: string | null;
+            /** Replace Reason */
+            replace_reason?: string | null;
         };
         /** Body_upload_brand_asset_portals__portal_id__brand_assets_post */
         Body_upload_brand_asset_portals__portal_id__brand_assets_post: {
@@ -9034,6 +9194,8 @@ export interface components {
          * @description One fact the channel stated, with where it came from and when.
          */
         ChannelFact: {
+            /** Answered At */
+            answered_at?: string | null;
             key: components["schemas"]["ChannelFactKey"];
             /**
              * Recorded At
@@ -11172,6 +11334,38 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * HeldFactOutcome
+         * @description What the answer did, as the server knows it, so the screen says no
+         *     more than happened: holds closed, the held lines still waiting (by line
+         *     number), lines placed, holds opened, and whether a file was replaced.
+         */
+        HeldFactOutcome: {
+            /**
+             * Holds Closed
+             * @default 0
+             */
+            holds_closed: number;
+            /** Holds Opened */
+            holds_opened?: components["schemas"]["OpenedHold"][];
+            /**
+             * Lines Placed
+             * @default 0
+             */
+            lines_placed: number;
+            /** Lines Still Waiting */
+            lines_still_waiting?: number[];
+            /**
+             * Replaced
+             * @default false
+             */
+            replaced: boolean;
+        };
+        /** HeldFactResult */
+        HeldFactResult: {
+            outcome: components["schemas"]["HeldFactOutcome"];
+            unit: components["schemas"]["ReleaseUnit"];
+        };
         /** HeldQueueEntry */
         HeldQueueEntry: {
             /** Age Seconds */
@@ -12566,6 +12760,22 @@ export interface components {
             account_id: string;
             /** Url */
             url: string;
+        };
+        /**
+         * OpenedHold
+         * @description A hold the placer opened on the order's lines in the same press (a
+         *     new file that failed its check, the next question for the line).
+         */
+        OpenedHold: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Reason */
+            reason: string;
+            /** Words */
+            words: string;
         };
         /**
          * OpenHold
@@ -14279,6 +14489,17 @@ export interface components {
              * Format: date-time
              */
             opened_at: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PreflightAcceptRequest
+         * @description Held facts: a person accepts a file the preflight held, with a reason
+         *     (``art_preflight``). The checks' report is kept as found.
+         */
+        PreflightAcceptRequest: {
+            /** Line Item Id */
+            line_item_id?: string | null;
             /** Reason */
             reason: string;
         };
@@ -17187,6 +17408,20 @@ export interface components {
             service: string;
         };
         /**
+         * ShipToAnswer
+         * @description Held facts (dispatch 7 Dec 2026, item 5): the ship-to for an order held
+         *     ``ship_to_incomplete`` or ``ship_to_unparsed``, entered by a person with
+         *     the evidence every hold decision carries. The address is checked as any
+         *     submitted ship-to is; written to the order; the holds close by the fact.
+         */
+        ShipToAnswer: {
+            address: components["schemas"]["ShippingAddressInput"];
+            /** Evidence Kind */
+            evidence_kind: string;
+            /** Evidence Note */
+            evidence_note: string;
+        };
+        /**
          * ShopVOXConfigSchema
          * @description Config for shopVOX REST integration.
          */
@@ -19089,6 +19324,13 @@ export interface components {
             path: string;
             /** Sha256 */
             sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /** ZipMember */
+        ZipMember: {
+            /** Name */
+            name: string;
             /** Size Bytes */
             size_bytes: number;
         };
@@ -28751,6 +28993,112 @@ export interface operations {
             };
         };
     };
+    list_art_files_release_units__unit_id__holds__hold_id__art_files_get: {
+        parameters: {
+            query?: {
+                line_item_id?: string | null;
+            };
+            header?: never;
+            path: {
+                hold_id: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtZipListing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_art_release_units__unit_id__holds__hold_id__art_pick_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hold_id: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArtPickRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldFactResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_art_release_units__unit_id__holds__hold_id__art_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hold_id: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_art_release_units__unit_id__holds__hold_id__art_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldFactResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     clear_hold_release_units__unit_id__holds__hold_id__clear_post: {
         parameters: {
             query?: never;
@@ -28787,6 +29135,42 @@ export interface operations {
             };
         };
     };
+    accept_preflight_release_units__unit_id__holds__hold_id__preflight_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hold_id: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreflightAcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldFactResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     answer_price_release_units__unit_id__holds__hold_id__price_post: {
         parameters: {
             query?: never;
@@ -28810,6 +29194,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReleaseUnit"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supply_ship_to_release_units__unit_id__holds__hold_id__ship_to_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hold_id: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipToAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldFactResult"];
                 };
             };
             /** @description Validation Error */
