@@ -35,8 +35,14 @@ export function goesWithItText(row: NotePlacedLine, batchNumber?: number | null)
   const others = row.other_order_lines_on_batch ?? 0;
   const parts: string[] = [];
   if (others > 0) parts.push(`${others} more line${others === 1 ? '' : 's'} of this order go${others === 1 ? 'es' : ''} back with it.`);
-  // Fable, 8 Dec 2026 (tier 2): a batch the return empties is closed (retired).
-  if (row.return_empties_batch) parts.push(batchNumber != null ? `This empties batch ${batchNumber}; it will be closed.` : 'This empties the batch; it will be closed.');
+  // Fable, 8 Dec 2026 (tier 2): a batch the return empties is closed (retired),
+  // unless the placer's run puts a line waiting in the pool on it (it then stays open).
+  if (row.return_empties_batch)
+    parts.push(
+      batchNumber != null
+        ? `This empties batch ${batchNumber}; it is closed unless a line waiting in the pool is placed on it.`
+        : 'This empties the batch; it is closed unless a line waiting in the pool is placed on it.',
+    );
   const waiting = row.other_orders_waiting_in_pool ?? 0;
   if (waiting > 0) parts.push(`Lines of ${waiting} other order${waiting === 1 ? '' : 's'} are waiting to be placed and may move when the placer runs.`);
   return parts.join(' ');

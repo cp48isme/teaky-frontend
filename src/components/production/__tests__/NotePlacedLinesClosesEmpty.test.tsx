@@ -24,11 +24,25 @@ const result = (extra: Partial<ReturnToPoolResult>): ReturnToPoolResult => ({
 }) as ReturnToPoolResult;
 
 describe('a return that empties its batch closes it', () => {
-  it('says before the click that the batch will be closed', async () => {
+  it('a refilled batch: the result says nothing of closing', () => {
+    // Fable, 8 Dec 2026: the placer put a waiting line on the batch, so the
+    // server answers batch_closed false and the batch stays open.
+    const text = returnedText(result({ batch_closed: false, lines_placed: 1 }));
+    expect(text).not.toContain('was closed');
+    expect(text).not.toContain('is now empty');
+  });
+
+  it('says it without a batch number too', () => {
+    expect(goesWithItText(row({ return_empties_batch: true }), null)).toBe(
+      'This empties the batch; it is closed unless a line waiting in the pool is placed on it.',
+    );
+  });
+
+  it('says before the click that the batch is closed unless a line waiting in the pool is placed on it', async () => {
     render(<NotePlacedLines rows={[row({ other_order_lines_on_batch: 1, return_empties_batch: true })]} unitId="u-7" batchNumber={7} onReturned={vi.fn()} />);
     await userEvent.click(screen.getByTestId('return-to-pool-open'));
     expect(screen.getByTestId('return-to-pool-goes-with-it')).toHaveTextContent(
-      '1 more line of this order goes back with it. This empties batch 7; it will be closed.',
+      '1 more line of this order goes back with it. This empties batch 7; it is closed unless a line waiting in the pool is placed on it.',
     );
   });
 
