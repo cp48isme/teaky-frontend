@@ -30,6 +30,7 @@ import type { BatchListFilter, BatchSummary, HeldCounts, MarkDoneResult } from '
 import ActionResult from '../../components/production/ActionResult';
 import PageSentence from '../../components/PageSentence';
 import ClosedToPlacement from '../../components/production/ClosedToPlacement';
+import PushedAloneWaiting from '../../components/production/PushedAloneWaiting';
 
 /** Board 2: a batch is 24 slots on one stock. The strip shows what is
  * filled, what the fill advice could fill now, and what stays blank; nothing
@@ -299,6 +300,8 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
           </Link>
         </div>
       ) : null}
+      {/* Clayton's condition on Push alone (8 Dec 2026): auto-push never sends these; the card lists them for a person. */}
+      <PushedAloneWaiting batches={batches} readOnly={readOnly} onPushOut={(b) => navigate(`/production/batches/${b.unit_id}/push-out`)} />
       {view === 'list' ? (
         <BatchesTable batches={shown} readOnly={readOnly} emptyText={emptyText} shopTags={shopTags} onTagsWritten={loadBatches} onReleased={loadBatches} sort={sort} onSort={(key) => setSort((s) => (s.key === key ? { key, direction: s.direction === 'asc' ? 'desc' : 'asc' } : { key, direction: key === 'oldest' || key === 'batch' ? 'desc' : 'asc' }))} />
       ) : null}
