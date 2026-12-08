@@ -147,6 +147,15 @@ export interface NotePlacedLine {
    * screen offers "Return to the pool" for the line. Absent on an older
    * backend, and never true on the station card. */
   return_to_pool_offered?: boolean;
+  /** Fable on #430 (a): how many other lines of this line's order are on the
+   * batch (they go back with it: an order is placed whole), and whether the
+   * return would leave the batch empty. Absent on an older backend. */
+  other_order_lines_on_batch?: number;
+  return_empties_batch?: boolean;
+  /** Fable on #430, item 1: how many OTHER orders on the batch have a line
+   * waiting in the pool; their lines may move when the return runs the
+   * placer. Absent on an older backend. */
+  other_orders_waiting_in_pool?: number;
 }
 
 /** What returning a note-placed line to the pool did (backend #430). */

@@ -3,16 +3,40 @@ import { returnLineToPool } from '../../api/production';
 import { isShadowReader } from '../../lib/roles';
 import type { NotePlacedLine, ReturnToPoolResult } from '../../types/production';
 import ActionResult from './ActionResult';
+import { holdReasonWords } from '../../lib/holds';
 
 /** The server's own minimum for the return reason (ReturnToPoolRequest). */
 export const RETURN_REASON_MIN = 3;
 
 /** The return's answer in words: the server's own facts (which order, which
- * batch, which lines left with it), never a rule of the client's. */
+ * batch, which holds reopened, which lines left with it), never a rule of the
+ * client's. Fable on #430 (d): the hold named is the one the server says it
+ * opened (`holds_opened`), not "its art or ship-to" for both. */
 export function returnedText(result: ReturnToPoolResult): string {
   const others = (result.lines_returned ?? []).length - 1;
   const mates = others > 0 ? ` ${others} more line${others === 1 ? '' : 's'} of its order went back with it.` : '';
-  return `${result.order_number}'s line is back in the pool from batch ${result.batch_number}, held again until its art or ship-to is supplied.${mates}`;
+  const holds = (result.holds_opened ?? []).map((reason) => {
+    const words = holdReasonWords(reason);
+    return words.charAt(0).toLowerCase() + words.slice(1);
+  });
+  const held = holds.length ? `held again: ${holds.join('; ')}.` : 'held again for what its note had cleared.';
+  return `${result.order_number}'s line is back in the pool from batch ${result.batch_number}, ${held}${mates}`;
+}
+
+/** Fable on #430 (a) and item 1: what the return takes with it, said before
+ * the click, from the server's row: the order's other lines on the batch (an
+ * order is placed whole), whether the batch empties, and how many other
+ * orders on it have a line waiting in the pool (the placer places those
+ * again, whole, when the return runs). Empty when the row says nothing (an
+ * older backend). */
+export function goesWithItText(row: NotePlacedLine, batchNumber?: number | null): string {
+  const others = row.other_order_lines_on_batch ?? 0;
+  const parts: string[] = [];
+  if (others > 0) parts.push(`${others} more line${others === 1 ? '' : 's'} of this order go${others === 1 ? 'es' : ''} back with it.`);
+  if (row.return_empties_batch) parts.push(batchNumber != null ? `This empties batch ${batchNumber}.` : 'This empties the batch.');
+  const waiting = row.other_orders_waiting_in_pool ?? 0;
+  if (waiting > 0) parts.push(`Lines of ${waiting} other order${waiting === 1 ? '' : 's'} are waiting to be placed and may move when the placer runs.`);
+  return parts.join(' ');
 }
 
 /** W12 (Clayton, 7 Dec 2026; Fable on #426 and #430): a line placed on a batch
@@ -28,12 +52,14 @@ export default function NotePlacedLines({
   rows,
   tone = 'light',
   unitId,
+  batchNumber,
   readOnly = isShadowReader(),
   onReturned,
 }: {
   rows?: NotePlacedLine[] | null;
   tone?: 'light' | 'dark';
   unitId?: string;
+  batchNumber?: number | null;
   readOnly?: boolean;
   onReturned?: () => Promise<unknown> | void;
 }) {
@@ -86,6 +112,7 @@ export default function NotePlacedLines({
             const key = `${row.line_item_id}-${row.reason}`;
             const offered = canOffer && row.return_to_pool_offered === true;
             const formOpen = offered && openFor === key;
+            const goesWithIt = formOpen ? goesWithItText(row, batchNumber) : '';
             return (
               <li key={key} data-testid="note-placed-row" data-no-art={row.no_art_file ? 'true' : 'false'}>
                 {row.sentence}
@@ -113,6 +140,11 @@ export default function NotePlacedLines({
                     <button type="button" onClick={() => setOpenFor(null)} data-testid="return-to-pool-cancel" style={{ ...button, border: 'none', background: 'none' }}>
                       Cancel
                     </button>
+                    {goesWithIt ? (
+                      <span style={{ flexBasis: '100%', fontWeight: 600 }} data-testid="return-to-pool-goes-with-it">
+                        {goesWithIt}
+                      </span>
+                    ) : null}
                     {!reasonOk ? (
                       <span style={{ flexBasis: '100%', color: 'var(--sg-muted)' }} data-testid="return-to-pool-reason-hint">
                         Add a reason ({RETURN_REASON_MIN} characters or more).

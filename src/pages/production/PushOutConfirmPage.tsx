@@ -160,7 +160,7 @@ export default function PushOutConfirmPage() {
             {switchText(preview)}
           </div>
           <GoesWithIt unitId={unitId} facts={facts} onChanged={loadFacts} heading={false} />
-          <NotePlacedLines rows={preview.note_placed} unitId={unitId} onReturned={reload} />
+          <NotePlacedLines rows={preview.note_placed} unitId={unitId} batchNumber={preview.batch_number} onReturned={reload} />
           <div style={card} data-testid="docket-order">
             <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }} data-testid="docket-order-title" data-docket-send={preview.docket_send_enabled ? 'on' : 'off'}>
               {payloadTitle(preview)}

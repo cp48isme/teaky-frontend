@@ -42,7 +42,7 @@ describe('Return to the pool', () => {
     await userEvent.click(screen.getByTestId('return-to-pool-confirm'));
     expect(returnLineToPool).toHaveBeenCalledWith('u-7', 'l1', 'no art this week');
     expect(await screen.findByTestId('return-to-pool-result')).toHaveTextContent(
-      "W7001's line is back in the pool from batch 7, held again until its art or ship-to is supplied. 1 more line of its order went back with it.",
+      "W7001's line is back in the pool from batch 7, held again: no art file yet. 1 more line of its order went back with it.",
     );
     await waitFor(() => expect(onReturned).toHaveBeenCalledTimes(1));
   });
@@ -84,6 +84,6 @@ describe('returnedText', () => {
         unit_id: 'u-7', batch_number: 7, line_item_id: 'l1', order_number: 'W7001', reason: 'r', returned_at: '2026-12-08T15:00:00Z',
         holds_opened: ['art_missing'], lines_returned: ['l1'], lines_placed: 0,
       }),
-    ).toBe("W7001's line is back in the pool from batch 7, held again until its art or ship-to is supplied.");
+    ).toBe("W7001's line is back in the pool from batch 7, held again: no art file yet.");
   });
 });
