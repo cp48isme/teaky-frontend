@@ -4,6 +4,7 @@ import { getStationView, holdFromStation, listStationScans, resolveBarcode, scan
 import { clearUnitHold } from '../../api/releaseUnits';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import CameraScan from '../../components/production/CameraScan';
+import { alreadyHeldSentence } from '../../components/production/DeskHold';
 import { ageText } from '../../lib/production';
 import { isScanCode } from '../../lib/scanCode';
 import type { RouteStep, StationScan, StationView } from '../../types/production';
@@ -403,7 +404,7 @@ export default function FloorPage() {
     try {
       const result = await holdFromStation(card.unit_id, card.expected.position, person, station, holdNote.trim());
       setUndoable(null);
-      setLast({ outcome: 'held', sentence: `${unitName(card)} held at ${result.step?.name ?? 'this step'} · ${clockTime()} · ${person} — “${holdNote.trim()}” — it shows on Held with your name and the step.` });
+      setLast({ outcome: 'held', sentence: result.already_held ? alreadyHeldSentence(unitName(card), result) : `${unitName(card)} held at ${result.step?.name ?? 'this step'} · ${clockTime()} · ${person} — “${holdNote.trim()}” — it shows on Held with your name and the step.` });
       signal('ok');
       setHolding(false);
       setHoldNote('');

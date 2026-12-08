@@ -1,10 +1,18 @@
 import { useState } from 'react';
 import { getStationView, holdFromStation } from '../../api/production';
 import { loadCurrentUser } from '../../lib/currentUser';
+import type { StationHoldResult } from '../../types/production';
 
 /** Fix 4 (Clayton's word, 6 Dec 2026): when the signed-in person's name
  * cannot be read, nothing is held. */
 export const NAME_UNREAD = 'Your name could not be read, so nothing was held. Sign in again, then try once more.';
+
+/** A second press on a batch already held by a person (Fable, 8 Dec 2026):
+ * the answer is the first hold, so the sentence names it and says where this
+ * press's note went. The step is dropped when the answer carries none. */
+export function alreadyHeldSentence(batch: string, result: Pick<StationHoldResult, 'step' | 'opened_by'>): string {
+  return `${batch} was already held${result.step ? ` at ${result.step.name}` : ''} by ${result.opened_by}; your note is kept in Last scans.`;
+}
 
 /** The signed-in person as Held names them: their display name, else their
  * email; null when neither can be read. */
@@ -44,8 +52,8 @@ export default function DeskHold({ unitId, name, onHeld, buttonStyle }: { unitId
         setResult(`${name} has nothing left on its route to hold it at.`);
         return;
       }
-      await holdFromStation(unitId, view.expected.position, person, 'Desk', note.trim());
-      setResult(`${name} is held at ${view.expected.name} — it shows on Held with the note.`);
+      const answer = await holdFromStation(unitId, view.expected.position, person, 'Desk', note.trim());
+      setResult(answer.already_held ? alreadyHeldSentence(name, answer) : `${name} is held at ${view.expected.name} — it shows on Held with the note.`);
       setOpen(false);
       setNote('');
       onHeld();
