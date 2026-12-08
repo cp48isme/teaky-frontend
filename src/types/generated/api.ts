@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 2dd63e5a2f16b3ffd4f6a0ee19c041ce7abfcbe500dbdb5d30c39860027cc94e · backend ca31b4b16df92ac1678927e757abf6b673093938.
+// Document sha256 628ac0c2fde1835a32addfab739c54de5a4dcb032bbd9219f8e940658775e3c6 · backend 4018e7f8b4925aef1935f4c58e1c2a179e74ee7f.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -14224,6 +14224,8 @@ export interface components {
              * @default
              */
             customer: string;
+            /** Differs From Written */
+            differs_from_written?: components["schemas"]["PoolWrittenDifference"][];
             /** Held By */
             held_by?: string[];
             /**
@@ -14281,6 +14283,20 @@ export interface components {
              * @default
              */
             taylor_updated: string;
+        };
+        /**
+         * PoolWrittenDifference
+         * @description W17 (Clayton, 7 Dec 2026): one field where Taylor's latest pull differs
+         *     from the order line already written. Shown for a person; the written line
+         *     is never changed by a pull.
+         */
+        PoolWrittenDifference: {
+            /** Field */
+            field: string;
+            /** Taylor */
+            taylor: string;
+            /** Written */
+            written: string;
         };
         /** Portal */
         Portal: {
