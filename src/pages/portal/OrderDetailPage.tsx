@@ -35,7 +35,19 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: 'bg-red-100 text-red-800',
 };
 
-function LineRow({ item }: { item: LineItem }) {
+/** Deploy 5 (Clayton's yes, 8 Dec 2026 (morning list, item 3), tier 4): a cancelled order shows the buyer no
+ * live proof state. A line that needed a proof reads "not needed — the order
+ * was cancelled"; an approved proof stays approved. */
+export const BUYER_PROOF_ORDER_CANCELLED = 'not needed — the order was cancelled';
+
+export function buyerProof(orderStatus: string, proofStatus: string | null | undefined): { words: string; className: string } {
+  if (proofStatus === 'approved') return { words: 'approved', className: 'text-green-600' };
+  if (orderStatus === 'cancelled') return { words: BUYER_PROOF_ORDER_CANCELLED, className: 'text-gray-500' };
+  return { words: proofStatus ?? '', className: proofStatus === 'rejected' ? 'text-red-600' : 'text-yellow-600' };
+}
+
+function LineRow({ item, orderStatus }: { item: LineItem; orderStatus: string }) {
+  const proof = buyerProof(orderStatus, item.proof_status);
   return (
             <div key={item.id} className="flex items-center justify-between rounded-lg border bg-white p-4">
               <div>
@@ -46,14 +58,8 @@ function LineRow({ item }: { item: LineItem }) {
                 {item.size && <span>Size: {item.size}</span>}
                   {item.color && <span>Color: {item.color}</span>}
                   {item.needs_proof && (
-                    <span className={
-                      item.proof_status === 'approved'
-                        ? 'text-green-600'
-                        : item.proof_status === 'rejected'
-                        ? 'text-red-600'
-                        : 'text-yellow-600'
-                    }>
-                      Proof: {item.proof_status}
+                    <span className={proof.className} data-testid="line-proof">
+                      Proof: {proof.words}
                     </span>
                   )}
                 </div>
@@ -234,11 +240,11 @@ export default function OrderDetailPage() {
                 )}
               </h2>
               <p className="mt-1 text-sm text-gray-700" data-testid="buyer-group-status">
-                {buyerGroupStatus(unit, lines)}
+                {buyerGroupStatus(unit, lines, order.status === 'cancelled')}
               </p>
               <div className="mt-3 space-y-3">
                 {lines.map((item) => (
-                  <LineRow key={item.id} item={item} />
+                  <LineRow key={item.id} item={item} orderStatus={order.status} />
                 ))}
               </div>
             </section>
@@ -248,7 +254,7 @@ export default function OrderDetailPage() {
             <h2 className="text-lg font-semibold text-gray-900">Items</h2>
             <div className="mt-3 space-y-3">
               {order.line_items.map((item) => (
-                <LineRow key={item.id} item={item} />
+                <LineRow key={item.id} item={item} orderStatus={order.status} />
               ))}
             </div>
           </>

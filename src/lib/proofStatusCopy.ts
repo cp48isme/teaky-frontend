@@ -123,8 +123,11 @@ export function buyerGroupTitle(
 export function buyerGroupStatus(
   unit: Pick<ReleaseUnit, "holds" | "frozen_at" | "cancelled_at">,
   lines: LineItem[],
+  orderCancelled = false,
 ): string {
-  if (unit.cancelled_at) return "Cancelled.";
+  // Deploy 5: an order cancelled before its groups were closed still reads
+  // "Cancelled.", never "Waiting for your proof".
+  if (unit.cancelled_at || orderCancelled) return "Cancelled.";
   const s = proofSummary(lines);
   if (s.declined.length) {
     return `Proof declined for ${names(s.declined)} — a new proof will come to you.`;
