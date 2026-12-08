@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import BatchesPage, { markedDoneCardText } from '../BatchesPage';
 import type { BatchSummary } from '../../../types/production';
-import { serverDone, serverOpen } from '../../../__tests__/fixtures/batchState';
+import { serverMarkedDone, serverOpen } from '../../../__tests__/fixtures/batchState';
 
 /** Rev 48.1 walk (30 Nov 2026), item 2: "Next to push" exists only in the
  * Open view; a done batch's card reads "Marked done <date> by <who>" and
@@ -18,8 +18,8 @@ const batch = (over: Partial<BatchSummary>): BatchSummary => ({
 });
 const batches = [
   batch({}),
-  batch({ unit_id: 'u-102', batch_number: 102, scan_code: '44RJBPZS', marked_done_at: '2026-11-30T16:20:00Z', marked_done_by_id: 'me', marked_done_by_name: 'Clayton Pummill', ...serverDone('30 Nov') }),
-  batch({ unit_id: 'u-103', batch_number: 103, scan_code: 'Q2Q2Q2Q2', marked_done_at: '2026-11-29T10:00:00Z', marked_done_by_id: 'other', marked_done_by_name: 'Dana', ...serverDone('29 Nov') }),
+  batch({ unit_id: 'u-102', batch_number: 102, scan_code: '44RJBPZS', marked_done_at: '2026-11-30T16:20:00Z', marked_done_by_id: 'me', marked_done_by_name: 'Clayton Pummill', ...serverMarkedDone('30 Nov') }),
+  batch({ unit_id: 'u-103', batch_number: 103, scan_code: 'Q2Q2Q2Q2', marked_done_at: '2026-11-29T10:00:00Z', marked_done_by_id: 'other', marked_done_by_name: 'Dana', ...serverMarkedDone('29 Nov') }),
 ];
 vi.mock('../../../api/production', () => ({ listBatches: vi.fn(() => Promise.resolve(batches)), markHalfBatch: vi.fn(), getProductionSettings: vi.fn(() => Promise.resolve({ production_view: 'cards' })) }));
 vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])), getHeldCounts: vi.fn(() => Promise.resolve({ orders: 0, lines: 0, batches: 0 })) }));

@@ -46,7 +46,7 @@ const openBatch = {
 } as unknown as BatchSummary;
 const held = {
   ...openBatch, unit_id: 'u-203', batch_number: 203,
-  batch_state: 'held', state_words: 'Held: held by a person (plate scratched).', filters: ['working', 'open', 'held', 'all'],
+  batch_state: 'held', state_words: 'Held: held by a person (plate scratched).', filters: ['working', 'open', 'held', 'all'], needs_attention: true,
 } as unknown as BatchSummary;
 const recorded = {
   ...openBatch, unit_id: 'u-204', batch_number: 204,
@@ -146,6 +146,21 @@ describe('Batches', () => {
     await userEvent.click(chip);
     expect(screen.getByRole('combobox')).toHaveValue('held');
     expect(screen.getAllByTestId('batch-number-link').map((a) => a.textContent)).toEqual(['203']);
+  });
+
+  it('a batch whose last push failed stays open and its card says so in the danger colour (needs_attention)', async () => {
+    const retryable = {
+      ...openBatch, unit_id: 'u-206', batch_number: 206, release_state: 'retryable',
+      batch_state: 'open', state_words: 'Open: 3 of 24. The last push failed; push it out again.', filters: ['working', 'open', 'all'], needs_attention: true,
+    } as unknown as BatchSummary;
+    vi.mocked(listBatches).mockResolvedValue([retryable, openBatch]);
+    renderAt('/production/batches', '/production/batches', <BatchesPage readOnly={false} />);
+    const states = await screen.findAllByTestId('batch-card-state');
+    const failed = states.find((el) => el.textContent?.includes('The last push failed'))!;
+    expect(failed).toHaveTextContent('Open: 3 of 24. The last push failed; push it out again.');
+    expect(failed.getAttribute('style')).toContain('var(--sg-danger)');
+    const plain = states.find((el) => el.textContent === 'Open: 3 of 24.')!;
+    expect(plain.getAttribute('style') ?? '').not.toContain('var(--sg-danger)');
   });
 
   it('the recorded-or-pushed panel lists the server\'s words', async () => {

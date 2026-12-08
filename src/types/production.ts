@@ -92,6 +92,10 @@ export interface BatchSummary {
   state_words?: string;
   since?: string | null;
   filters?: components['schemas']['BatchListFilter'][];
+  /** Fable (8 Dec 2026): the words want a person's eye — held, cancelled,
+   * every order cancelled, or an open batch whose last push failed. The
+   * screen colours the words by this alone. */
+  needs_attention?: boolean;
 }
 
 /** The three held counts, under one definition, from the server (the same

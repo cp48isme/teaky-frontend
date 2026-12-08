@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchesPage from '../BatchesPage';
 import type { BatchSummary } from '../../../types/production';
-import { serverDone, serverOpen } from '../../../__tests__/fixtures/batchState';
+import { serverMarkedDone, serverOpen } from '../../../__tests__/fixtures/batchState';
 import { listBatches } from '../../../api/production';
 
 /** The list view (a26, 18 Nov 2026): cards by default (RGI untouched); the
@@ -95,7 +95,7 @@ describe('the batches list view', () => {
   it('a batch marked done by a person leaves Open and sits under Done with the mark (a27)', async () => {
     vi.mocked(listBatches).mockResolvedValueOnce([
       ...batches,
-      batch({ unit_id: 'u-103', batch_number: 103, scan_code: 'EF1374TE', marked_done_at: '2026-11-20T14:00:00Z', marked_done_by_id: 'person-1', ...serverDone('20 Nov') }),
+      batch({ unit_id: 'u-103', batch_number: 103, scan_code: 'EF1374TE', marked_done_at: '2026-11-20T14:00:00Z', marked_done_by_id: 'person-1', ...serverMarkedDone('20 Nov') }),
     ]);
     localStorage.setItem('teaky.production.view', 'list');
     mount();
@@ -105,7 +105,7 @@ describe('the batches list view', () => {
     expect(screen.queryAllByRole('link', { name: '103' })).toEqual([]);
     await userEvent.selectOptions(screen.getByDisplayValue('Working set'), 'done');
     expect(await screen.findByRole('link', { name: '103' })).toBeTruthy();
-    expect(screen.getByText(/marked done/)).toBeInTheDocument();
+    expect(screen.getByText(/Marked done/)).toBeInTheDocument();
     expect(screen.queryAllByRole('link', { name: '101' })).toEqual([]);
   });
 });

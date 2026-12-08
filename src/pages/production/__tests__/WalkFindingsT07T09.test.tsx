@@ -10,7 +10,7 @@ import NotFoundPage from '../../NotFoundPage';
 import { resetProductionShell } from '../../../hooks/useProductionShell';
 import { clearSession, setSession } from '../../../api/client';
 import type { BatchSummary, TaylorPoolLine } from '../../../types/production';
-import { serverDone, serverOpen } from '../../../__tests__/fixtures/batchState';
+import { serverMarkedDone, serverOpen } from '../../../__tests__/fixtures/batchState';
 
 /** Walk findings t07/t09 (dispatch 20 Nov 2026, item 5): Production in the
  * admin sidebar for a floor role; a Dashboard link and the mark as the way
@@ -91,7 +91,7 @@ describe('Mark done on the card', () => {
     await screen.findByTestId('batch-card');
     expect(screen.queryByTestId('mark-done')).toBeNull();
     unmount();
-    listBatches.mockResolvedValueOnce([batch({ marked_done_at: '2026-11-19T10:00:00Z', ...serverDone('19 Nov') })]);
+    listBatches.mockResolvedValueOnce([batch({ marked_done_at: '2026-11-19T10:00:00Z', ...serverMarkedDone('19 Nov') })]);
     render(
       <MemoryRouter>
         <BatchesPage />

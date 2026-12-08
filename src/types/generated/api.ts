@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 879bb862d1f892bdb7f6d0bdaa6e0fe5f133255ce28230e349834bcfb86f0dd7 · backend 909a66c1fe1e85fc2b3cc01f75f2f314b5a9309d.
+// Document sha256 d99dc14f9d9625b20079b99053654032319dde9d8f43c046a9a01b569cda908f · backend 88e7f350df74de451a4b3fb472d431d98f4cd20c.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -8283,6 +8283,11 @@ export interface components {
             marked_done_by_id?: string | null;
             /** Marked Done By Name */
             marked_done_by_name?: string | null;
+            /**
+             * Needs Attention
+             * @default false
+             */
+            needs_attention: boolean;
             /** Oldest Line Age Seconds */
             oldest_line_age_seconds?: number | null;
             /** Oldest Line Ref */
@@ -18069,6 +18074,11 @@ export interface components {
         };
         /** StationHoldResult */
         StationHoldResult: {
+            /**
+             * Already Held
+             * @default false
+             */
+            already_held: boolean;
             /** Batch Number */
             batch_number: number;
             /** Detail */
@@ -18177,6 +18187,11 @@ export interface components {
             line_holds?: components["schemas"]["LineHoldWarning"][];
             /** Marked Done At */
             marked_done_at?: string | null;
+            /**
+             * Needs Attention
+             * @default false
+             */
+            needs_attention: boolean;
             /** Since */
             since?: string | null;
             /**

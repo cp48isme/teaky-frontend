@@ -33,17 +33,9 @@ export function stateWords(b: Pick<BatchSummary, 'state_words'>): string {
   return b.state_words ?? '';
 }
 
-/** The colour of the state's words, from the server's state alone. */
-export function stateTone(b: Pick<BatchSummary, 'batch_state'>): string | undefined {
-  switch (b.batch_state) {
-    case 'cancelled':
-    case 'every_order_cancelled':
-    case 'held':
-      return 'var(--sg-danger)';
-    case 'being_pushed_out':
-    case 'recorded_not_sent':
-      return 'var(--sg-warn)';
-    default:
-      return undefined;
-  }
+/** The colour of the state's words: the danger colour when the server says
+ * the batch needs a person's attention (Fable, 8 Dec 2026), else the page's
+ * own. No state rule here. */
+export function stateTone(b: Pick<BatchSummary, 'needs_attention'>): string | undefined {
+  return b.needs_attention ? 'var(--sg-danger)' : undefined;
 }
