@@ -96,6 +96,15 @@ export interface BatchSummary {
    * every order cancelled, or an open batch whose last push failed. The
    * screen colours the words by this alone. */
   needs_attention?: boolean;
+  /** Push alone (backend PR 1, 8 Dec 2026; Clayton's condition): a batch
+   * Push alone made. Auto-push never sends it, so it waits for a person.
+   * Absent from an older backend. */
+  pushed_alone?: boolean;
+  /** When Push alone made it (the unit's created_at); a reopened batch keeps it. */
+  pushed_alone_at?: string | null;
+  /** The server's sentence while the batch is open, held or empty: why it
+   * was not pushed automatically. Null once it is past push-out. */
+  why_not_auto_pushed?: string | null;
 }
 
 /** The three held counts, under one definition, from the server (the same
