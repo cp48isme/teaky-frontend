@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import ProposalsPanel from '../ProposalsPanel';
+import { factsText } from '../../../lib/proposalsCopy';
 import type { ActionProposal } from '../../../types/proposals';
 
 /** Fable on #434: a void approved from a proposal that left the line on a
@@ -55,6 +56,18 @@ describe('a void approved from a proposal', () => {
     expect(await screen.findByTestId('void-kept-batch')).toHaveTextContent(
       'Batch 14 keeps this line: started at Press. Reopen the batch with a reason to take it out.',
     );
+  });
+
+  it("a void proposal's facts say why a unit is past push-out (backend #434, A)", () => {
+    const rows = factsText({
+      ...voidProposal,
+      facts: {
+        ...voidProposal.facts,
+        units: [{ unit_id: 'u14', reference: 'Batch 14', kind: 'production', formation: 'gang', release_state: null, pushed_out: true, why: 'recorded 26 Nov, not sent', docket_number: null, cancelled: false }],
+      },
+    });
+    const units = rows.find((r) => r.label === 'Units');
+    expect(units?.value).toContain('(past push-out: recorded 26 Nov, not sent)');
   });
 
   it('says nothing more when no batch kept the line', async () => {

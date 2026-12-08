@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { finishCancelOrder } from "../../api/orders";
 import { ApiError } from "../../api/client";
 import { hasProductionRules } from "../../lib/roles";
@@ -9,16 +9,18 @@ import type { FinishCancelResult, Order, VoidedBatch } from "../../types/order";
  * S4/L11, `POST /orders/{id}/finish-cancel`, permission production:rules).
  * An order cancelled before the one cancel path kept parts of it live: a line
  * in an open batch, a live group, an open hold, a pending proof, no cancel
- * time. The plan call (confirm false) writes nothing; this shows it in words —
- * which batches the line leaves, which keep it and why, the holds closed and
- * the proofs withdrawn — takes a reason, and on Finish cancelling sends the
- * same request with confirm true, then shows what the server answered.
+ * time. The plan call (confirm false, no reason) writes nothing; this shows
+ * it in words — which batches the line leaves, which keep it and why, the
+ * holds closed and the proofs withdrawn — takes a reason, and on Finish
+ * cancelling sends confirm true, then shows what the server answered.
  *
- * Rendered only for a role holding production:rules; a read-only sign-in
- * never fetches the plan. Nothing left to finish (or a 409 on the plan call)
- * renders no control. A batch that keeps the line is still named, read-only
- * (Fable on #434): after Cancel Order or a void this is where the person
- * reads that the sheet still carries the line, and why. */
+ * Fable on fe #204: the plan takes the shop's batching lock (and can wait up
+ * to 5 s behind a Taylor placement), so it is never read on page load: the
+ * person asks ("What is left of this cancel?"), or it is read once straight
+ * after a cancel made on this page. Only the server's `nothing_left` means
+ * nothing is left; a busy lock and a refusal are said in words. A batch that
+ * kept the line is named with why (Fable on #434). Rendered only for a role
+ * holding production:rules; a read-only sign-in never calls the route. */
 
 export const FINISH_REASON_MIN = 3;
 export const FINISH_REASON_MAX = 1000;
@@ -29,19 +31,6 @@ function plural(n: number, one: string, many: string): string {
 
 function linesWord(n: number): string {
   return n === 1 ? "Its line" : `${n} of its lines`;
-}
-
-/** The server's own rule for "nothing is left" (behaviours_service
- * finish_cancel): a batch that keeps the line is not something left to do. */
-export function somethingLeft(result: Pick<FinishCancelResult, "plan" | "cancelled_at_set">): boolean {
-  const { plan } = result;
-  return (
-    result.cancelled_at_set ||
-    plan.left_batches.length > 0 ||
-    plan.units_cancelled.length > 0 ||
-    plan.holds_closed > 0 ||
-    plan.proofs_withdrawn > 0
-  );
 }
 
 export function leavesSentence(batch: VoidedBatch, done: boolean): string {
@@ -79,8 +68,14 @@ export function planSentences(result: Pick<FinishCancelResult, "plan" | "cancell
   return out;
 }
 
-function isNothingLeft(e: unknown): boolean {
-  return e instanceof ApiError && (e.status === 409 || e.status === 403 || e.status === 404);
+export const BUSY_TEXT = "Batching is busy; try again.";
+
+/** The plan call's failure in words: a busy batching lock (409, the
+ * server's "Batching is busy …") asks for a retry; anything else is the
+ * server's own refusal. */
+export function planFailureText(e: unknown): string {
+  if (e instanceof ApiError && e.status === 409 && /^Batching is busy/.test(e.message)) return BUSY_TEXT;
+  return e instanceof Error && e.message ? e.message : "What is left of this cancel could not be read.";
 }
 
 export default function FinishCancelControl({
@@ -96,26 +91,37 @@ export default function FinishCancelControl({
   const cancelled = order.status === "cancelled";
   const [plan, setPlan] = useState<FinishCancelResult | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<FinishCancelResult | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
+  // A cancel made on this page: the order was live when this mounted (or
+  // since) and is cancelled now. The plan is read once then, never on load.
+  const wasLive = useRef(!cancelled);
+
+  const readPlan = useCallback(async () => {
+    setReading(true);
+    setLoadError(null);
+    try {
+      setPlan(await finishCancelOrder(order.id, { confirm: false }));
+    } catch (e) {
+      setLoadError(planFailureText(e));
+    } finally {
+      setReading(false);
+    }
+  }, [order.id]);
 
   useEffect(() => {
-    if (!cancelled || !canAct) return;
-    let live = true;
-    finishCancelOrder(order.id, { reason: "showing the plan", confirm: false })
-      .then((r) => {
-        if (live) setPlan(r);
-      })
-      .catch((e: unknown) => {
-        if (!live || isNothingLeft(e)) return;
-        setLoadError(e instanceof Error ? e.message : "The plan could not be read.");
-      });
-    return () => {
-      live = false;
-    };
-  }, [order.id, cancelled, canAct]);
+    if (!cancelled) {
+      wasLive.current = true;
+      return;
+    }
+    if (wasLive.current && canAct) {
+      wasLive.current = false;
+      void readPlan();
+    }
+  }, [cancelled, canAct, readPlan]);
 
   if (!cancelled || !canAct) return null;
 
@@ -138,19 +144,35 @@ export default function FinishCancelControl({
     );
   }
 
-  if (loadError) {
+  const ask = (
+    <button
+      type="button"
+      disabled={reading}
+      onClick={() => void readPlan()}
+      className="rounded border border-gray-400 bg-white px-3 py-1 text-sm disabled:opacity-50"
+      data-testid="finish-cancel-ask"
+    >
+      What is left of this cancel?
+    </button>
+  );
+
+  if (!plan || loadError) {
     return (
-      <p className="text-sm text-red-700" data-testid="finish-cancel-load-error">
-        What is left of this cancel could not be read: {loadError}
-      </p>
+      <section className="space-y-2 text-sm" aria-label="Finish cancelling" data-testid="finish-cancel-ask-section">
+        {ask}
+        {loadError ? (
+          <p role="status" className="text-red-700" data-testid="finish-cancel-load-error">
+            {loadError}
+          </p>
+        ) : null}
+      </section>
     );
   }
 
-  if (!plan) return null;
-  if (!somethingLeft(plan)) {
-    if (!plan.plan.recorded_against_pushed.length) return null;
+  if (plan.nothing_left) {
     return (
       <section className="space-y-1 text-sm text-gray-700" aria-label="Kept on a closed batch" data-testid="finish-cancel-kept">
+        <p data-testid="finish-cancel-nothing-left">Nothing is left to cancel on this order.</p>
         {plan.plan.recorded_against_pushed.map((b) => (
           <p key={b.unit_id}>{keptBatchSentence(b)}</p>
         ))}

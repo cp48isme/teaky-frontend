@@ -25,6 +25,9 @@ export interface ProposalUnitFact {
   formation: string;
   release_state: string | null;
   pushed_out: boolean;
+  /** Why the unit is past push-out, in the cancel path's words (backend #434);
+   * absent on a proposal made before it. */
+  why?: string | null;
   docket_number: string | null;
   cancelled: boolean;
 }

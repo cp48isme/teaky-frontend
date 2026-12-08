@@ -109,7 +109,9 @@ export default function PrinterOrderDetailPage() {
       ) : null}
       <OrderHeader order={order} release={release} />
       {cancelled ? <CancelledOrderLeftovers order={order} onChanged={reload} /> : null}
-      {cancelled ? <FinishCancelControl order={order} onChanged={reload} /> : null}
+      {/* Always mounted, so a cancel made on this page reads the plan once;
+          it renders nothing for a live order. */}
+      <FinishCancelControl order={order} onChanged={reload} />
       {cancelled ? null : (
         <OrderReleasePanel
           order={order}

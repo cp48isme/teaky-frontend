@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 acab26739f759b45332b7ac2b044359b1b2077518682609302bf795dc3d6a3af · backend eb7896cd72f722184aefff17db44a7d57bff4cc8.
+// Document sha256 7e31bd3fa00c5c4a8cd19ffcf1d9e722d49879a6367858a007f1c5c126a686a8 · backend d2081ce0dca3ab1fdac5ea6d3ce72fc6b4e9932e.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -10678,7 +10678,7 @@ export interface components {
              */
             confirm: boolean;
             /** Reason */
-            reason: string;
+            reason?: string | null;
         };
         /** FinishCancelResult */
         FinishCancelResult: {
@@ -10690,13 +10690,18 @@ export interface components {
              */
             cancelled_at_set: boolean;
             /**
+             * Nothing Left
+             * @default false
+             */
+            nothing_left: boolean;
+            /**
              * Order Id
              * Format: uuid
              */
             order_id: string;
             plan: components["schemas"]["OrderShutDown"];
             /** Reason */
-            reason: string;
+            reason: string | null;
         };
         /**
          * FinishingSpec
@@ -15297,6 +15302,8 @@ export interface components {
              * Format: uuid
              */
             unit_id: string;
+            /** Why */
+            why?: string | null;
         };
         /** ProposeActionRequest */
         ProposeActionRequest: {

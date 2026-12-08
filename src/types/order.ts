@@ -242,19 +242,19 @@ export interface OrderShutDown {
   units_cancelled: string[];
 }
 
-/** POST /orders/{id}/finish-cancel: confirm false returns the plan and
- * writes nothing; confirm true applies it. */
-export interface FinishCancelRequest {
-  reason: string;
-  confirm: boolean;
-}
+/** POST /orders/{id}/finish-cancel: confirm false returns the plan, takes
+ * no reason and writes nothing; confirm true needs a reason and applies it. */
+export type FinishCancelRequest = { confirm: false } | { reason: string; confirm: true };
 
 export interface FinishCancelResult {
   order_id: string;
   applied: boolean;
-  reason: string;
+  /** None on a plan asked for without one. */
+  reason: string | null;
   plan: OrderShutDown;
   cancelled_at_set: boolean;
+  /** The server's own "nothing is left to cancel" (Fable on #434). */
+  nothing_left: boolean;
 }
 
 export interface OrderFile {
