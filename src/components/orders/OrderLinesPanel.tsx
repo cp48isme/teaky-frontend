@@ -3,13 +3,16 @@ import AuthedDownloadLink from '../ui/AuthedDownloadLink';
 import { recipientText } from "../../lib/recipientText";
 import { staffArtworkLine } from "../../lib/artworkCopy";
 import { lineProof, PROOF_TONE_CLASS } from "../../lib/proofStatusCopy";
+import LineArtControl from "./LineArtControl";
 
 interface Props {
   order: Order;
+  /** Re-read the order after a line's art changes (7 Dec 2026). */
+  onChanged?: () => void | Promise<void>;
 }
 
 /** Line items and the totals (the split, review 19 Nov 2026, item 12). */
-export default function OrderLinesPanel({ order }: Props) {
+export default function OrderLinesPanel({ order, onChanged }: Props) {
   return (
     <div className="rounded-lg border bg-white p-4">
       <h3 className="font-medium text-gray-900">Line Items</h3>
@@ -53,9 +56,14 @@ export default function OrderLinesPanel({ order }: Props) {
                   href={item.artwork_upload_url}
                   className="text-xs text-teak-dark hover:text-teak"
                 >
-                  New art uploaded by the buyer
+                  {item.art_change?.history.length
+                    ? "Current art (changed by staff)"
+                    : "New art uploaded by the buyer"}
                 </AuthedDownloadLink>
               )}
+              {onChanged ? (
+                <LineArtControl orderId={order.id} item={item} cancelled={order.status === "cancelled"} onChanged={onChanged} />
+              ) : null}
               {item.needs_proof && (
                 <span
                   className={`mt-1 inline-block text-xs font-medium ${

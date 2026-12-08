@@ -46,6 +46,12 @@ export function hasProductionRules(roles: string[] = currentRoles()): boolean {
  * (production:shadow_read) — gets Production in the admin sidebar. Once
  * GET /auth/me has answered, the server's has_floor decides with it
  * (Sidebar). */
+/** A sign-in that may act on production (order:release): printer_admin or
+ * super_admin. A read-only sign-in (shadow_reader) never may. */
+export function canActOnProduction(roles: string[] = currentRoles()): boolean {
+  return roles.some((r) => PRODUCTION_ROLES.has(r));
+}
+
 export function hasFloorRole(roles: string[] = currentRoles()): boolean {
   return roles.some((r) => PRODUCTION_ROLES.has(r) || r === 'shadow_reader');
 }
