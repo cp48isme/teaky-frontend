@@ -7,6 +7,8 @@ import { fetchTaylorLineArt, getBatchPage, getProductionSettings, getSpecSuggest
 import { clearUnitHold, listHeldQueue, splitHoldOnce } from '../../api/releaseUnits';
 import HeldNotice from '../../components/production/HeldNotice';
 import PriceAnswer from '../../components/production/PriceAnswer';
+import HeldFactAnswer from '../../components/production/HeldFactAnswer';
+import { isFactReason } from '../../lib/heldFacts';
 import { parseStationDetail } from '../../lib/holds';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import PathStrip from '../../components/production/PathStrip';
@@ -51,7 +53,7 @@ function ProposeLink({ row }: { row: HeldRow }) {
   );
 }
 
-function FactRow({ row, onFetchNow, fetching, readOnly = false }: { row: HeldRow; onFetchNow: () => void; fetching: boolean; readOnly?: boolean }) {
+function FactRow({ row, onFetchNow, fetching, readOnly = false, onAnswered }: { row: HeldRow; onFetchNow: () => void; fetching: boolean; readOnly?: boolean; onAnswered?: () => void | Promise<void> }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr) 80px 170px', gap: 16, alignItems: 'baseline', padding: '10px 0', borderBottom: '1px solid var(--sg-surface-3)' }}>
       <div>
@@ -79,6 +81,12 @@ function FactRow({ row, onFetchNow, fetching, readOnly = false }: { row: HeldRow
           </Link>
         ) : null}
       </div>
+      {/* Held facts (7 Dec 2026, item 5): a written line's missing art is uploaded here. */}
+      {!readOnly && row.reason === 'art_missing' && row.unitId && row.holdId && onAnswered ? (
+        <div style={{ gridColumn: '1 / -1' }}>
+          <HeldFactAnswer reason="art_missing" unitId={row.unitId} holdId={row.holdId} onAnswered={onAnswered} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -211,6 +219,11 @@ function DecisionCard({
         </>
       ) : row.reason === 'needs_price' && row.unitId && row.holdId ? (
         <PriceAnswer unitId={row.unitId} holdId={row.holdId} onAnswered={onReleased} />
+      ) : isFactReason(row.reason) && row.unitId && row.holdId ? (
+        <>
+          {row.detail ? <div style={{ ...mono, color: 'var(--sg-muted)' }}>{row.detail}</div> : null}
+          <HeldFactAnswer reason={row.reason} unitId={row.unitId} holdId={row.holdId} onAnswered={onReleased} />
+        </>
       ) : row.reason === 'person_hold' && row.unitId && row.holdId ? (
         // Floor walk 4 Dec 2026 (F5): a person's hold says what, who, when,
         // the step, and the way out, with Release right here.
@@ -502,7 +515,7 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
           ) : null}
           <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>Nobody decides these. They clear the moment the thing arrives; the age is the only thing to watch.</div>
         </div>
-        {lists.waitingForFact.length ? lists.waitingForFact.map((row) => <FactRow key={row.key} row={row} readOnly={readOnly} fetching={busy === row.key} onFetchNow={() => fetchNow(row)} />) : <div style={{ color: 'var(--sg-muted)' }}>Nothing is waiting for a fact.</div>}
+        {lists.waitingForFact.length ? lists.waitingForFact.map((row) => <FactRow key={row.key} row={row} readOnly={readOnly} fetching={busy === row.key} onFetchNow={() => fetchNow(row)} onAnswered={load} />) : <div style={{ color: 'var(--sg-muted)' }}>Nothing is waiting for a fact.</div>}
       </section>
 
       <section aria-labelledby="held-decisions" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
