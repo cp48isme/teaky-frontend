@@ -9,7 +9,7 @@ import ActionResult from './ActionResult';
  * stays, superseded. The server decides every refusal and says it in words. */
 
 export const NUMBER_HELP: Record<DocketNumberTarget, string> = {
-  order: 'For an order keyed into DocketManager by hand. Its lines leave batching into its own batch, so the floor can still scan it.',
+  order: 'For an order keyed into DocketManager by hand. Its lines leave batching into its own job, so the floor can still scan it.',
   batch: 'For a batch put into DocketManager outside Teaky (one Docket order for the batch).',
 };
 
