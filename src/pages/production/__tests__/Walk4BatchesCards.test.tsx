@@ -4,12 +4,14 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchesPage from '../BatchesPage';
 import type { BatchSummary } from '../../../types/production';
+import { serverOpen } from '../../../__tests__/fixtures/batchState';
 
 /** Rev 48 walk (30 Nov 2026), item 4: the featured first card is labelled
  * "Next to push"; every card and row opens the batch on click, and the batch
  * number on every card is a link that opens it for anyone. */
 
 const batch = (over: Partial<BatchSummary>): BatchSummary => ({
+  ...serverOpen(over.used ?? 24, over.capacity ?? 24),
   unit_id: 'u-101', batch_number: 101, scan_code: 'K7M2Q9XA', business_entities: ['single_source'], stock: '120#', channel: 'press_run',
   used: 24, capacity: 24, blanks: 0, full: true, orders: 8, lines: 8, channels: ['press_run'], oldest_line_ref: 'W678797', oldest_line_age_seconds: 13 * 86400,
   release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false, fill_candidates: [], fillable_slots: 0, line_item_ids: ['l1'], tags: [], ...over,
@@ -18,7 +20,7 @@ const batches = [batch({}), batch({ unit_id: 'u-102', batch_number: 102, scan_co
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => ({ ...(await vi.importActual<typeof import('react-router-dom')>('react-router-dom')), useNavigate: () => mockNavigate }));
 vi.mock('../../../api/production', () => ({ listBatches: vi.fn(() => Promise.resolve(batches)), markHalfBatch: vi.fn(), getProductionSettings: vi.fn(() => Promise.resolve({ production_view: 'cards' })) }));
-vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])) }));
+vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])), getHeldCounts: vi.fn(() => Promise.resolve({ orders: 0, lines: 0, batches: 0 })) }));
 vi.mock('../../../api/orders', () => ({ listShopTags: vi.fn(() => Promise.resolve({ tags: [] })) }));
 vi.mock('../../../api/proposals', () => ({ listProposals: vi.fn(() => Promise.resolve([])), proposeAction: vi.fn(), approveProposal: vi.fn(), declineProposal: vi.fn() }));
 vi.mock('../../../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([])) }));

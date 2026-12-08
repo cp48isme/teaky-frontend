@@ -8,12 +8,14 @@ import ProductionLayout from '../../../components/production/ProductionLayout';
 import { isShadowReader } from '../../../lib/roles';
 import type { HeldQueueEntry } from '../../../types/releaseUnit';
 import type { BatchSummary, TaylorPoolLine } from '../../../types/production';
+import { serverOpen } from '../../../__tests__/fixtures/batchState';
 
 /** The shadow_reader (dispatch 16 Nov 2026, item 5): the three screens show
  * what the three routes it may read return — scan code and entity shown,
  * holds by reason — fetch nothing else, and offer no action. */
 
 const batch: BatchSummary = {
+  ...serverOpen(24, 24),
   unit_id: 'u-101', batch_number: 101, scan_code: 'K7M2Q9XA', business_entities: ['single_source'], stock: '120#', channel: 'press_run',
   used: 24, capacity: 24, blanks: 0, full: true, orders: 8, lines: 8, channels: ['press_run'], oldest_line_ref: 'W7001234', oldest_line_age_seconds: 7200,
   release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false, fill_candidates: [], fillable_slots: 0, line_item_ids: ['l1'],

@@ -7,6 +7,7 @@ import { pushable } from '../pages/production/BatchPage';
 import { todayCounts } from '../components/dashboard/TodayOnTheFloor';
 import { holdBlocksPushOut } from '../lib/holds';
 import type { BatchSummary, OpenHold, TaylorPull } from '../types/production';
+import { serverHeld, serverOpen } from './fixtures/batchState';
 
 /** Deploy 4 (7 Dec 2026), from Fable's re-walk of the Deploy 3 heads:
  * zj3d the All Channel Orders tile says what the header says; y9p5 Push out is
@@ -75,9 +76,9 @@ describe('onlk: Today on the floor counts Open by the Batches rule', () => {
   });
 });
 
-const heldBatches = [batch({ holds: [hold({})] }), batch({ unit_id: 'u-102', batch_number: 102, scan_code: 'K7M2Q9XB' })];
+const heldBatches = [batch({ holds: [hold({})], ...serverHeld('Held: held by a person (plate scratched).') }), batch({ unit_id: 'u-102', batch_number: 102, scan_code: 'K7M2Q9XB', ...serverOpen(24, 24) })];
 vi.mock('../api/production', () => ({ listBatches: vi.fn(() => Promise.resolve(heldBatches)), markHalfBatch: vi.fn(), getProductionSettings: vi.fn(() => Promise.resolve({ production_view: 'cards' })) }));
-vi.mock('../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])) }));
+vi.mock('../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])), getHeldCounts: vi.fn(() => Promise.resolve({ orders: 1, lines: 0, batches: 1 })) }));
 vi.mock('../api/orders', () => ({ listShopTags: vi.fn(() => Promise.resolve({ tags: [] })) }));
 vi.mock('../api/proposals', () => ({ listProposals: vi.fn(() => Promise.resolve([])), proposeAction: vi.fn(), approveProposal: vi.fn(), declineProposal: vi.fn() }));
 vi.mock('../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([])) }));

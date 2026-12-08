@@ -6,6 +6,7 @@ import { clearSession, setSession } from '../api/client';
 import { resetProductionShell } from '../hooks/useProductionShell';
 import type { BatchPage as BatchPageFacts } from '../types/batchPage';
 import type { BatchSummary, PushOutPreview, SpecLibraryRow, StockedGoodsUnit } from '../types/production';
+import { serverHeld, serverOpen, serverPushedOut } from './fixtures/batchState';
 import type { HeldQueueEntry } from '../types/releaseUnit';
 import type { OrderWhereabouts } from '../types/whereabouts';
 import BatchesPage from '../pages/production/BatchesPage';
@@ -26,11 +27,12 @@ function token(roles: string[], sub = ME): string {
 }
 
 const batch: BatchSummary = {
+  ...serverOpen(8, 24),
   unit_id: 'u-101', batch_number: 101, scan_code: 'TK-101', business_entities: ['SSUS'], tags: ['rush'], stock: 'BC 120#', channel: 'press_run', used: 8, capacity: 24, blanks: 16, half: false, full: false, orders: 3, lines: 8,
   channels: ['taylor'], oldest_line_ref: 'W7001', oldest_line_age_seconds: 2 * 86400, release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false, marked_done_at: null, marked_done_by_id: null,
   fill_candidates: [{ order_ref: 'W7009', channel: 'taylor', stock: 'BC 120#', slots: 2, age_seconds: 3600, line_item_ids: ['l9'] }], fillable_slots: 2, line_item_ids: ['l1', 'l2'],
 } as unknown as BatchSummary;
-const pushedOut: BatchSummary = { ...batch, unit_id: 'u-102', batch_number: 102, blanks: 3, used: 21, docket_number: '18502', release_state: 'released', released_at: '2026-11-29T10:00:00Z', fill_candidates: [], fillable_slots: 0 } as unknown as BatchSummary;
+const pushedOut: BatchSummary = { ...batch, unit_id: 'u-102', batch_number: 102, blanks: 3, used: 21, docket_number: '18502', release_state: 'released', released_at: '2026-11-29T10:00:00Z', fill_candidates: [], fillable_slots: 0, ...serverPushedOut('18502') } as unknown as BatchSummary;
 const facts: BatchPageFacts = {
   summary: batch,
   lines: [{ line_item_id: 'l1', order_id: 'o1', order_ref: 'W7001', customer: 'Sprouts', product: 'BC standard', quantity: 2, pack_size: 250, cards: 500, lane: 'press_run', art_files: 1 }],
@@ -99,6 +101,7 @@ vi.mock('../api/orders', () => ({
 }));
 vi.mock('../api/releaseUnits', () => ({
   listHeldQueue: vi.fn(() => Promise.resolve([heldEntry])),
+  getHeldCounts: vi.fn(() => Promise.resolve({ orders: 1, lines: 1, batches: 1 })),
   clearUnitHold: vi.fn(),
   splitHoldOnce: vi.fn(),
 }));
@@ -169,7 +172,7 @@ import type { ReactElement } from 'react';
 
 const personHold: OpenHold = { hold_id: 'h-1', reason: 'person_hold', why: 'Something', opened_by: 'Cp', opened_at: '2026-12-03T16:49:23Z', step: 'step 2 Press', line_item_id: null, order_id: null, order_ref: null };
 const artHold: OpenHold = { hold_id: 'h-2', reason: 'art_missing', why: 'art_missing', opened_by: null, opened_at: '2026-12-03T10:00:00Z', step: null, line_item_id: 'l1', order_id: 'o1', order_ref: 'W7001' };
-const heldBatch = { ...batch, holds: [personHold, artHold], path: { step: 'batched', since: '2026-12-02T10:00:00Z', waiting_on: [{ what: 'hold person_hold', since: '2026-12-03T16:49:23Z', on_whom: 'a person' }, { what: 'a push-out', since: null, on_whom: 'a person' }] } } as unknown as BatchSummary;
+const heldBatch = { ...batch, holds: [personHold, artHold], ...serverHeld('Held: held by a person (Something).'), path: { step: 'batched', since: '2026-12-02T10:00:00Z', waiting_on: [{ what: 'hold person_hold', since: '2026-12-03T16:49:23Z', on_whom: 'a person' }, { what: 'a push-out', since: null, on_whom: 'a person' }] } } as unknown as BatchSummary;
 const heldFacts = { ...facts, summary: heldBatch, audit: [
   { id: 'a2', timestamp: '2026-12-03T16:49:23Z', action: 'release_unit_held_from_station', user_id: 'u-cp', user_name: 'Clayton', details: { hold_id: 'h-1', position: 2, step: 'Press', scanned_by: 'Cp', station: 'Prepress', note: 'Something' } },
 ] } as unknown as BatchPageFacts;

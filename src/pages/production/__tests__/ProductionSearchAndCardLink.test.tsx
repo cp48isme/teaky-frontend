@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchesPage from '../BatchesPage';
 import type { BatchSummary } from '../../../types/production';
+import { serverOpen } from '../../../__tests__/fixtures/batchState';
 
 /** t05 (19 Nov 2026): one search bar on Batches, in the head row, with the
  * orders page's words and behaviour (a substring over the visible fields);
@@ -12,6 +13,7 @@ import type { BatchSummary } from '../../../types/production';
  * gets none of the three. */
 
 const batch = (over: Partial<BatchSummary>): BatchSummary => ({
+  ...serverOpen(over.used ?? 24, over.capacity ?? 24),
   unit_id: 'u-101', batch_number: 101, scan_code: 'K7M2Q9XA', business_entities: ['single_source'], stock: '120#', channel: 'press_run',
   used: 24, capacity: 24, blanks: 0, full: true, orders: 8, lines: 8, channels: ['press_run'], oldest_line_ref: 'W678797', oldest_line_age_seconds: 13 * 86400,
   release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false, fill_candidates: [], fillable_slots: 0, line_item_ids: ['l1'], tags: [], ...over,

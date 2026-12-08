@@ -298,10 +298,13 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
         setQueue(q);
       })
       .catch((e: unknown) => (isNoFloorRole(e) ? setNoRole(true) : setError(loadFailureText(e, 'Could not load the orders'))));
-    Promise.resolve()
-      .then(() => getHeldCounts())
-      .then(setHeldCounts)
-      .catch(() => setHeldCounts(null));
+    // Fable, word A (7 Dec 2026): staff-only tonight; a read-only sign-in shows no count.
+    if (!readOnly) {
+      Promise.resolve()
+        .then(() => getHeldCounts())
+        .then(setHeldCounts)
+        .catch(() => setHeldCounts(null));
+    }
     // A refusal or a failure reads as "not known": the header then claims nothing about pulls.
     Promise.resolve()
       .then(() => listTaylorPulls())
@@ -425,7 +428,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
         <Tile label="Waiting for a batch" value={String(waiting)} note={`${waitingOld} older than 2 days`} />
         <Tile label="In open batches" value={String(inOpen)} note={`${openBatches.length} batches, ${openBatches.filter((b) => b.full).length} full`} />
-        <Tile label="Lines held" value={linesHeld == null ? '—' : String(linesHeld)} note={linesHeld == null ? 'not known' : linesHeld ? 'lines with an open hold' : 'nothing held'} color={linesHeld ? 'var(--sg-danger)' : undefined} />
+        <Tile label="Lines held" value={linesHeld == null ? '' : String(linesHeld)} note={linesHeld == null ? '' : linesHeld ? 'lines with an open hold' : 'nothing held'} color={linesHeld ? 'var(--sg-danger)' : undefined} />
         <Tile label="Last Taylor pull" value={lastPullTileValue(lastPull)} note={lastPullTileNote(lastPull)} />
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}

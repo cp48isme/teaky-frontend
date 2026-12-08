@@ -191,3 +191,33 @@ describe('the held counts, one answer', () => {
     await waitFor(() => expect(label.parentElement).toHaveTextContent('7lines with an open hold'));
   });
 });
+
+describe('a read-only sign-in sees no held count (Fable, word A: staff-only tonight)', () => {
+  beforeEach(() => {
+    vi.mocked(getHeldCounts).mockClear();
+  });
+
+  it('Held keeps its heading and shows no orders-held count', async () => {
+    renderAt('/production/held', '/production/held', <HeldPage readOnly />);
+    const line = await screen.findByTestId('held-counts');
+    expect(screen.getByRole('heading', { name: 'Held' })).toBeInTheDocument();
+    expect(line).not.toHaveTextContent(/held/);
+    expect(line).not.toHaveTextContent(/not known/);
+    expect(getHeldCounts).not.toHaveBeenCalled();
+  });
+
+  it('All Channel Orders keeps the "Lines held" tile with no number', async () => {
+    renderAt('/production/orders', '/production/orders', <AllChannelOrdersPage readOnly />);
+    const label = await screen.findByText('Lines held');
+    expect(label.parentElement?.textContent).toBe('Lines held');
+    expect(getHeldCounts).not.toHaveBeenCalled();
+  });
+
+  it('Batches shows no "batches held" chip', async () => {
+    vi.mocked(listBatches).mockResolvedValue([openBatch, held]);
+    renderAt('/production/batches', '/production/batches', <BatchesPage readOnly />);
+    await screen.findAllByTestId('batch-card');
+    expect(screen.queryByTestId('held-count')).toBeNull();
+    expect(getHeldCounts).not.toHaveBeenCalled();
+  });
+});

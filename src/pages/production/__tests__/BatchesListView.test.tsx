@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchesPage from '../BatchesPage';
 import type { BatchSummary } from '../../../types/production';
+import { serverDone, serverOpen } from '../../../__tests__/fixtures/batchState';
 import { listBatches } from '../../../api/production';
 
 /** The list view (a26, 18 Nov 2026): cards by default (RGI untouched); the
@@ -12,6 +13,7 @@ import { listBatches } from '../../../api/production';
  * chips keep or drop batches by their orders' tags, exclude winning. */
 
 const batch = (over: Partial<BatchSummary>): BatchSummary => ({
+  ...serverOpen(over.used ?? 24, over.capacity ?? 24),
   unit_id: 'u-101', batch_number: 101, scan_code: 'K7M2Q9XA', business_entities: ['single_source'], stock: '120#', channel: 'press_run',
   used: 24, capacity: 24, blanks: 0, full: true, orders: 8, lines: 8, channels: ['press_run'], oldest_line_ref: 'W678797', oldest_line_age_seconds: 13 * 86400,
   release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false, fill_candidates: [], fillable_slots: 0, line_item_ids: ['l1'], tags: ['Express'], ...over,
@@ -93,7 +95,7 @@ describe('the batches list view', () => {
   it('a batch marked done by a person leaves Open and sits under Done with the mark (a27)', async () => {
     vi.mocked(listBatches).mockResolvedValueOnce([
       ...batches,
-      batch({ unit_id: 'u-103', batch_number: 103, scan_code: 'EF1374TE', marked_done_at: '2026-11-20T14:00:00Z', marked_done_by_id: 'person-1' }),
+      batch({ unit_id: 'u-103', batch_number: 103, scan_code: 'EF1374TE', marked_done_at: '2026-11-20T14:00:00Z', marked_done_by_id: 'person-1', ...serverDone('20 Nov') }),
     ]);
     localStorage.setItem('teaky.production.view', 'list');
     mount();

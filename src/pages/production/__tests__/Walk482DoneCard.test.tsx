@@ -4,23 +4,25 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import BatchesPage, { markedDoneCardText } from '../BatchesPage';
 import type { BatchSummary } from '../../../types/production';
+import { serverDone, serverOpen } from '../../../__tests__/fixtures/batchState';
 
 /** Rev 48.1 walk (30 Nov 2026), item 2: "Next to push" exists only in the
  * Open view; a done batch's card reads "Marked done <date> by <who>" and
  * drops the oldest line. */
 
 const batch = (over: Partial<BatchSummary>): BatchSummary => ({
+  ...serverOpen(over.used ?? 24, over.capacity ?? 24),
   unit_id: 'u-101', batch_number: 101, scan_code: 'K7M2Q9XA', business_entities: ['single_source'], stock: '120#', channel: 'press_run',
   used: 24, capacity: 24, blanks: 0, full: true, orders: 8, lines: 8, channels: ['press_run'], oldest_line_ref: 'W678797', oldest_line_age_seconds: 13 * 86400,
   release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false, fill_candidates: [], fillable_slots: 0, line_item_ids: ['l1'], tags: [], ...over,
 });
 const batches = [
   batch({}),
-  batch({ unit_id: 'u-102', batch_number: 102, scan_code: '44RJBPZS', marked_done_at: '2026-11-30T16:20:00Z', marked_done_by_id: 'me', marked_done_by_name: 'Clayton Pummill' }),
-  batch({ unit_id: 'u-103', batch_number: 103, scan_code: 'Q2Q2Q2Q2', marked_done_at: '2026-11-29T10:00:00Z', marked_done_by_id: 'other', marked_done_by_name: 'Dana' }),
+  batch({ unit_id: 'u-102', batch_number: 102, scan_code: '44RJBPZS', marked_done_at: '2026-11-30T16:20:00Z', marked_done_by_id: 'me', marked_done_by_name: 'Clayton Pummill', ...serverDone('30 Nov') }),
+  batch({ unit_id: 'u-103', batch_number: 103, scan_code: 'Q2Q2Q2Q2', marked_done_at: '2026-11-29T10:00:00Z', marked_done_by_id: 'other', marked_done_by_name: 'Dana', ...serverDone('29 Nov') }),
 ];
 vi.mock('../../../api/production', () => ({ listBatches: vi.fn(() => Promise.resolve(batches)), markHalfBatch: vi.fn(), getProductionSettings: vi.fn(() => Promise.resolve({ production_view: 'cards' })) }));
-vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])) }));
+vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])), getHeldCounts: vi.fn(() => Promise.resolve({ orders: 0, lines: 0, batches: 0 })) }));
 vi.mock('../../../api/orders', () => ({ listShopTags: vi.fn(() => Promise.resolve({ tags: [] })) }));
 vi.mock('../../../api/proposals', () => ({ listProposals: vi.fn(() => Promise.resolve([])), proposeAction: vi.fn(), approveProposal: vi.fn(), declineProposal: vi.fn() }));
 vi.mock('../../../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([])) }));

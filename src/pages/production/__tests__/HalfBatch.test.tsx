@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import BatchesPage, { halfBatchOffered } from '../BatchesPage';
 import type { BatchSummary } from '../../../types/production';
+import { serverOpen } from '../../../__tests__/fixtures/batchState';
 import { ApiError } from '../../../api/client';
 
 /** Andrew, 6 Nov 2026: a batch at 12 or fewer slots used offers a half
@@ -11,6 +12,7 @@ import { ApiError } from '../../../api/client';
 
 function batch(over: Partial<BatchSummary>): BatchSummary {
   return {
+    ...serverOpen(over.used ?? 9, over.capacity ?? 24),
     unit_id: 'u-143', batch_number: 143, stock: '16 C2S', channel: 'press_run', used: 9, capacity: 24, blanks: 15, full: false, orders: 2, lines: 2, channels: ['press_run'],
     oldest_line_ref: 'W621723', oldest_line_age_seconds: 7 * 86400, release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false,
     fill_candidates: [], fillable_slots: 0, line_item_ids: [], ...over,

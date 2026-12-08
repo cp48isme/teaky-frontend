@@ -17,7 +17,7 @@ const row = (id: string, stop: 'cancelled' | 'shipped'): TaylorPoolLine => ({
 });
 
 let pool: TaylorPoolLine[] = [];
-vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])), clearUnitHold: vi.fn(), splitHoldOnce: vi.fn() }));
+vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])), getHeldCounts: vi.fn(() => Promise.resolve({ orders: 0, lines: 0, batches: 0 })), clearUnitHold: vi.fn(), splitHoldOnce: vi.fn() }));
 vi.mock('../../../api/orders', () => ({ listPrinterOrders: vi.fn(() => Promise.resolve([])) }));
 vi.mock('../../../api/production', () => ({
   listBatches: vi.fn(() => Promise.resolve([])),

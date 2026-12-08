@@ -3,6 +3,7 @@ import { holdAuditWords, holdFix, holdWhat, holdWhoWhenWhere, isHeld, parseStati
 import { stateText } from '../batchesList';
 import { forbiddenWordsIn } from '../plainWords';
 import type { BatchSummary, OpenHold } from '../../types/production';
+import { serverOpen } from '../../__tests__/fixtures/batchState';
 
 /** Floor walk 4 Dec 2026 (F2/F4/F5): holds in words, pure. */
 
@@ -28,7 +29,7 @@ describe('holds in words', () => {
   });
 
   it('State never says open while a hold is open', () => {
-    const b = { cancelled: false, marked_done_at: null, docket_number: null, release_state: null } as unknown as BatchSummary;
+    const b = { cancelled: false, marked_done_at: null, docket_number: null, release_state: null, ...serverOpen(0, 24) } as unknown as BatchSummary;
     expect(stateText(b)).toBe('open');
     expect(isHeld({ holds: [base] })).toBe(true);
     expect(stateText({ ...b, holds: [base] })).toBe('held');

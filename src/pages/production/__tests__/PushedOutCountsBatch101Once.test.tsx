@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import BatchesPage from '../BatchesPage';
 import type { BatchSummary } from '../../../types/production';
+import { serverOnTheFloor, serverPushedOut, serverRecorded } from '../../../__tests__/fixtures/batchState';
 
 /** W7 with D4 #9 (6 Dec 2026): a batch past push-out by its own path, recorded
  * while sending was off, with no Docket number (batch 101 in the shadow shop)
@@ -16,12 +17,12 @@ const batch = (over: Partial<BatchSummary>): BatchSummary =>
     release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false, fill_candidates: [], fillable_slots: 0, line_item_ids: ['l1'], tags: [], ...over,
   }) as BatchSummary;
 const batches = [
-  batch({ path: { step: 'in_production', since: null, waiting_on: [] }, recorded_not_sent_at: '2026-12-04T16:00:00Z' } as Partial<BatchSummary>),
-  batch({ unit_id: 'u-102', batch_number: 102, scan_code: 'K7M2Q9XB', docket_number: '85999' }),
-  batch({ unit_id: 'u-103', batch_number: 103, scan_code: 'K7M2Q9XC', recorded_not_sent_at: '2026-12-05T16:00:00Z' } as Partial<BatchSummary>),
+  batch({ path: { step: 'in_production', since: null, waiting_on: [] }, recorded_not_sent_at: '2026-12-04T16:00:00Z', ...serverOnTheFloor('Press') } as Partial<BatchSummary>),
+  batch({ unit_id: 'u-102', batch_number: 102, scan_code: 'K7M2Q9XB', docket_number: '85999', ...serverPushedOut('85999') }),
+  batch({ unit_id: 'u-103', batch_number: 103, scan_code: 'K7M2Q9XC', recorded_not_sent_at: '2026-12-05T16:00:00Z', ...serverRecorded('5 Dec') } as Partial<BatchSummary>),
 ];
 vi.mock('../../../api/production', () => ({ listBatches: vi.fn(() => Promise.resolve(batches)), markHalfBatch: vi.fn(), getProductionSettings: vi.fn(() => Promise.resolve({ production_view: 'cards' })) }));
-vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])) }));
+vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])), getHeldCounts: vi.fn(() => Promise.resolve({ orders: 0, lines: 0, batches: 0 })) }));
 vi.mock('../../../api/orders', () => ({ listShopTags: vi.fn(() => Promise.resolve({ tags: [] })) }));
 vi.mock('../../../api/proposals', () => ({ listProposals: vi.fn(() => Promise.resolve([])), proposeAction: vi.fn(), approveProposal: vi.fn(), declineProposal: vi.fn() }));
 vi.mock('../../../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([])) }));

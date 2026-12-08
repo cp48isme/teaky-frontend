@@ -364,10 +364,13 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
     setTaylor(t);
     setBatch(b);
     setBatchMissing(Boolean(batchParam) && b === null);
+    // Fable, word A (7 Dec 2026): staff-only tonight; a read-only sign-in shows no count.
     setHeldCounts(
-      await Promise.resolve()
-        .then(() => getHeldCounts())
-        .catch(() => null),
+      readOnly
+        ? null
+        : await Promise.resolve()
+            .then(() => getHeldCounts())
+            .catch(() => null),
     );
   }, [readOnly, batchParam]);
 
@@ -475,7 +478,7 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
           </span>
         ) : (
           <span style={{ color: 'var(--sg-muted)', fontSize: 14 }} data-testid="held-counts">
-            {heldCounts ? `${heldCounts.orders} ${heldCounts.orders === 1 ? 'order' : 'orders'} held` : 'Orders held: not known'} · {lists.counts.fact} waiting for a fact (clear themselves) · {lists.counts.onYou} waiting on you · {lists.counts.onRule} waiting on a rule
+            {heldCounts ? `${heldCounts.orders} ${heldCounts.orders === 1 ? 'order' : 'orders'} held · ` : ''}{lists.counts.fact} waiting for a fact (clear themselves) · {lists.counts.onYou} waiting on you · {lists.counts.onRule} waiting on a rule
           </span>
         )}
       </div>

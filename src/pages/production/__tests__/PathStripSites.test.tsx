@@ -8,6 +8,7 @@ import HeldPage from '../HeldPage';
 import WhereaboutsPage from '../WhereaboutsPage';
 import ReleaseUnitsPanel from '../../../components/orders/ReleaseUnitsPanel';
 import type { BatchSummary } from '../../../types/production';
+import { serverOpen } from '../../../__tests__/fixtures/batchState';
 import type { BatchPage as BatchPageFacts } from '../../../types/batchPage';
 import type { HeldQueueEntry, ReleaseUnit } from '../../../types/releaseUnit';
 import type { OrderWhereabouts } from '../../../types/whereabouts';
@@ -24,6 +25,7 @@ const batched: Path = { step: 'batched', since: hourAgo, waiting_on: [{ what: 'a
 const pooled: Path = { step: 'pooled', since: hourAgo, waiting_on: [{ what: 'line 2 BC-100: a batch', since: hourAgo, on_whom: 'the planner' }] };
 
 const batch: BatchSummary = {
+  ...serverOpen(24, 24),
   unit_id: 'u-101', batch_number: 101, scan_code: 'K7M2Q9XA', business_entities: ['single_source'], stock: '120#', channel: 'press_run',
   used: 24, capacity: 24, blanks: 0, full: true, orders: 8, lines: 8, channels: ['press_run'], oldest_line_ref: 'W678797', oldest_line_age_seconds: 13 * 86400,
   release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false, fill_candidates: [], fillable_slots: 0, line_item_ids: ['l1'], tags: [], path: batched,
@@ -57,6 +59,7 @@ vi.mock('../../../api/production', () => ({
 }));
 vi.mock('../../../api/releaseUnits', () => ({
   listHeldQueue: vi.fn(() => Promise.resolve([held])),
+  getHeldCounts: vi.fn(() => Promise.resolve({ orders: 1, lines: 1, batches: 0 })),
   clearUnitHold: vi.fn(), cancelHeldUnits: vi.fn(), linkUnit: vi.fn(), releaseUnit: vi.fn(), unitNotFound: vi.fn(),
 }));
 vi.mock('../../../api/orders', () => ({
