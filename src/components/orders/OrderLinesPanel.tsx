@@ -2,6 +2,7 @@ import type { Order } from "../../types/order";
 import AuthedDownloadLink from '../ui/AuthedDownloadLink';
 import { recipientText } from "../../lib/recipientText";
 import { staffArtworkLine } from "../../lib/artworkCopy";
+import { lineProof, PROOF_TONE_CLASS } from "../../lib/proofStatusCopy";
 
 interface Props {
   order: Order;
@@ -58,14 +59,14 @@ export default function OrderLinesPanel({ order }: Props) {
               {item.needs_proof && (
                 <span
                   className={`mt-1 inline-block text-xs font-medium ${
-                    item.proof_status === "approved"
-                      ? "text-green-600"
-                      : item.proof_status === "rejected"
-                        ? "text-red-600"
-                        : "text-yellow-600"
+                    PROOF_TONE_CLASS[
+                      lineProof(order.status, item.proof_status, "needed").tone
+                    ]
                   }`}
+                  data-testid="line-proof"
                 >
-                  Proof: {item.proof_status || "needed"}
+                  Proof:{" "}
+                  {lineProof(order.status, item.proof_status, "needed").words}
                 </span>
               )}
             </div>

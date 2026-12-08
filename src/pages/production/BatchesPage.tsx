@@ -10,7 +10,8 @@ import type { HeldQueueEntry } from '../../types/releaseUnit';
 import BatchesTable from '../../components/production/BatchesTable';
 import PathStrip from '../../components/production/PathStrip';
 import HeldNotice from '../../components/production/HeldNotice';
-import { batchLevelHolds, holdBlocksPushOut, isHeld } from '../../lib/holds';
+import { batchLevelHolds, isHeld } from '../../lib/holds';
+import { HALF_CAPACITY, HALF_SHEETS, batchWaitingOverride, halfBatchOffered, offeredBatchActions } from '../../lib/batchActions';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import { matchesSearch } from '../../lib/productionSearch';
 import { hiddenByFilters, sortBatches, type SortKey, pastPushOut } from '../../lib/batchesList';
@@ -338,16 +339,17 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
   );
 }
 
-export const HALF_CAPACITY = 12;
-export const HALF_SHEETS = 125;
-
-export function halfBatchOffered(batch: BatchSummary): boolean {
-  return !batch.half && !batch.full && !batch.cancelled && !batch.marked_done_at && !batch.docket_number && batch.release_state !== 'releasing' && batch.release_state !== 'released' && batch.release_state !== 'needs_human' && batch.used > 0 && batch.used <= HALF_CAPACITY;
-}
+// Re-exported for existing callers; the rule lives in lib/batchActions.
+export { HALF_CAPACITY, HALF_SHEETS, halfBatchOffered };
 
 function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen, onPushOut, onHalfBatch, onMarkDone, onReleased }: { batch: BatchSummary; featured?: boolean; readOnly?: boolean; refusal?: string; onOpen: () => void; onPushOut: () => void; onHalfBatch?: () => void; onMarkDone?: () => void; onReleased?: () => void | Promise<void> }) {
   const state = stateText(batch);
-  const pushable = !readOnly && !batch.cancelled && !batch.marked_done_at && !pastPushOut(batch) && !holdBlocksPushOut(batch) && batch.release_state !== 'releasing' && batch.used > 0;
+  // Deploy 5 (7 Dec 2026, batch 113): the card offers what the batch page
+  // offers — the same rule (lib/batchActions) over the same two sentences,
+  // which the list's rows carry (backend #414).
+  const offered = offeredBatchActions(batch, batch);
+  const pushable = !readOnly && offered.pushOut;
+  const refusedSentence = offered.refused.changes ?? offered.refused.push;
   // t05 (19 Nov 2026): the whole card opens the batch for staff — a click or
   // Enter anywhere on it; its own links and buttons keep their jobs; the
   // footer is the "Open batch" button, the same action for anyone who looks
@@ -427,12 +429,15 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
               {batch.full ? `Push out ${batch.batch_number} →` : `Push out with ${batch.blanks} empty position${batch.blanks === 1 ? '' : 's'}…`}
             </button>
           ) : null}
-          {!readOnly && onHalfBatch && halfBatchOffered(batch) ? (
+          {!readOnly && refusedSentence ? (
+            <span style={{ fontSize: 14, color: 'var(--sg-danger)', maxWidth: 420 }} data-testid={offered.refused.changes ? 'card-changes-refused' : 'card-push-refused'}>{refusedSentence}</span>
+          ) : null}
+          {!readOnly && onHalfBatch && offered.halfBatch ? (
             <button type="button" onClick={onHalfBatch} style={btn} title={`A half batch holds ${HALF_CAPACITY} positions and runs ${HALF_SHEETS} sheets; every order still gets its 250 cards`}>
               Half batch ({HALF_CAPACITY} at {HALF_SHEETS} sheets)…
             </button>
           ) : null}
-          {!readOnly && onMarkDone && !batch.cancelled && !batch.marked_done_at ? (
+          {!readOnly && onMarkDone && offered.markDone ? (
             <button type="button" onClick={onMarkDone} style={btn} data-testid="mark-done" title="Skip the remaining route steps and mark this batch done; two steps, with a reason">
               Mark done…
             </button>
@@ -440,7 +445,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
         </div>
       </div>
       {batch.holds?.length ? <HeldNotice unitId={batch.unit_id} name={`Batch ${batch.batch_number}`} holds={batch.holds} canRelease={!readOnly} onReleased={onReleased} /> : null}
-      <PathStrip path={batch.path} testId="batch-card-path" />
+      <PathStrip path={batch.path} testId="batch-card-path" waitingOverride={batchWaitingOverride(batch)} />
       <ClosedToPlacement batch={batch} readOnly={readOnly} onReopened={onReleased ?? (() => undefined)} />
       {refusal ? <ActionResult kind="refused" testId="batch-refusal">Refused: {refusal}</ActionResult> : null}
       <SlotStrip used={batch.used} fillable={batch.fillable_slots} capacity={batch.capacity} />

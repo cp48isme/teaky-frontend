@@ -38,11 +38,13 @@ export function waitingText(path: Path): string {
   return `waits on ${each.join('; ')}`;
 }
 
-export default function PathStrip({ path, compact = false, testId = 'path-strip' }: { path: Path | null | undefined; compact?: boolean; testId?: string }) {
+export default function PathStrip({ path, compact = false, testId = 'path-strip', waitingOverride }: { path: Path | null | undefined; compact?: boolean; testId?: string; waitingOverride?: string }) {
   if (!path) return null;
   const lit = path.step === 'cancelled' ? -1 : (STEP_INDEX[path.step] ?? -1);
   const sinceText = path.since ? `${ageText(ageSeconds(path.since))} ago` : '';
-  const waiting = waitingText(path);
+  // Deploy 5: a batch whose own state says what it waits on better than its
+  // path (an empty open batch: "empty: it will take the next matching line").
+  const waiting = waitingOverride ?? waitingText(path);
   const label = `Path: ${pathStepLabel(path.step)}${sinceText ? `, since ${sinceText}` : ''}${waiting ? `; ${waiting}` : ''}`;
   if (path.step === 'cancelled') {
     return (

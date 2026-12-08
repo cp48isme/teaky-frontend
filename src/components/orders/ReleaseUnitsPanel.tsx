@@ -355,9 +355,15 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
             )}
             <p className="text-sm">{unitHeadline(unit)}</p>
             <PathStrip path={unit.path} testId="shipment-unit-path" />
-            {proofSummarySentence(lines as Order["line_items"]) && (
+            {proofSummarySentence(
+              lines as Order["line_items"],
+              order.status === "cancelled",
+            ) && (
               <p className="text-xs font-medium" data-testid="proof-summary">
-                {proofSummarySentence(lines as Order["line_items"])}
+                {proofSummarySentence(
+                  lines as Order["line_items"],
+                  order.status === "cancelled",
+                )}
               </p>
             )}
             {clearedLoudly.map((s) => (

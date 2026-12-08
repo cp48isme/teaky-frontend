@@ -6,6 +6,7 @@ import { colors } from './ProductionLayout';
 import { sortBatches, slotsText, stateText, type SortKey } from '../../lib/batchesList';
 import BatchTagEditor from './BatchTagEditor';
 import PathStrip from './PathStrip';
+import { batchWaitingOverride } from '../../lib/batchActions';
 import HeldNotice from './HeldNotice';
 import { closedLine } from './ClosedToPlacement';
 
@@ -115,7 +116,7 @@ export default function BatchesTable({
                 <td style={td}>
                   <div>{stateText(b)}</div>
                   {closedLine(b) ? <div style={{ fontSize: 12, color: 'var(--sg-muted)' }} data-testid="closed-line" title="Open the batch to reopen it.">{closedLine(b)}</div> : null}
-                  <PathStrip path={b.path} compact testId="batch-row-path" />
+                  <PathStrip path={b.path} compact testId="batch-row-path" waitingOverride={batchWaitingOverride(b)} />
                 </td>
               </tr>
               {b.holds?.length ? (

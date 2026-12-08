@@ -11,7 +11,7 @@ import { useAction } from '../../hooks/useAction';
 import { humanize, countryName } from '../../lib/labels';
 import { packQuantityLabel } from '../../lib/pricing';
 import { isInvoiceOrder, FREIGHT_NOTE } from '../../lib/paymentTerms';
-import { buyerGroupStatus, buyerGroupTitle, buyerGroups } from '../../lib/proofStatusCopy';
+import { buyerGroupStatus, buyerGroupTitle, buyerGroups, lineProof, PROOF_TONE_CLASS } from '../../lib/proofStatusCopy';
 import type { LineItem } from '../../types/order';
 
 const STATUS_STEPS = [
@@ -35,7 +35,8 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: 'bg-red-100 text-red-800',
 };
 
-function LineRow({ item }: { item: LineItem }) {
+function LineRow({ item, orderStatus }: { item: LineItem; orderStatus: string }) {
+  const proof = lineProof(orderStatus, item.proof_status, '');
   return (
             <div key={item.id} className="flex items-center justify-between rounded-lg border bg-white p-4">
               <div>
@@ -46,14 +47,8 @@ function LineRow({ item }: { item: LineItem }) {
                 {item.size && <span>Size: {item.size}</span>}
                   {item.color && <span>Color: {item.color}</span>}
                   {item.needs_proof && (
-                    <span className={
-                      item.proof_status === 'approved'
-                        ? 'text-green-600'
-                        : item.proof_status === 'rejected'
-                        ? 'text-red-600'
-                        : 'text-yellow-600'
-                    }>
-                      Proof: {item.proof_status}
+                    <span className={PROOF_TONE_CLASS[proof.tone]} data-testid="line-proof">
+                      Proof: {proof.words}
                     </span>
                   )}
                 </div>
@@ -234,11 +229,11 @@ export default function OrderDetailPage() {
                 )}
               </h2>
               <p className="mt-1 text-sm text-gray-700" data-testid="buyer-group-status">
-                {buyerGroupStatus(unit, lines)}
+                {buyerGroupStatus(unit, lines, order.status === 'cancelled')}
               </p>
               <div className="mt-3 space-y-3">
                 {lines.map((item) => (
-                  <LineRow key={item.id} item={item} />
+                  <LineRow key={item.id} item={item} orderStatus={order.status} />
                 ))}
               </div>
             </section>
@@ -248,7 +243,7 @@ export default function OrderDetailPage() {
             <h2 className="text-lg font-semibold text-gray-900">Items</h2>
             <div className="mt-3 space-y-3">
               {order.line_items.map((item) => (
-                <LineRow key={item.id} item={item} />
+                <LineRow key={item.id} item={item} orderStatus={order.status} />
               ))}
             </div>
           </>

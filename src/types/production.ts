@@ -62,6 +62,14 @@ export interface BatchSummary {
   released_at: string | null;
   released_by_id: string | null;
   cancelled: boolean;
+  /** Backend #414 (7 Dec 2026): the batch page's two refusal sentences, on
+   * every row of the list, so the list offers what the page offers
+   * (lib/batchActions). */
+  changes_refused?: string | null;
+  push_refused?: string | null;
+  /** Fable, Deploy 5 (7 Dec 2026): an open batch with no line on it; it
+   * takes the next matching line and offers no Push out and no Mark done. */
+  empty?: boolean;
   /** a27 (20 Nov 2026): marked done by a person; it leaves Open. */
   marked_done_at?: string | null;
   marked_done_by_id?: string | null;
