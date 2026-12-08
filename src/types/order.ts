@@ -1,3 +1,4 @@
+import type { components } from './generated/api';
 import type { CustomerEmailOutcome } from './portal';
 import type { ArtworkDisposition } from "./cart";
 
@@ -22,6 +23,11 @@ export interface VariableDatum {
   file_id: string | null;
   position: number;
 }
+
+/** One change to a line's art, and whether staff can add or replace it now
+ * (staff order read; backend #436), as the generated types say them. */
+export type LineArtHistoryEntry = components['schemas']['LineArtHistoryEntry'];
+export type LineArtChange = components['schemas']['LineArtChange'];
 
 export interface LineItem {
   id: string;
@@ -48,6 +54,8 @@ export interface LineItem {
   artwork_disposition?: ArtworkDisposition;
   artwork_change_note?: string | null;
   artwork_upload_url?: string | null;
+  /** Staff order read only: add or replace this line's art (7 Dec 2026). */
+  art_change?: LineArtChange | null;
   /** H v3: the line's shipment unit and production unit (null until formed). */
   shipment_unit_id?: string | null;
   production_unit_id?: string | null;

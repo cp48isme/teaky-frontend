@@ -149,7 +149,7 @@ export default function PrinterOrderDetailPage() {
         placedBy={placedBy}
       />
 
-      <OrderLinesPanel order={order} />
+      <OrderLinesPanel order={order} onChanged={reload} />
 
       {/* Shipping, Tracking & Invoice */}
       <div className="grid gap-6 lg:grid-cols-2">

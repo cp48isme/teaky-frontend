@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 8f10ffadec1646bb1b23edd8cedc0fea9ca12aa56b9a60f362b6c6bffd6edd8a · backend 307274c4bba72e518c27bc967f26155a0548cd48.
+// Document sha256 ba63fb2c46d614c17a9eca2daa2cb46f2d7a8c09c39533c425ccc7ed969548c5 · backend 87b743ee828f55b6e3c4a0f1d4fbe0a11206450e.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -3444,6 +3444,30 @@ export interface paths {
         get: operations["get_invoice_pdf_orders__order_id__invoice_pdf_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{order_id}/line-items/{line_item_id}/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Line Art
+         * @description Staff add or replace a line's art (Clayton, 7 Dec 2026: "staff has to
+         *     be able to add or replace art on every line"): a PDF, PNG or JPEG whose
+         *     first bytes are that type, within the art limit, with a reason. Refused
+         *     in words on a cancelled order or a batch closed to the placer. The
+         *     answer says what was done.
+         */
+        post: operations["change_line_art_orders__order_id__line_items__line_item_id__art_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8293,6 +8317,16 @@ export interface components {
             /** Typical Products */
             typical_products: string[];
         };
+        /** Body_change_line_art_orders__order_id__line_items__line_item_id__art_post */
+        Body_change_line_art_orders__order_id__line_items__line_item_id__art_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Reason */
+            reason: string;
+        };
         /** Body_check_asset_quality_portals__portal_id__brand_assets__asset_id__check_quality_post */
         Body_check_asset_quality_portals__portal_id__brand_assets__asset_id__check_quality_post: {
             /** File */
@@ -11886,6 +11920,28 @@ export interface components {
          */
         LimiterRedisState: "ok" | "unreachable";
         /**
+         * LineArtChange
+         * @description Whether staff can add or replace this line's art now (Clayton, 7 Dec
+         *     2026: "staff has to be able to add or replace art on every line"), from
+         *     the same code the route runs: ``allowed``, else ``refusal`` in words with
+         *     the way through; ``has_art`` says whether it would add or replace.
+         *     ``proof_note`` says when the line's approved or pending proof was made
+         *     from an earlier file (until a new proof is approved); ``history`` is the
+         *     line's earlier files, oldest first.
+         */
+        LineArtChange: {
+            /** Allowed */
+            allowed: boolean;
+            /** Has Art */
+            has_art: boolean;
+            /** History */
+            history?: components["schemas"]["LineArtHistoryEntry"][];
+            /** Proof Note */
+            proof_note?: string | null;
+            /** Refusal */
+            refusal?: string | null;
+        };
+        /**
          * LineArtFetchResult
          * @description "Fetch now" on one held Taylor line (fix C, 6 Dec 2026): that line's art
          *     only, never a pull of the window. ``art_state`` and ``art_error`` are the
@@ -11912,6 +11968,81 @@ export interface components {
             po: string;
             /** Sentence */
             sentence: string;
+        };
+        /**
+         * LineArtHistoryEntry
+         * @description One change to a line's art, from its audit row: who, when, why, the
+         *     file before and after (each fetchable by staff through ``/uploads``).
+         */
+        LineArtHistoryEntry: {
+            /** Action */
+            action: string;
+            /** After Url */
+            after_url?: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Before Url */
+            before_url?: string | null;
+            /**
+             * By Name
+             * @default
+             */
+            by_name: string;
+            /** By User Id */
+            by_user_id?: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /**
+         * LineArtOutcome
+         * @description What staff's add or replace on a line did: the held-facts outcome,
+         *     plus the proof made from the earlier file (if any) and the batch files
+         *     withdrawn because they were built from it.
+         */
+        LineArtOutcome: {
+            /**
+             * Added
+             * @default false
+             */
+            added: boolean;
+            /**
+             * Holds Closed
+             * @default 0
+             */
+            holds_closed: number;
+            /** Holds Opened */
+            holds_opened?: components["schemas"]["OpenedHold"][];
+            /**
+             * Lines Placed
+             * @default 0
+             */
+            lines_placed: number;
+            /** Lines Still Waiting */
+            lines_still_waiting?: number[];
+            /** Proof Note */
+            proof_note?: string | null;
+            /**
+             * Replaced
+             * @default false
+             */
+            replaced: boolean;
+            /** Withdrawn Files */
+            withdrawn_files?: components["schemas"]["WithdrawnFile"][];
+        };
+        /**
+         * LineArtResult
+         * @description The answer to an add or replace: the line's shipment unit as staff
+         *     read it (None for a line with none) and what was done.
+         */
+        LineArtResult: {
+            outcome: components["schemas"]["LineArtOutcome"];
+            unit?: components["schemas"]["ReleaseUnit"] | null;
         };
         /**
          * LineHoldWarning
@@ -12845,7 +12976,7 @@ export interface components {
              */
             id: string;
             /** Line Items */
-            line_items?: components["schemas"]["LineItem"][];
+            line_items?: components["schemas"]["StaffLineItem"][];
             /** Needed By */
             needed_by?: string | null;
             /** Notes */
@@ -17778,6 +17909,96 @@ export interface components {
             /** Typical */
             typical?: number | null;
         };
+        /**
+         * StaffLineItem
+         * @description A line as the staff order reads it: ``LineItem`` plus what only staff
+         *     act on. ``art_change`` is filled on the staff order page's read.
+         */
+        StaffLineItem: {
+            art_change?: components["schemas"]["LineArtChange"] | null;
+            /** @default shop_held */
+            art_source: components["schemas"]["ArtSource"];
+            /** Artwork Change Note */
+            artwork_change_note?: string | null;
+            /** @default no_artwork */
+            artwork_disposition: components["schemas"]["ArtworkDisposition"];
+            /** Artwork Upload Url */
+            artwork_upload_url?: string | null;
+            /** Color */
+            color?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lane */
+            lane?: string | null;
+            /** Line Total */
+            line_total?: number | null;
+            /** Needs Proof */
+            needs_proof: boolean;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Pack Size
+             * @default 1
+             */
+            pack_size: number;
+            /**
+             * Pieces
+             * @description Pieces ordered: what DocketManager and the order form count.
+             */
+            readonly pieces: number;
+            /** Price Option */
+            price_option?: string | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Product Name */
+            product_name: string;
+            /** Product Sku */
+            product_sku?: string | null;
+            /** Production Unit Id */
+            production_unit_id?: string | null;
+            /** Proof Status */
+            proof_status?: string | null;
+            /** Quantity */
+            quantity: number;
+            /** Received At */
+            received_at?: string | null;
+            /** Recipients */
+            recipients?: components["schemas"]["Recipient"][];
+            /** Shipment Unit Id */
+            shipment_unit_id?: string | null;
+            /** Size */
+            size?: string | null;
+            /** Source Created At */
+            source_created_at?: string | null;
+            /** Spec Text */
+            spec_text?: string | null;
+            /** Unit Price */
+            unit_price?: number | null;
+            /**
+             * Unpriced
+             * @default false
+             */
+            unpriced: boolean;
+            /** Variable Data */
+            variable_data?: components["schemas"]["VariableDatum"][];
+            /**
+             * Zero Quantity
+             * @description Ruling izt9: the channel sent this line with no quantity (an
+             *     add-on); it is on the order, produces nothing, and is never placed.
+             */
+            readonly zero_quantity: boolean;
+        };
         /** StationHoldResult */
         StationHoldResult: {
             /** Batch Number */
@@ -19317,6 +19538,22 @@ export interface components {
             supported_materials?: string[];
             /** Typical Products */
             typical_products: string[];
+        };
+        /**
+         * WithdrawnFile
+         * @description A file built from the line's earlier art (the batch's bundle, press
+         *     sheet, ticket sheet or its manifest), withdrawn so nothing uses it; it is
+         *     kept. ``written_to_share_at`` is set when the bridge already wrote it to
+         *     the plant's share: that copy carries the earlier file until it is
+         *     rebuilt and written again.
+         */
+        WithdrawnFile: {
+            /** Filename */
+            filename: string;
+            /** Kind */
+            kind: string;
+            /** Written To Share At */
+            written_to_share_at?: string | null;
         };
         /** WrittenFile */
         WrittenFile: {
@@ -24584,6 +24821,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_line_art_orders__order_id__line_items__line_item_id__art_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_item_id: string;
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_change_line_art_orders__order_id__line_items__line_item_id__art_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineArtResult"];
                 };
             };
             /** @description Validation Error */
