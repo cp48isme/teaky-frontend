@@ -221,6 +221,8 @@ export interface CreateOrderOnBehalfRequest {
 export interface LinkDocketManagerOrderRequest {
   /** The DocketManager order number a person found after an unknown release outcome. */
   dm_order_number: string;
+  /** Why (8 Dec 2026, #406): required, 3+ characters; the server refuses without it. */
+  reason: string;
 }
 
 export interface CancelOrderRequest {

@@ -8,9 +8,21 @@ import ActionResult from './ActionResult';
  * again. A number already recorded is corrected the same way; the old record
  * stays, superseded. The server decides every refusal and says it in words. */
 
-export const NUMBER_HELP: Record<DocketNumberTarget, string> = {
+/** What the form is recorded on: an order, a batch, or a portal job (its
+ * shipment), which gets its own batch when its number is recorded (#406). */
+export type RecordOn = DocketNumberTarget | 'portal_job';
+
+export const NUMBER_HELP: Record<RecordOn, string> = {
   order: 'For an order keyed into DocketManager by hand. Its lines leave batching into its own job, so the floor can still scan it.',
   batch: 'For a batch put into DocketManager outside Teaky (one Docket order for the batch).',
+  portal_job:
+    'For the portal job of an order keyed into DocketManager by hand. It gets its own batch when you record its number; nothing is sent.',
+};
+
+const OPEN_LABEL: Record<RecordOn, string> = {
+  order: 'Record Docket number',
+  batch: 'Record Docket number',
+  portal_job: "Record the portal job's number",
 };
 
 export default function RecordDocketNumber({
@@ -20,7 +32,7 @@ export default function RecordDocketNumber({
   onRecorded,
   buttonStyle,
 }: {
-  target: DocketNumberTarget;
+  target: RecordOn;
   id: string;
   current?: string | null;
   onRecorded?: () => void;
@@ -39,7 +51,11 @@ export default function RecordDocketNumber({
     setBusy(true);
     setRefused(null);
     try {
-      const result = await recordDocketNumber(target, id, { docket_order_number: number.trim(), reason: reason.trim() });
+      // A portal job is recorded on its shipment through the batch route.
+      const result = await recordDocketNumber(target === 'portal_job' ? 'batch' : target, id, {
+        docket_order_number: number.trim(),
+        reason: reason.trim(),
+      });
       setDone(result.sentence);
       setOpen(false);
       setNumber('');
@@ -77,7 +93,7 @@ export default function RecordDocketNumber({
         </div>
       ) : (
         <button type="button" onClick={() => { setOpen(true); setDone(null); setRefused(null); }} style={buttonStyle} data-testid="docket-number-open">
-          Record Docket number
+          {OPEN_LABEL[target]}
         </button>
       )}
       {done ? <ActionResult kind="done" testId="docket-number-result">{done}</ActionResult> : null}

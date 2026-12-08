@@ -16,6 +16,9 @@ function actions(overrides = {}) {
     releasing: false,
     linkNumber: "",
     setLinkNumber: vi.fn(),
+    // #406 (8 Dec 2026): the link's required reason, as a person typed it.
+    linkReason: "found it in DocketManager",
+    setLinkReason: vi.fn(),
     handleRelease: vi.fn(),
     handleLinkRelease: vi.fn(),
     handleReleaseNotFound: vi.fn(),
