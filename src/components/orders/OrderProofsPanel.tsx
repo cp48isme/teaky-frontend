@@ -4,7 +4,7 @@ import type { Proof } from "../../types/proof";
 import type { OrderProofActions } from "../../hooks/orders/useOrderProofs";
 import SignatureCapture from "../proofs/SignatureCapture";
 import ActionButton from "../ui/ActionButton";
-import { proofStatusWords } from "../../lib/proofStatusCopy";
+import { proofStatusClosed, proofStatusWords } from "../../lib/proofStatusCopy";
 import NotEmailedNote from "./NotEmailedNote";
 import type { CustomerEmailOutcome } from "../../types/portal";
 
@@ -98,7 +98,7 @@ export default function OrderProofsPanel({ order, proofs, actions, proofEmail = 
                           ? "bg-green-100 text-green-800"
                           : proof.status === "rejected"
                             ? "bg-red-100 text-red-800"
-                            : proof.status === "withdrawn"
+                            : proofStatusClosed(proof.status)
                               ? "bg-gray-100 text-gray-700"
                               : "bg-yellow-100 text-yellow-800"
                       }`}
