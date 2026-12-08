@@ -57,9 +57,18 @@ export function proofSummarySentence(
 }
 
 /** A proof's status in words on the staff side (7 Dec 2026, backend #411: the
- * void withdraws an open proof). Unknown values read as themselves. */
+ * void withdraws an open proof; 8 Dec 2026: a newer version supersedes a
+ * pending one). Unknown values read as themselves. */
 export function proofStatusWords(status: string): string {
-  return status === "withdrawn" ? "Withdrawn — the order was cancelled" : status;
+  if (status === "withdrawn") return "Withdrawn — the order was cancelled";
+  if (status === "superseded") return "Superseded: a newer version replaced it";
+  return status;
+}
+
+/** A proof nobody reviews any more (withdrawn or superseded): shown grey,
+ * never in the yellow of a proof waiting for review. */
+export function proofStatusClosed(status: string): boolean {
+  return status === "withdrawn" || status === "superseded";
 }
 
 /** Deploy 5 (7 Dec 2026): a cancelled order shows no live proof state. Its

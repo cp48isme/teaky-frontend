@@ -47,6 +47,17 @@ describe("OrderProofsPanel", () => {
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument(); // signing is open
   });
 
+  it("says a superseded proof in words, grey, with no Approve or Reject", () => {
+    const superseded = { ...proof, id: "pr0", version: 1, status: "superseded" };
+    render(<OrderProofsPanel order={anOrder()} proofs={[superseded as never]} actions={actions()} />);
+    const status = screen.getByTestId("proof-status");
+    expect(status).toHaveTextContent("Superseded: a newer version replaced it");
+    expect(status).toHaveClass("bg-gray-100");
+    expect(status).not.toHaveClass("bg-yellow-100");
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve with Signature" })).not.toBeInTheDocument();
+  });
+
   it("keeps Submit disabled without a line and URL and says why Reject is disabled", () => {
     render(<OrderProofsPanel order={anOrder()} proofs={[proof as never]} actions={actions()} />);
     expect(screen.getByRole("button", { name: "Submit Proof" })).toBeDisabled();
