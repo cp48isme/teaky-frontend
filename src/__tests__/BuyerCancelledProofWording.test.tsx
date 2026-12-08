@@ -6,7 +6,7 @@ import { buyerGroupStatus } from '../lib/proofStatusCopy';
 import type { LineItem } from '../types/order';
 import type { ReleaseUnit } from '../types/releaseUnit';
 
-/** Deploy 5 (7 Dec 2026), the buyer side — Clayton's words (tier 4): a
+/** Deploy 5 (7 Dec 2026), the buyer side — waits on Clayton's yes (7 Dec list) (tier 4): a
  * cancelled order shows the buyer no live proof state. A line reads "Proof:
  * not needed — the order was cancelled"; its group reads "Cancelled." in
  * place of "Waiting for your proof". */
