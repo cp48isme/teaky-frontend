@@ -14,6 +14,7 @@ import OrderShippingPanel from "../components/orders/OrderShippingPanel";
 import OrderDetailsPanel from "../components/orders/OrderDetailsPanel";
 import OrderProofsPanel from "../components/orders/OrderProofsPanel";
 import CancelledOrderLeftovers from "../components/orders/CancelledOrderLeftovers";
+import FinishCancelControl from "../components/orders/FinishCancelControl";
 import { useOrderDetail } from "../hooks/orders/useOrderDetail";
 import { useOrderStatus } from "../hooks/orders/useOrderStatus";
 import { useOrderRelease } from "../hooks/orders/useOrderRelease";
@@ -108,6 +109,9 @@ export default function PrinterOrderDetailPage() {
       ) : null}
       <OrderHeader order={order} release={release} />
       {cancelled ? <CancelledOrderLeftovers order={order} onChanged={reload} /> : null}
+      {/* Always mounted, so a cancel made on this page reads the plan once;
+          it renders nothing for a live order. */}
+      <FinishCancelControl order={order} onChanged={reload} />
       {cancelled ? null : (
         <OrderReleasePanel
           order={order}

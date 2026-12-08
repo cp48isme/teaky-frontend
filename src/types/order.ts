@@ -216,6 +216,47 @@ export interface CancelOrderRequest {
   refund?: boolean;
 }
 
+/** A batch the cancel path took this order's lines out of (backend
+ * VoidedBatch). */
+export interface VoidedBatch {
+  unit_id: string;
+  batch_number: number;
+  lines_left: number;
+  pushed_out: boolean;
+}
+
+/** A batch past push-out that keeps the line (backend KeptBatch, Clayton's
+ * rule 1(b), 7 Dec 2026): the sheet still carries it; `why` says, in words,
+ * what closed the batch ("recorded 26 Nov, not sent", "started at Press",
+ * "marked done 26 Nov", "in DocketManager as #123"). */
+export interface KeptBatch extends VoidedBatch {
+  why: string;
+}
+
+/** What the one cancel path does (or did) to an order's parts. */
+export interface OrderShutDown {
+  left_batches: VoidedBatch[];
+  recorded_against_pushed: KeptBatch[];
+  holds_closed: number;
+  proofs_withdrawn: number;
+  units_cancelled: string[];
+}
+
+/** POST /orders/{id}/finish-cancel: confirm false returns the plan, takes
+ * no reason and writes nothing; confirm true needs a reason and applies it. */
+export type FinishCancelRequest = { confirm: false } | { reason: string; confirm: true };
+
+export interface FinishCancelResult {
+  order_id: string;
+  applied: boolean;
+  /** None on a plan asked for without one. */
+  reason: string | null;
+  plan: OrderShutDown;
+  cancelled_at_set: boolean;
+  /** The server's own "nothing is left to cancel" (Fable on #434). */
+  nothing_left: boolean;
+}
+
 export interface OrderFile {
   id: string;
   order_id: string;

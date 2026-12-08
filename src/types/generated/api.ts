@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 c8a8ca90b9fe937f6715fb9d9e6cd4a5dbcefd2c220f4abeaf3563171d3c82c8 · backend 77bff8c20315d738dc442caa52935729a6641a32.
+// Document sha256 7e31bd3fa00c5c4a8cd19ffcf1d9e722d49879a6367858a007f1c5c126a686a8 · backend a94617dedc97b641a7253715f9b04454cf1aaf77.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -152,6 +152,7 @@ export interface paths {
         /**
          * Update Settings
          * @description The two switches (floor on press_run_config, admin on the organisation).
+         *     Turning the admin switch on needs two active admins (409 otherwise).
          */
         put: operations["update_settings_admin_settings_put"];
         post?: never;
@@ -967,6 +968,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/me/shops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Shops
+         * @description The shops the caller holds a role in, the session's own marked
+         *     ``current`` (ruling 3 Dec 2026): for Switch shop and the shop name in the
+         *     chrome. The caller's own memberships by the token's subject; no path
+         *     parameter. Switching is ``POST /auth/refresh`` with the shop's id.
+         */
+        get: operations["list_my_shops_auth_me_shops_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/password-reset/confirm": {
         parameters: {
             query?: never;
@@ -1027,6 +1051,11 @@ export interface paths {
          * @description Exchange the cookie's refresh token for a new pair (rotation): the new
          *     refresh token goes back in the cookie, the access token in the body.
          *     No cookie → 401; a cross-site request → 403 (item 6, 19 Nov 2026).
+         *
+         *     The shop (ruling 3 Dec 2026): the body's ``organization_id`` if given,
+         *     else the shop the session remembers from sign-in or the last switch. A
+         *     shop the account does not hold (any more) → 401 with the cookie cleared,
+         *     the same answer as every other refusal here; never a silent move.
          */
         post: operations["refresh_auth_refresh_post"];
         delete?: never;
@@ -1272,7 +1301,8 @@ export interface paths {
         /**
          * Issue Bridge Token
          * @description A new token for the caller's shop. The token is in this response and
-         *     nowhere else; it is stored as its sha256.
+         *     nowhere else; it is stored as its sha256. A label an active token of the
+         *     shop already holds is refused with 409 naming that token.
          */
         post: operations["issue_bridge_token_bridge_tokens_post"];
         delete?: never;
@@ -2281,6 +2311,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/intake/pagedna/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviews
+         * @description E5: the caller's own shop's review copies of messages that were not
+         *     taken (kept 7 days). No bucket answers 409.
+         */
+        get: operations["reviews_intake_pagedna_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/intake/pagedna/reviews/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review
+         * @description E5: one review copy of the caller's own shop; any other is 404.
+         */
+        get: operations["review_intake_pagedna_reviews__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/intake/pagedna/sftp/files": {
         parameters: {
             query?: never;
@@ -2414,6 +2485,30 @@ export interface paths {
         get: operations["pool_intake_taylor_pool_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/intake/taylor/pool/{line_id}/fetch-art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch Line Art
+         * @description "Fetch now" on one held Taylor line (fix C, Clayton 6 Dec 2026): that
+         *     line's art only, one GET to its art link, never a pull of the window. 404
+         *     for a line not in the caller's shop; 409 with a sentence while a pull
+         *     runs, with no saved session, for a line with no art link, or one whose art
+         *     is already in or not needed. Audited.
+         */
+        post: operations["fetch_line_art_intake_taylor_pool__line_id__fetch_art_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3131,6 +3226,27 @@ export interface paths {
         patch: operations["update_order_orders__order_id__patch"];
         trace?: never;
     };
+    "/orders/{order_id}/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Order Audit Trail
+         * @description The order's audit trail — its own rows and its units' rows, newest
+         *     first, each with the author's name (dispatch 27 Nov 2026 evening, C(2)).
+         */
+        get: operations["order_audit_trail_orders__order_id__audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{order_id}/business-entity": {
         parameters: {
             query?: never;
@@ -3248,6 +3364,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{order_id}/finish-cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Cancel
+         * @description S4, L11 (7 Dec 2026): finish cancelling an order cancelled before the
+         *     one cancel path. Two steps; a reason; audited. Not the cancelled guard:
+         *     this is the way through for a cancelled order.
+         */
+        post: operations["finish_cancel_orders__order_id__finish_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{order_id}/invoice": {
         parameters: {
             query?: never;
@@ -3277,7 +3415,8 @@ export interface paths {
         };
         /**
          * Get Invoice Pdf
-         * @description Generate and return a PDF invoice for an order.
+         * @description The order summary PDF (Clayton, 7 Dec 2026: "Rename the in-app invoice
+         *     PDF to 'Order summary'"; QuickBooks holds the invoice).
          */
         get: operations["get_invoice_pdf_orders__order_id__invoice_pdf_get"];
         put?: never;
@@ -3326,6 +3465,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{order_id}/mark-shipped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Order Shipped
+         * @description Mark an order shipped by hand (Clayton, 7 Dec 2026 15:55): with its
+         *     tracking number, or without one and a reason. The way a channel order
+         *     (Taylor, PageDNA, Inspire) becomes shipped. Teaky never writes to Taylor:
+         *     the tracking number is copied into Taylor by a person.
+         */
+        post: operations["mark_order_shipped_orders__order_id__mark_shipped_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{order_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Order Note
+         * @description A note on an order, in one click (dispatch 27 Nov 2026 evening, C(2)):
+         *     one audit row, the text and the author kept, on the order's trail.
+         */
+        post: operations["add_order_note_orders__order_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{order_id}/production-status": {
         parameters: {
             query?: never;
@@ -3360,6 +3543,8 @@ export interface paths {
         /**
          * List Proofs
          * @description List all proofs for an order. A buyer sees only their own orders' (S86).
+         *     The answer is the buyer-safe ``PortalProof`` for every caller (Clayton,
+         *     7 Dec 2026, "5 yes"): this route is buyer-reachable.
          */
         get: operations["list_proofs_orders__order_id__proofs_get"];
         put?: never;
@@ -3890,7 +4075,11 @@ export interface paths {
         put?: never;
         /**
          * Confirm Checkout
-         * @description Confirm checkout: create order, mark as paid.
+         * @description Confirm a card checkout: place the order and mark it paid, only when
+         *     Stripe itself confirms the payment (S11, 7 Dec 2026). 402 when Stripe does
+         *     not confirm it (no order placed); 409 when the order was placed but the
+         *     payment is not its total (not marked paid), or when card checkout is off
+         *     for the portal; 503 when Stripe could not be reached (nothing placed).
          */
         post: operations["confirm_checkout_p__slug__checkout_confirm_post"];
         delete?: never;
@@ -4497,6 +4686,27 @@ export interface paths {
          * @description Set or remove a custom domain for a portal, with DNS CNAME verification.
          */
         put: operations["set_custom_domain_portals__portal_id__custom_domain_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portals/{portal_id}/customer-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Customer Email
+         * @description Turn the portal's customer email on or off (O7: off by default); audited.
+         *     The shop's admins only (settings:manage).
+         */
+        put: operations["set_customer_email_portals__portal_id__customer_email_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5221,6 +5431,7 @@ export interface paths {
         /**
          * Get Proof
          * @description Get a proof by ID. A buyer reaches only proofs on their own orders (S86).
+         *     The buyer-safe ``PortalProof`` for every caller (Clayton, 7 Dec 2026).
          *
          *     S74 D9 ruling-66 collapse: post-D9 proof_service.get_by_id enforces
          *     tenant via JOIN through DBOrder (ruling 56's INTERIM verify_order_access
@@ -5538,6 +5749,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/release-units/{unit_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Unit Note
+         * @description A note on a unit or a batch, in one click (dispatch 27 Nov 2026
+         *     evening, C(2)): one audit row on the unit, the text and the author kept;
+         *     it appears on the batch page's trail with everything else.
+         */
+        post: operations["add_unit_note_release_units__unit_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/release-units/{unit_id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Batch Page
+         * @description The batch page's one read (overnight dispatch, 26 Nov 2026, item 1):
+         *     the row, the lines with lane and art, the job ticket and imposed sheet,
+         *     the Docket switch, the audit trail newest first. Reads only; the same
+         *     permission as the detail and the push-out preview.
+         */
+        get: operations["batch_page_release_units__unit_id__page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/release-units/{unit_id}/push-out": {
         parameters: {
             query?: never;
@@ -5598,6 +5854,49 @@ export interface paths {
          *     Returns the order with both levels.
          */
         post: operations["release_unit_release_units__unit_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/release-units/{unit_id}/reopen-to-placement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen To Placement
+         * @description 1b (Clayton, 7 Dec 2026): a batch recorded (sending off) or started on
+         *     the floor is closed to new lines; a person reopens it with a reason.
+         */
+        post: operations["reopen_to_placement_release_units__unit_id__reopen_to_placement_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/release-units/{unit_id}/scans/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Scan
+         * @description The ten-second Undo (ruling 1 Dec 2026, station B): the batch's last
+         *     accepted scan, by the same person, within ten seconds. Refused (409) with
+         *     the plain reason otherwise; nothing is erased.
+         */
+        post: operations["undo_scan_release_units__unit_id__scans_undo_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5711,6 +6010,7 @@ export interface paths {
         /**
          * Move Lines
          * @description §7 override under the freeze (§8.4): refused on a frozen group for every role.
+         *     Refused too when either group's orders are all cancelled (7 Dec 2026).
          */
         post: operations["move_lines_release_units_move_lines_post"];
         delete?: never;
@@ -5801,7 +6101,8 @@ export interface paths {
         head?: never;
         /**
          * Update Mis Settings
-         * @description Update MIS provider and configuration.
+         * @description Merge the fields sent into the caller's organization's MIS config; every
+         *     save is audited with its reason.
          */
         patch: operations["update_mis_settings_settings_mis_patch"];
         trace?: never;
@@ -5837,7 +6138,8 @@ export interface paths {
         put?: never;
         /**
          * Purchase Label
-         * @description Purchase a shipping label for an order.
+         * @description Purchase a shipping label for an order. Refused while the shop's
+         *     carrier calls are off (ruling 1 Dec 2026).
          */
         post: operations["purchase_label_shipping_purchase_post"];
         delete?: never;
@@ -5857,7 +6159,8 @@ export interface paths {
         put?: never;
         /**
          * Get Rates
-         * @description Get shipping rate options for an order.
+         * @description Get shipping rate options for an order. Refused while the shop's
+         *     carrier calls are off (ruling 1 Dec 2026).
          */
         post: operations["get_rates_shipping_rates_post"];
         delete?: never;
@@ -6142,7 +6445,8 @@ export interface paths {
         post?: never;
         /**
          * Revoke Invitation
-         * @description Revoke a pending invitation.
+         * @description Revoke a live invitation — a direct act that writes its audit row
+         *     (ruled 26 Nov 2026: nobody has joined yet, and re-inviting undoes it).
          */
         delete: operations["revoke_invitation_team_invitations__invitation_id__delete"];
         options?: never;
@@ -6248,7 +6552,7 @@ export interface paths {
         put?: never;
         /**
          * Invite Member
-         * @description Send an invitation to join the organization.
+         * @description Send an invitation to join the organization (an audit row, ruled 26 Nov 2026).
          */
         post: operations["invite_member_team_invite_post"];
         delete?: never;
@@ -6291,16 +6595,16 @@ export interface paths {
         get: operations["get_member_team_members__user_id__get"];
         put?: never;
         post?: never;
-        /**
-         * Remove Member
-         * @description Remove a member from the organization.
-         */
-        delete: operations["remove_member_team_members__user_id__delete"];
+        delete?: never;
         options?: never;
         head?: never;
         /**
          * Update Member
-         * @description Update a team member's role, portal assignments, or reporting structure.
+         * @description Update a team member's display name, portal assignments or reporting
+         *     structure (each change an audit row). A role in the body is refused with
+         *     409: a role change is a proposal with a reason on Settings → Admin (ruled
+         *     26 Nov 2026, evening). Removing a member is a proposal there too — the
+         *     direct DELETE is gone.
          */
         patch: operations["update_member_team_members__user_id__patch"];
         trace?: never;
@@ -7356,6 +7660,36 @@ export interface components {
             /** User Id */
             user_id: string | null;
         };
+        /**
+         * AuditTrailEntry
+         * @description One audit row as a person reads it on a trail: the author by name.
+         */
+        AuditTrailEntry: {
+            /** Action */
+            action: string;
+            /** Author Name */
+            author_name: string;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Resource Id */
+            resource_id?: string | null;
+            /** Resource Type */
+            resource_type?: string | null;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** User Id */
+            user_id?: string | null;
+        };
         /** AuditTrailPage */
         AuditTrailPage: {
             /** Items */
@@ -7460,6 +7794,33 @@ export interface components {
             orders?: components["schemas"]["BatchOrderDetail"][];
             summary: components["schemas"]["BatchSummary"];
         };
+        /**
+         * BatchHold
+         * @description An open hold on the batch itself (3 Dec 2026, R1–R3): what "Hold this
+         *     batch" opened, with the reason the person typed, so the station can show
+         *     why it is held and release it by its id.
+         */
+        BatchHold: {
+            /** Detail */
+            detail: string;
+            /**
+             * Hold Id
+             * Format: uuid
+             */
+            hold_id: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Opened By */
+            opened_by?: string | null;
+            reason: components["schemas"]["HoldReason"];
+            /** Step */
+            step?: string | null;
+            /** Why */
+            why: string;
+        };
         /** BatchOrderDetail */
         BatchOrderDetail: {
             /**
@@ -7495,6 +7856,106 @@ export interface components {
             /** Quantity */
             quantity: number;
         };
+        /** BatchPage */
+        BatchPage: {
+            /** Audit */
+            audit?: components["schemas"]["BatchPageAuditEntry"][];
+            /** Changes Refused */
+            changes_refused?: string | null;
+            /** Docket Host */
+            docket_host?: string | null;
+            /**
+             * Docket Send Enabled
+             * @default false
+             */
+            docket_send_enabled: boolean;
+            job_ticket?: components["schemas"]["BatchPageFile"] | null;
+            /** Lines */
+            lines?: components["schemas"]["BatchPageLine"][];
+            /**
+             * Lines With Art
+             * @default 0
+             */
+            lines_with_art: number;
+            /** Push Refused */
+            push_refused?: string | null;
+            sheet?: components["schemas"]["BatchPageFile"] | null;
+            summary: components["schemas"]["BatchSummary"];
+        };
+        /** BatchPageAuditEntry */
+        BatchPageAuditEntry: {
+            /** Action */
+            action: string;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** User Id */
+            user_id?: string | null;
+            /** User Name */
+            user_name?: string | null;
+        };
+        /** BatchPageFile */
+        BatchPageFile: {
+            /** Filename */
+            filename: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Kind */
+            kind: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /** BatchPageLine */
+        BatchPageLine: {
+            /**
+             * Art Files
+             * @default 0
+             */
+            art_files: number;
+            /** Cards */
+            cards: number;
+            /**
+             * Customer
+             * @default
+             */
+            customer: string;
+            /** Lane */
+            lane?: string | null;
+            /**
+             * Line Item Id
+             * Format: uuid
+             */
+            line_item_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Ref */
+            order_ref: string;
+            /** Pack Size */
+            pack_size: number;
+            /** Product */
+            product: string;
+            /** Quantity */
+            quantity: number;
+        };
         /**
          * BatchSummary
          * @description One production unit as the Batches screen shows it (day 2, Part A):
@@ -7519,10 +7980,14 @@ export interface components {
             cancelled: boolean;
             /** Capacity */
             capacity: number;
+            /** Changes Refused */
+            changes_refused?: string | null;
             /** Channel */
             channel: string;
             /** Channels */
             channels?: string[];
+            /** Closed To Placement */
+            closed_to_placement?: string | null;
             /** Docket Number */
             docket_number?: string | null;
             /** Fill Candidates */
@@ -7539,22 +8004,36 @@ export interface components {
              * @default false
              */
             half: boolean;
+            /** Holds */
+            holds?: components["schemas"]["OpenHold"][];
             /** Label */
             label: string;
             /** Line Item Ids */
             line_item_ids?: string[];
             /** Lines */
             lines: number;
+            /**
+             * Lines Without Sides
+             * @default 0
+             */
+            lines_without_sides: number;
             /** Marked Done At */
             marked_done_at?: string | null;
             /** Marked Done By Id */
             marked_done_by_id?: string | null;
+            /** Marked Done By Name */
+            marked_done_by_name?: string | null;
             /** Oldest Line Age Seconds */
             oldest_line_age_seconds?: number | null;
             /** Oldest Line Ref */
             oldest_line_ref?: string | null;
             /** Orders */
             orders: number;
+            path?: components["schemas"]["Path"] | null;
+            /** Push Refused */
+            push_refused?: string | null;
+            /** Recorded Not Sent At */
+            recorded_not_sent_at?: string | null;
             /** Release State */
             release_state?: string | null;
             /** Released At */
@@ -7562,10 +8041,17 @@ export interface components {
             /** Released By Id */
             released_by_id?: string | null;
             /**
+             * Reopen Offered
+             * @default false
+             */
+            reopen_offered: boolean;
+            /**
              * Scan Code
              * @default
              */
             scan_code: string;
+            /** Sides */
+            sides?: string[];
             /** Stock */
             stock: string;
             /** Tags */
@@ -7914,6 +8400,8 @@ export interface components {
             label: string;
             /** Last Used At */
             last_used_at?: string | null;
+            /** Last Used Ip */
+            last_used_ip?: string | null;
             /** Revoked At */
             revoked_at?: string | null;
         };
@@ -8481,6 +8969,11 @@ export interface components {
              */
             docket_service_url: string;
             /**
+             * Email Intake Enabled
+             * @default false
+             */
+            email_intake_enabled: boolean;
+            /**
              * Pull Interval Minutes
              * @default 15
              */
@@ -8531,6 +9024,26 @@ export interface components {
          * @enum {string}
          */
         ChannelFollowUpKey: "submit_shipment_information";
+        /**
+         * ClearHoldRequest
+         * @description A hold cleared by a person. ``from_floor`` is set by the floor's Release
+         *     (FloorPage): a floor Release clears the hold only — it never runs the
+         *     placer and never auto-pushes a batch, whatever the hold's kind (Guardian
+         *     ruling, 5 Dec 2026, security register #29).
+         */
+        ClearHoldRequest: {
+            /** Answer */
+            answer?: string | null;
+            /** Evidence Kind */
+            evidence_kind: string;
+            /** Evidence Note */
+            evidence_note: string;
+            /**
+             * From Floor
+             * @default false
+             */
+            from_floor: boolean;
+        };
         /**
          * ClearLockoutRequest
          * @description A person clears a lockout: by the account's email, by the source
@@ -8979,6 +9492,8 @@ export interface components {
             /** Reordered From Order Id */
             reordered_from_order_id?: string | null;
             shipping_address: components["schemas"]["ShippingAddressInput"];
+            /** Staff Note */
+            staff_note?: string | null;
         };
         /** CreatePaymentIntentRequest */
         CreatePaymentIntentRequest: {
@@ -9197,6 +9712,17 @@ export interface components {
          * @enum {string}
          */
         CustomerClassification: "existing" | "teaky_sold" | "rgi_sold";
+        /**
+         * CustomerEmailOutcome
+         * @description Whether an act that would email a customer did (Fable on #413: the
+         *     silence made visible), from the send's own result. ``off_for_portal``:
+         *     the portal's customer email is off; ``no_address``: no address to send
+         *     to; ``send_failed``: the mail service did not take it; ``channel_order``:
+         *     a channel order (Taylor, PageDNA, Inspire) never emails an end customer,
+         *     whatever its portal's switch says (Clayton, 7 Dec 2026 10:43).
+         * @enum {string}
+         */
+        CustomerEmailOutcome: "emailed" | "off_for_portal" | "no_address" | "send_failed" | "channel_order";
         /**
          * CustomerTagRule
          * @description Ruling 18 Nov 2026 (Andrew, 17 Nov): a customer → tags map the intake
@@ -9549,7 +10075,7 @@ export interface components {
             api_key?: string | null;
             /**
              * Auto Push On Approval
-             * @default true
+             * @default false
              */
             auto_push_on_approval: boolean;
             /** Billing Address */
@@ -9620,7 +10146,7 @@ export interface components {
             api_key?: string | null;
             /**
              * Auto Push On Approval
-             * @default true
+             * @default false
              */
             auto_push_on_approval: boolean;
             /** Billing Address */
@@ -10140,6 +10666,44 @@ export interface components {
             stock: string;
         };
         /**
+         * FinishCancelRequest
+         * @description Finish cancelling an order cancelled before the one cancel path (S4,
+         *     L11, 7 Dec 2026): a reason, and two steps — confirm false shows the
+         *     plan and writes nothing.
+         */
+        FinishCancelRequest: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** FinishCancelResult */
+        FinishCancelResult: {
+            /** Applied */
+            applied: boolean;
+            /**
+             * Cancelled At Set
+             * @default false
+             */
+            cancelled_at_set: boolean;
+            /**
+             * Nothing Left
+             * @default false
+             */
+            nothing_left: boolean;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            plan: components["schemas"]["OrderShutDown"];
+            /** Reason */
+            reason: string | null;
+        };
+        /**
          * FinishingSpec
          * @description Finishing machines — folders, collators, tip-on, combo workflow.
          *
@@ -10564,6 +11128,7 @@ export interface components {
             open_holds?: components["schemas"]["QueueHold"][];
             /** Order Number */
             order_number: string | null;
+            path?: components["schemas"]["Path"] | null;
             /** Reference */
             reference: string;
             /** Release State */
@@ -10675,6 +11240,12 @@ export interface components {
              */
             station: string;
         };
+        /**
+         * HoldReason
+         * @description Why a line (and so both of its units) cannot go forward now (H v3 §6).
+         * @enum {string}
+         */
+        HoldReason: "awaiting_proof" | "lead_time_band_missing" | "batch_pending" | "person_hold" | "stock_unknown" | "stock_mixed" | "exceeds_capacity" | "art_missing" | "art_ambiguous" | "art_preflight" | "class_unknown" | "needs_price" | "ship_to_incomplete" | "ship_to_unparsed" | "needs_config" | "channel_stopped";
         /**
          * HoldResolution
          * @description E.3 for every reason: who approved and HOW, not merely who clicked;
@@ -10985,6 +11556,35 @@ export interface components {
          */
         IssueType: "pricing" | "order_issue" | "product_question" | "technical" | "billing" | "design" | "general";
         /**
+         * KeptBatch
+         * @description A batch past push-out that keeps a cancelled order's line (Clayton,
+         *     7 Dec 2026, 1b): the sheet still carries it. ``why`` says what closed
+         *     the batch, in words ("recorded 26 Nov, not sent", "started at Press",
+         *     "marked done 26 Nov", "in DocketManager as #123"); reopening the batch
+         *     with a reason lets the cancel take the line out.
+         */
+        KeptBatch: {
+            /** Batch Number */
+            batch_number: number;
+            /**
+             * Lines Left
+             * @default 0
+             */
+            lines_left: number;
+            /**
+             * Pushed Out
+             * @default false
+             */
+            pushed_out: boolean;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Why */
+            why: string;
+        };
+        /**
          * LaminatorSpec
          * @description Stub — enum ``laminator``. No populated records in seed data
          *     today. Inherits only the universal base fields. Expand when
@@ -11001,6 +11601,20 @@ export interface components {
             supported_materials?: string[];
             /** Typical Products */
             typical_products: string[];
+        };
+        /**
+         * LaneRoutes
+         * @description Station steps, in order, for each lane's new batches (Guardian ruling
+         *     1 Dec 2026, item 3): known lanes only (an unknown key is refused), known
+         *     station names only, no station twice in a route, no empty route — 422
+         *     otherwise. Hotel-portal production units have no lane route (no ruling
+         *     names one; item 6).
+         */
+        LaneRoutes: {
+            /** Press Run */
+            press_run?: components["schemas"]["StationName"][];
+            /** Stocked Goods */
+            stocked_goods?: components["schemas"]["StationName"][];
         };
         /**
          * LeadTimeBand
@@ -11021,6 +11635,60 @@ export interface components {
          * @enum {string}
          */
         LimiterRedisState: "ok" | "unreachable";
+        /**
+         * LineArtFetchResult
+         * @description "Fetch now" on one held Taylor line (fix C, 6 Dec 2026): that line's art
+         *     only, never a pull of the window. ``art_state`` and ``art_error`` are the
+         *     line's after the try; ``attached`` is True when the file went onto the
+         *     line's written order line; ``sentence`` says what happened, in words.
+         */
+        LineArtFetchResult: {
+            /** Art Error */
+            art_error?: string | null;
+            art_state: components["schemas"]["ArtState"];
+            /**
+             * Attached
+             * @default false
+             */
+            attached: boolean;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Line No */
+            line_no: number;
+            /** Po */
+            po: string;
+            /** Sentence */
+            sentence: string;
+        };
+        /**
+         * LineHoldWarning
+         * @description An open hold on one of the batch's lines (Guardian ruling 1 Dec 2026,
+         *     16:00): never a refusal at the station, only a warning the station screen
+         *     shows. A hold on the batch itself refuses the scan instead.
+         */
+        LineHoldWarning: {
+            /** Detail */
+            detail?: string | null;
+            /**
+             * Hold Id
+             * Format: uuid
+             */
+            hold_id: string;
+            /**
+             * Line Item Id
+             * Format: uuid
+             */
+            line_item_id: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            reason: components["schemas"]["HoldReason"];
+        };
         /** LineItem */
         LineItem: {
             /** @default shop_held */
@@ -11148,11 +11816,15 @@ export interface components {
         LinkDocketManagerOrderRequest: {
             /** Dm Order Number */
             dm_order_number: string;
+            /** Reason */
+            reason?: string | null;
         };
         /** LinkUnitRequest */
         LinkUnitRequest: {
             /** Dm Order Number */
             dm_order_number: string;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * LocationRequest
@@ -11413,6 +12085,19 @@ export interface components {
             notification_ids: string[];
         };
         /**
+         * MarkShippedRequest
+         * @description Mark an order shipped by hand (Clayton, 7 Dec 2026 15:55): with its
+         *     tracking number, or without one and a reason. The only way a channel
+         *     order (Taylor, PageDNA, Inspire) becomes shipped; its status otherwise
+         *     follows its batches.
+         */
+        MarkShippedRequest: {
+            /** Reason */
+            reason?: string | null;
+            /** Tracking Number */
+            tracking_number?: string | null;
+        };
+        /**
          * MasterCatalogProduct
          * @description Read-only representation of a master catalog product.
          */
@@ -11479,7 +12164,9 @@ export interface components {
          * MeResponse
          * @description The caller's own identity for the account menu (dispatch 19 Nov 2026):
          *     the person's name and email, the organisation the session is in and the
-         *     roles held there. Never anyone else's; nothing from a path parameter.
+         *     roles held there — and, since the ruling of 26 Nov 2026 (item 4), where
+         *     they land (``home``) and whether the shop has a floor (``has_floor``).
+         *     Never anyone else's; nothing from a path parameter.
          */
         MeResponse: {
             /** Display Name */
@@ -11489,6 +12176,10 @@ export interface components {
              * Format: email
              */
             email: string;
+            /** Has Floor */
+            has_floor: boolean;
+            /** Home */
+            home: string;
             /**
              * Id
              * Format: uuid
@@ -11575,6 +12266,7 @@ export interface components {
         };
         /** MISSettingsResponse */
         MISSettingsResponse: {
+            auto_push_on_approval_source?: components["schemas"]["SettingSource"] | null;
             /** Mis Config */
             mis_config?: components["schemas"]["DMConfigSchema-Output"] | components["schemas"]["PrintavoConfigSchema"] | components["schemas"]["ShopVOXConfigSchema"] | components["schemas"]["GenericCSVConfigSchema"] | components["schemas"]["GenericWebhookConfigSchema"] | null;
             /** Mis Provider */
@@ -11626,7 +12318,7 @@ export interface components {
          * @description Status of a MIS sync operation.
          * @enum {string}
          */
-        MISSyncStatus: "success" | "failed" | "pending" | "needs_template" | "held" | "needs_human";
+        MISSyncStatus: "success" | "failed" | "pending" | "needs_template" | "held" | "not_sent" | "needs_human";
         /**
          * MovedLineFact
          * @description a27 item 2 (ruling 20 Nov 2026): a line a short run on a full batch
@@ -11693,6 +12385,29 @@ export interface components {
             slug: string;
             /** Status */
             status: string;
+        };
+        /**
+         * MyShop
+         * @description One shop the caller holds a role in (GET /auth/me/shops, ruling 3 Dec
+         *     2026): for Switch shop and the shop name in the chrome. The id, the
+         *     organisation's own name, and whether the caller's session is in it —
+         *     nothing else about the shop or the caller's roles there.
+         */
+        MyShop: {
+            /** Current */
+            current: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+        };
+        /** NoteRequest */
+        NoteRequest: {
+            /** Text */
+            text: string;
         };
         /** Notification */
         Notification: {
@@ -11787,7 +12502,43 @@ export interface components {
             /** Url */
             url: string;
         };
-        /** Order */
+        /**
+         * OpenHold
+         * @description An open hold on a batch or one of its lines, as words a person reads
+         *     (floor walk 4 Dec 2026, F2/F5): what is wrong, who held it, when, at
+         *     which step, and — for a line hold — the order where it is fixed. Read
+         *     only; the reason code travels for the screen's plain words.
+         */
+        OpenHold: {
+            /**
+             * Hold Id
+             * Format: uuid
+             */
+            hold_id: string;
+            /** Line Item Id */
+            line_item_id?: string | null;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Opened By */
+            opened_by?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+            /** Order Ref */
+            order_ref?: string | null;
+            reason: components["schemas"]["HoldReason"];
+            /** Step */
+            step?: string | null;
+            /** Why */
+            why: string;
+        };
+        /**
+         * Order
+         * @description The staff order: everything on ``OrderBase`` plus what staff type or
+         *     keep for themselves.
+         */
         Order: {
             /** Approved At */
             approved_at?: string | null;
@@ -11805,6 +12556,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            customer_emailed?: components["schemas"]["CustomerEmailOutcome"] | null;
             /** Delivered At */
             delivered_at?: string | null;
             /** Dm Order Id */
@@ -11879,6 +12631,8 @@ export interface components {
             shipping_address: components["schemas"]["ShippingAddress"];
             /** Shipping Cost */
             shipping_cost: number;
+            /** Staff Note */
+            staff_note?: string | null;
             /** Status */
             status: string;
             /** Stripe Payment Intent Id */
@@ -11908,6 +12662,16 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** OrderAuditTrail */
+        OrderAuditTrail: {
+            /** Entries */
+            entries?: components["schemas"]["AuditTrailEntry"][];
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
         };
         /**
          * OrderChannel
@@ -12023,6 +12787,31 @@ export interface components {
              */
             tracking: string;
         };
+        /**
+         * OrderShutDown
+         * @description What the one cancel path did to an order's parts (Clayton, 7 Dec
+         *     2026, 1a): the batches its lines left and the pushed ones the void is
+         *     recorded against, the holds it closed, the proofs it withdrew, and the
+         *     units (groups, the order's own jobs) it cancelled.
+         */
+        OrderShutDown: {
+            /**
+             * Holds Closed
+             * @default 0
+             */
+            holds_closed: number;
+            /** Left Batches */
+            left_batches?: components["schemas"]["VoidedBatch"][];
+            /**
+             * Proofs Withdrawn
+             * @default 0
+             */
+            proofs_withdrawn: number;
+            /** Recorded Against Pushed */
+            recorded_against_pushed?: components["schemas"]["KeptBatch"][];
+            /** Units Cancelled */
+            units_cancelled?: string[];
+        };
         /** OrdersOverTimeResponse */
         OrdersOverTimeResponse: {
             /** Data */
@@ -12083,6 +12872,7 @@ export interface components {
             order_number: string;
             /** Order Ref */
             order_ref: string;
+            path?: components["schemas"]["Path"] | null;
             /**
              * Placed At
              * Format: date-time
@@ -12291,6 +13081,11 @@ export interface components {
              */
             messages_duplicate: number;
             /**
+             * Messages Failed
+             * @default 0
+             */
+            messages_failed: number;
+            /**
              * Messages Quarantined
              * @default 0
              */
@@ -12300,6 +13095,8 @@ export interface components {
              * @default 0
              */
             messages_seen: number;
+            /** Oldest Inbound Age Seconds */
+            oldest_inbound_age_seconds?: number | null;
             /**
              * Orders Written
              * @default 0
@@ -12373,6 +13170,97 @@ export interface components {
              * @default
              */
             stock: string;
+        };
+        /**
+         * PageDnaReviewCopy
+         * @description What is stored for a message that was not taken (E5 spec A2):
+         *     ``quarantined/<organization_id>/<key>.json``, kept 7 days. Never the raw
+         *     message; the body is withheld whenever it shows a payment marker.
+         */
+        PageDnaReviewCopy: {
+            /** Attachments */
+            attachments?: components["schemas"]["ReviewAttachment"][];
+            /** Body Text */
+            body_text?: string | null;
+            /** Body Withheld Because */
+            body_withheld_because?: string[];
+            /**
+             * Date Header
+             * @default
+             */
+            date_header: string;
+            /**
+             * Exception Class
+             * @default
+             */
+            exception_class: string;
+            /**
+             * From Header
+             * @default
+             */
+            from_header: string;
+            /** Key */
+            key: string;
+            /**
+             * Message Id
+             * @default
+             */
+            message_id: string;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            reason: components["schemas"]["ReviewReason"];
+            /** Reason Text */
+            reason_text: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            sender_check?: components["schemas"]["SenderCheck"];
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /**
+             * To Header
+             * @default
+             */
+            to_header: string;
+        };
+        /**
+         * PageDnaReviewItem
+         * @description One review copy in the shop's list.
+         */
+        PageDnaReviewItem: {
+            /**
+             * Body Withheld
+             * @default false
+             */
+            body_withheld: boolean;
+            /**
+             * From Header
+             * @default
+             */
+            from_header: string;
+            /** Key */
+            key: string;
+            reason: components["schemas"]["ReviewReason"];
+            /** Reason Text */
+            reason_text: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
         };
         /**
          * PageDnaSftpPullSummary
@@ -12540,6 +13428,27 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /**
+         * Path
+         * @description Where it stands: the step reached, since when, and what it waits on.
+         *     ``since`` is None only when no row carries the instant (a step derived
+         *     from a flag with no timestamp).
+         */
+        Path: {
+            /** Since */
+            since?: string | null;
+            step: components["schemas"]["PathStep"];
+            /** Waiting On */
+            waiting_on?: components["schemas"]["WaitingOn"][];
+        };
+        /**
+         * PathStep
+         * @description Where an order, a unit or a batch stands on its one path (step-in
+         *     report, 28 Nov 2026, C1): received → pooled → batched → pushed out → in
+         *     production → shipped, or cancelled. Derived, never stored.
+         * @enum {string}
+         */
+        PathStep: "received" | "pooled" | "batched" | "pushed_out" | "in_production" | "shipped" | "cancelled";
         /**
          * PendingBundle
          * @description A released unit's bundle the bridge has not written yet. The zip's root
@@ -12869,6 +13778,22 @@ export interface components {
              * @default
              */
             stock: string;
+            /**
+             * Taylor Quantity Shipped
+             * @default
+             */
+            taylor_quantity_shipped: string;
+            /**
+             * Taylor Status
+             * @default
+             */
+            taylor_status: string;
+            taylor_stop?: components["schemas"]["TaylorStop"] | null;
+            /**
+             * Taylor Updated
+             * @default
+             */
+            taylor_updated: string;
         };
         /** Portal */
         Portal: {
@@ -12887,6 +13812,11 @@ export interface components {
             /** Custom Domain */
             custom_domain?: string | null;
             customer_classification?: components["schemas"]["CustomerClassification"] | null;
+            /**
+             * Customer Email Enabled
+             * @default false
+             */
+            customer_email_enabled: boolean;
             /**
              * Duplication Count
              * @default 0
@@ -13000,6 +13930,113 @@ export interface components {
              */
             role: string;
         };
+        /**
+         * PortalOrder
+         * @description The buyer's view of their own order (``/p/{slug}/orders…`` and the
+         *     card checkout confirm): ``OrderBase`` with each release unit in its buyer
+         *     form. Built from an ``Order`` by ``order_converters.to_portal_order``.
+         */
+        PortalOrder: {
+            /** Approved At */
+            approved_at?: string | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /** @default standard */
+            channel: components["schemas"]["OrderChannel"];
+            /** Channel Facts */
+            channel_facts?: components["schemas"]["ChannelFact"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Delivered At */
+            delivered_at?: string | null;
+            for_whom?: components["schemas"]["OrderContact"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Items */
+            line_items?: components["schemas"]["LineItem"][];
+            /** Needed By */
+            needed_by?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Order Number */
+            order_number: string;
+            ordering_contact?: components["schemas"]["OrderContact"] | null;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /** Payment Method */
+            payment_method?: string | null;
+            /** Payment Status */
+            payment_status: string;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Po Number */
+            po_number?: string | null;
+            /**
+             * Portal Id
+             * Format: uuid
+             */
+            portal_id: string;
+            /** Production Status */
+            production_status?: string | null;
+            /** Proof Cc Email */
+            proof_cc_email?: string | null;
+            /** Proof Email */
+            proof_email?: string | null;
+            /** Release State */
+            release_state?: string | null;
+            /** Release Units */
+            release_units?: components["schemas"]["PortalReleaseUnit"][];
+            /** Released At */
+            released_at?: string | null;
+            /** Reordered From Order Id */
+            reordered_from_order_id?: string | null;
+            /** Rgi Order Number */
+            rgi_order_number?: string | null;
+            /** Shipped At */
+            shipped_at?: string | null;
+            shipping_address: components["schemas"]["ShippingAddress"];
+            /** Shipping Cost */
+            shipping_cost: number;
+            /** Status */
+            status: string;
+            /** Stripe Payment Intent Id */
+            stripe_payment_intent_id?: string | null;
+            /** Subtotal */
+            subtotal: number;
+            /** Tax Amount */
+            tax_amount: number;
+            /** Total */
+            total: number;
+            /** Tracking Number */
+            tracking_number?: string | null;
+            /**
+             * Unpriced Lines
+             * @description Lines with no price (ruling 9 Nov 2026): the totals exclude them.
+             */
+            readonly unpriced_lines: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** PortalPerformance */
         PortalPerformance: {
             /** Order Count */
@@ -13016,12 +14053,162 @@ export interface components {
             /** Portals */
             portals: components["schemas"]["PortalPerformance"][];
         };
+        /**
+         * PortalProof
+         * @description A proof as every reader may see it, the buyer included: the file, its
+         *     specs, and the decision. No staff identity (Clayton, 7 Dec 2026, "5
+         *     yes"): the routes a buyer reaches answer this model.
+         */
+        PortalProof: {
+            /** Approved By Name */
+            approved_by_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** File Url */
+            file_url?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Line Item Id
+             * Format: uuid
+             */
+            line_item_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /** Signature Data */
+            signature_data?: string | null;
+            /** Specs */
+            specs?: {
+                [key: string]: unknown;
+            } | null;
+            /** Status */
+            status: string;
+            /** Thumbnail Url */
+            thumbnail_url?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
         /** PortalRegisterRequest */
         PortalRegisterRequest: {
             /** Email */
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * PortalReleaseUnit
+         * @description A release unit as the buyer's order page reads it (its groups, what
+         *     each waits on). No staff-typed text (the cancel reason), no reference rows
+         *     and no staff identity (Clayton, 7 Dec 2026). ``reference`` stays: the
+         *     buyer's confirmation names each group's invoice suffix from it.
+         */
+        PortalReleaseUnit: {
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /** Channel */
+            channel: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Formation */
+            formation: string;
+            /**
+             * Freight
+             * @default 0
+             */
+            freight: string;
+            /** Frozen At */
+            frozen_at?: string | null;
+            /** Holds */
+            holds?: components["schemas"]["PortalReleaseUnitHold"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Line Item Ids */
+            line_item_ids?: string[];
+            /** Marked Done At */
+            marked_done_at?: string | null;
+            /**
+             * Ordinal
+             * @default 1
+             */
+            ordinal: number;
+            /** Picked At */
+            picked_at?: string | null;
+            /** Reference */
+            reference: string;
+            /** Release State */
+            release_state?: string | null;
+            /** Released At */
+            released_at?: string | null;
+            /**
+             * Subtotal
+             * @default 0
+             */
+            subtotal: string;
+            /**
+             * Tax
+             * @default 0
+             */
+            tax: string;
+            /**
+             * Total
+             * @default 0
+             */
+            total: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PortalReleaseUnitHold
+         * @description A hold as the buyer's order page reads it: which kind, on which line,
+         *     and whether it is still open. No staff-typed text (detail, evidence note,
+         *     answer, prior decision) and no staff identity (Clayton, 7 Dec 2026).
+         */
+        PortalReleaseUnitHold: {
+            /** Cleared At */
+            cleared_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Item Id */
+            line_item_id?: string | null;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * PreflightIssue
@@ -13229,6 +14416,7 @@ export interface components {
              * @default 2
              */
             hold_age_days: number;
+            lane_routes?: components["schemas"]["LaneRoutes"];
             /**
              * Partition Strategy
              * @default press_run
@@ -13337,6 +14525,7 @@ export interface components {
              * @default 2
              */
             hold_age_days: number;
+            lane_routes?: components["schemas"]["LaneRoutes"];
             /**
              * Partition Strategy
              * @default press_run
@@ -13591,7 +14780,7 @@ export interface components {
             api_token: string;
             /**
              * Auto Push On Approval
-             * @default true
+             * @default false
              */
             auto_push_on_approval: boolean;
             /** Shop Email */
@@ -13829,6 +15018,7 @@ export interface components {
             gang_whole_orders: boolean;
             /** Hold Age Days */
             hold_age_days: number;
+            lane_routes?: components["schemas"]["LaneRoutes"];
             /** @default cards */
             production_view: components["schemas"]["ProductionView"];
             /** Shop Name */
@@ -14016,7 +15206,11 @@ export interface components {
              */
             updated_at: string;
         };
-        /** Proof */
+        /**
+         * Proof
+         * @description The staff proof: ``PortalProof`` plus who submitted and who reviewed
+         *     it, and the submit response's email outcome.
+         */
         Proof: {
             /** Approved By Name */
             approved_by_name?: string | null;
@@ -14025,6 +15219,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            customer_emailed?: components["schemas"]["CustomerEmailOutcome"] | null;
             /** File Url */
             file_url?: string | null;
             /**
@@ -14107,6 +15302,8 @@ export interface components {
              * Format: uuid
              */
             unit_id: string;
+            /** Why */
+            why?: string | null;
         };
         /** ProposeActionRequest */
         ProposeActionRequest: {
@@ -14379,6 +15576,11 @@ export interface components {
              */
             orders_seen: number;
             /**
+             * Orders Skipped
+             * @default 0
+             */
+            orders_skipped: number | null;
+            /**
              * Orders Written
              * @default 0
              */
@@ -14396,6 +15598,10 @@ export interface components {
              */
             started_at: string;
             status: components["schemas"]["PullStatus"];
+            /** Taylor Statuses */
+            taylor_statuses?: components["schemas"]["TaylorStatusCount"][];
+            /** Taylor Statuses Unknown */
+            taylor_statuses_unknown?: string[];
             trigger: components["schemas"]["PullTrigger"];
             /** Warning */
             warning?: string | null;
@@ -14503,6 +15709,8 @@ export interface components {
             /** Orders */
             orders: number;
             payload?: components["schemas"]["DocketPayload"] | null;
+            /** Payload Missing */
+            payload_missing?: string | null;
             /** Payload Problem */
             payload_problem?: string | null;
             /** Payload Sha256 */
@@ -14950,6 +16158,8 @@ export interface components {
             kind: string;
             /** Line Item Ids */
             line_item_ids?: string[];
+            /** Marked Done At */
+            marked_done_at?: string | null;
             /**
              * Ordinal
              * @default 1
@@ -14961,6 +16171,9 @@ export interface components {
              */
             organization_id: string;
             partition_key?: components["schemas"]["PartitionKey"] | null;
+            path?: components["schemas"]["Path"] | null;
+            /** Picked At */
+            picked_at?: string | null;
             /** Portal Id */
             portal_id?: string | null;
             /** Reference */
@@ -15053,6 +16266,34 @@ export interface components {
             /** Payload Sha256 */
             payload_sha256?: string | null;
             summary: components["schemas"]["BatchSummary"];
+        };
+        /**
+         * ReopenToPlacementRequest
+         * @description A person reopens a recorded or floor-started batch to the placer; the
+         *     reason is required and is the audit row's.
+         */
+        ReopenToPlacementRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /** ReopenToPlacementResult */
+        ReopenToPlacementResult: {
+            /** Batch Number */
+            batch_number: number;
+            /** Lines Placed */
+            lines_placed: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Reopened At
+             * Format: date-time
+             */
+            reopened_at: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
         };
         /**
          * ReorderRecommendation
@@ -15198,6 +16439,25 @@ export interface components {
             data: components["schemas"]["RevenueDataPoint"][];
             granularity: components["schemas"]["TimeGranularity"];
         };
+        /**
+         * ReviewAttachment
+         * @description An attachment of a quarantined message: named, never kept.
+         */
+        ReviewAttachment: {
+            /** Content Type */
+            content_type: string;
+            /** Name */
+            name: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /**
+         * ReviewReason
+         * @description Why a message was not taken (E5 spec A1/A2); each has a fixed
+         *     sentence (``REVIEW_REASON_TEXT``), never text from the message.
+         * @enum {string}
+         */
+        ReviewReason: "unknown_sender" | "sender_not_verified" | "forwarded_not_an_order" | "forwarded_inspire_not_an_order" | "unparseable" | "processing_failed";
         /**
          * RouteOwnerKind
          * @enum {string}
@@ -15394,6 +16654,8 @@ export interface components {
         ScanResult: {
             /** Batch Number */
             batch_number: number;
+            /** Line Holds */
+            line_holds?: components["schemas"]["LineHoldWarning"][];
             next_expected?: components["schemas"]["RouteStep"] | null;
             /**
              * Scanned At
@@ -15405,6 +16667,42 @@ export interface components {
             /** Station */
             station: string;
             step: components["schemas"]["RouteStep"];
+            /**
+             * Undo Seconds
+             * @default 20
+             */
+            undo_seconds: number;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+        };
+        /**
+         * ScanUndoResult
+         * @description Ruling 1 Dec 2026 (station B), window 20 s since 4 Dec 2026 (Clayton's word): the Undo of an accepted scan.
+         *     The scan's own audit row stays; ``undone_scan_id`` names it, and a
+         *     ``release_unit_scan_undone`` row records the undo.
+         */
+        ScanUndoResult: {
+            /** Batch Number */
+            batch_number: number;
+            next_expected?: components["schemas"]["RouteStep"] | null;
+            /** Scanned By */
+            scanned_by: string;
+            /** Station */
+            station: string;
+            step: components["schemas"]["RouteStep"];
+            /**
+             * Undone At
+             * Format: date-time
+             */
+            undone_at: string;
+            /**
+             * Undone Scan Id
+             * Format: uuid
+             */
+            undone_scan_id: string;
             /**
              * Unit Id
              * Format: uuid
@@ -15443,6 +16741,49 @@ export interface components {
             /** Seeded */
             seeded: number;
         };
+        /**
+         * SenderCheck
+         * @description The sender-authentication results read from the headers SES itself
+         *     added (E3, spec A4); a header of the same name that arrived with the
+         *     message is never read.
+         */
+        SenderCheck: {
+            /** @default none */
+            dkim: components["schemas"]["SenderCheckResult"];
+            /** @default none */
+            dmarc: components["schemas"]["SenderCheckResult"];
+            /**
+             * Dmarc Domain
+             * @default
+             */
+            dmarc_domain: string;
+            /**
+             * From Domain
+             * @default
+             */
+            from_domain: string;
+            /**
+             * Passed
+             * @default false
+             */
+            passed: boolean;
+            /** @default none */
+            spam: components["schemas"]["SenderCheckResult"];
+            /** @default none */
+            spf: components["schemas"]["SenderCheckResult"];
+            /** @default none */
+            virus: components["schemas"]["SenderCheckResult"];
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
+        /**
+         * SenderCheckResult
+         * @enum {string}
+         */
+        SenderCheckResult: "pass" | "fail" | "none";
         /**
          * SendMessageRequest
          * @description Request to send an outbound message.
@@ -15513,6 +16854,17 @@ export interface components {
             /** Custom Domain */
             custom_domain?: string | null;
         };
+        /**
+         * SetCustomerEmailRequest
+         * @description O7 (Clayton, 7 Dec 2026): turn a portal's customer email on or off,
+         *     "by an admin with a reason" (on and off alike).
+         */
+        SetCustomerEmailRequest: {
+            /** Enabled */
+            enabled: boolean;
+            /** Reason */
+            reason: string;
+        };
         /** SetExpirationRequest */
         SetExpirationRequest: {
             /**
@@ -15530,6 +16882,21 @@ export interface components {
             quantity: number;
             /** Reason */
             reason: string;
+        };
+        /**
+         * SettingSource
+         * @description Whether a setting's value was stored by a save or is the code default.
+         * @enum {string}
+         */
+        SettingSource: "set" | "default";
+        /**
+         * SettlePushRequest
+         * @description Not found in DocketManager (7 Dec 2026, L11): on a cancelled order the
+         *     person gives a reason; audited.
+         */
+        SettlePushRequest: {
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * ShadowHistoryUpload
@@ -15722,7 +17089,7 @@ export interface components {
             app_id: string;
             /**
              * Auto Push On Approval
-             * @default true
+             * @default false
              */
             auto_push_on_approval: boolean;
         };
@@ -16087,6 +17454,16 @@ export interface components {
             unit_id: string;
         };
         /**
+         * StationName
+         * @description The floor's known station names (Guardian ruling 1 Dec 2026, item 3):
+         *     the union of the placeholder routes. PLACEHOLDERS until Andrew confirms
+         *     them on 7 Dec 2026; a confirmed name is added here, not typed free. No
+         *     station list existed in the code before this (``EquipmentType`` is
+         *     equipment, ``in_prepress`` an MIS order status).
+         * @enum {string}
+         */
+        StationName: "Prepress" | "Press" | "Cut" | "Pack" | "Pick";
+        /**
          * StationScan
          * @description One line of "last scans" at a station, from the audit rows the scan
          *     endpoints write (accepted, refused, hold).
@@ -16134,8 +17511,17 @@ export interface components {
          *     held.
          */
         StationView: {
+            /**
+             * All Lines Cancelled
+             * @default false
+             */
+            all_lines_cancelled: boolean;
+            /** Batch Holds */
+            batch_holds?: components["schemas"]["BatchHold"][];
             /** Batch Number */
             batch_number: number;
+            /** Changes Refused */
+            changes_refused?: string | null;
             /** Docket Number */
             docket_number?: string | null;
             expected?: components["schemas"]["RouteStep"] | null;
@@ -16146,6 +17532,15 @@ export interface components {
              * @default false
              */
             held: boolean;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Line Holds */
+            line_holds?: components["schemas"]["LineHoldWarning"][];
+            /** Marked Done At */
+            marked_done_at?: string | null;
             /** Steps */
             steps?: components["schemas"]["RouteStep"][];
             /** Stock */
@@ -16231,6 +17626,11 @@ export interface components {
              * Format: date-time
              */
             received_at: string;
+            /**
+             * Scan Code
+             * @default
+             */
+            scan_code: string;
             shipping_csv?: components["schemas"]["StockedGoodsFile"] | null;
             /**
              * Unit Id
@@ -16505,6 +17905,28 @@ export interface components {
              */
             stored_at: string;
         };
+        /**
+         * TaylorStatusCount
+         * @description Clayton, 7 Dec 2026 (11:02): one Taylor status value seen on a pull —
+         *     as the detail page wrote it ('' when the page had none), how many detail
+         *     pages carried it, and whether Teaky knows it.
+         */
+        TaylorStatusCount: {
+            /** Known */
+            known: boolean;
+            /** Orders */
+            orders: number;
+            /** Status */
+            status: string;
+        };
+        /**
+         * TaylorStop
+         * @description Clayton, 7 Dec 2026 (09:05 item 2): a line Taylor's own page shows as
+         *     cancelled or shipped is never written or batched. What a Taylor status
+         *     means is one table (``TAYLOR_STATUS_STOPS``); this is its answer.
+         * @enum {string}
+         */
+        TaylorStop: "cancelled" | "shipped";
         /**
          * ExportFormat
          * @enum {string}
@@ -16855,12 +18277,20 @@ export interface components {
             /** Unit Cost */
             unit_cost?: number | string | null;
         };
-        /** UpdateMISSettingsRequest */
+        /**
+         * UpdateMISSettingsRequest
+         * @description A save merges the config fields sent into the stored config; fields not
+         *     sent stay exactly as stored (4 Dec 2026, FLAG 2). A change of provider
+         *     starts the new provider's config afresh. Every save needs a reason, which
+         *     the audit row carries.
+         */
         UpdateMISSettingsRequest: {
             /** Mis Config */
             mis_config?: components["schemas"]["DMConfigSchema-Input"] | components["schemas"]["PrintavoConfigSchema"] | components["schemas"]["ShopVOXConfigSchema"] | components["schemas"]["GenericCSVConfigSchema"] | components["schemas"]["GenericWebhookConfigSchema"] | null;
             /** Mis Provider */
             mis_provider?: string | null;
+            /** Reason */
+            reason: string;
         };
         /** UpdateNotificationPreferencesRequest */
         UpdateNotificationPreferencesRequest: {
@@ -16887,6 +18317,8 @@ export interface components {
             notes?: string | null;
             /** Rgi Order Number */
             rgi_order_number?: string | null;
+            /** Staff Note */
+            staff_note?: string | null;
             /** Tags */
             tags?: string[] | null;
             /** Tracking Number */
@@ -16894,6 +18326,8 @@ export interface components {
         };
         /** UpdateOrderStatusRequest */
         UpdateOrderStatusRequest: {
+            /** Reason */
+            reason?: string | null;
             /** Status */
             status: string;
         };
@@ -16952,7 +18386,9 @@ export interface components {
         /**
          * UpdateProductionSettingsRequest
          * @description PUT body: the whole resource. Every other key of ``press_run_config``
-         *     (channels, item codes, press geometry) is preserved untouched.
+         *     (channels, item codes, press geometry) is preserved untouched. A body
+         *     without ``lane_routes`` keeps the stored routes (a client written before
+         *     the key cannot reset them to the placeholders).
          */
         UpdateProductionSettingsRequest: {
             /**
@@ -16969,6 +18405,7 @@ export interface components {
             gang_whole_orders: boolean;
             /** Hold Age Days */
             hold_age_days: number;
+            lane_routes?: components["schemas"]["LaneRoutes"];
             /** @default cards */
             production_view: components["schemas"]["ProductionView"];
             /** Shop Name */
@@ -17275,6 +18712,11 @@ export interface components {
         };
         /** VoidOrderResult */
         VoidOrderResult: {
+            /**
+             * Holds Closed
+             * @default 0
+             */
+            holds_closed: number;
             /** Left Batches */
             left_batches?: components["schemas"]["VoidedBatch"][];
             /** Lines */
@@ -17284,15 +18726,39 @@ export interface components {
              * Format: uuid
              */
             order_id: string;
+            /**
+             * Proofs Withdrawn
+             * @default 0
+             */
+            proofs_withdrawn: number;
             /** Reason */
             reason: string;
             /** Recorded Against Pushed */
-            recorded_against_pushed?: components["schemas"]["VoidedBatch"][];
+            recorded_against_pushed?: components["schemas"]["KeptBatch"][];
+            /** Units Cancelled */
+            units_cancelled?: string[];
             /**
              * Voided At
              * Format: date-time
              */
             voided_at: string;
+        };
+        /**
+         * WaitingOn
+         * @description One thing waited on: what it is, since when, and on whom it waits
+         *     (a person, the buyer, the channel, the floor, the vendor, Docket, the
+         *     planner).
+         */
+        WaitingOn: {
+            /**
+             * On Whom
+             * @default
+             */
+            on_whom: string;
+            /** Since */
+            since?: string | null;
+            /** What */
+            what: string;
         };
         /** WebhookAckResponse */
         WebhookAckResponse: {
@@ -17420,6 +18886,7 @@ export interface components {
             location?: components["schemas"]["UnitLocation"];
             /** Ordinal */
             ordinal: number;
+            path?: components["schemas"]["Path"] | null;
             /** Pushed At */
             pushed_at?: string | null;
             /** Reference */
@@ -19070,6 +20537,26 @@ export interface operations {
             };
         };
     };
+    list_my_shops_auth_me_shops_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyShop"][];
+                };
+            };
+        };
+    };
     confirm_password_reset_auth_password_reset_confirm_post: {
         parameters: {
             query?: never;
@@ -19481,6 +20968,13 @@ export interface operations {
                     "application/json": components["schemas"]["BridgeTokenIssued"];
                 };
             };
+            /** @description The label is held by an active bridge token of the shop; the detail names that token's id and label (ruling 26 Nov 2026, item 6). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -19542,6 +21036,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BridgeTokenIssued"];
                 };
+            };
+            /** @description The label is held by an active bridge token of the shop; the detail names that token's id and label (ruling 26 Nov 2026, item 6). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -21056,6 +22557,57 @@ export interface operations {
             };
         };
     };
+    reviews_intake_pagedna_reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDnaReviewItem"][];
+                };
+            };
+        };
+    };
+    review_intake_pagedna_reviews__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDnaReviewCopy"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     sftp_files_intake_pagedna_sftp_files_get: {
         parameters: {
             query?: never;
@@ -21207,9 +22759,43 @@ export interface operations {
             };
         };
     };
-    pull_now_intake_taylor_pull_now_post: {
+    fetch_line_art_intake_taylor_pool__line_id__fetch_art_post: {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineArtFetchResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pull_now_intake_taylor_pull_now_post: {
+        parameters: {
+            query?: {
+                /** @description Cap this run's listing (the small first pull, 4 Dec 2026); never above TAYLOR_MAX_ORDERS_PER_RUN. A run that reaches it keeps the window for the next run and fetches art only for its own orders. */
+                max_orders?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -21223,6 +22809,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PullSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -22240,6 +23835,37 @@ export interface operations {
             };
         };
     };
+    order_audit_trail_orders__order_id__audit_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderAuditTrail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     override_order_business_entity_orders__order_id__business_entity_post: {
         parameters: {
             query?: never;
@@ -22472,6 +24098,41 @@ export interface operations {
             };
         };
     };
+    finish_cancel_orders__order_id__finish_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinishCancelResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_invoice_orders__order_id__invoice_get: {
         parameters: {
             query?: never;
@@ -22605,6 +24266,76 @@ export interface operations {
             };
         };
     };
+    mark_order_shipped_orders__order_id__mark_shipped_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkShippedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_order_note_orders__order_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditTrailEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_production_status_orders__order_id__production_status_patch: {
         parameters: {
             query?: never;
@@ -22657,7 +24388,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Proof"][];
+                    "application/json": components["schemas"]["PortalProof"][];
                 };
             };
             /** @description Validation Error */
@@ -22816,7 +24547,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SettlePushRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -23633,7 +25368,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Order"];
+                    "application/json": components["schemas"]["PortalOrder"];
                 };
             };
             /** @description Validation Error */
@@ -23730,7 +25465,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Order"][];
+                    "application/json": components["schemas"]["PortalOrder"][];
                 };
             };
             /** @description Validation Error */
@@ -23765,7 +25500,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Order"];
+                    "application/json": components["schemas"]["PortalOrder"];
                 };
             };
             /** @description Validation Error */
@@ -23797,7 +25532,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Order"];
+                    "application/json": components["schemas"]["PortalOrder"];
                 };
             };
             /** @description Validation Error */
@@ -23834,7 +25569,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Proof"];
+                    "application/json": components["schemas"]["PortalProof"];
                 };
             };
             /** @description Validation Error */
@@ -23871,7 +25606,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Proof"];
+                    "application/json": components["schemas"]["PortalProof"];
                 };
             };
             /** @description Validation Error */
@@ -24920,6 +26655,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomDomainResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_customer_email_portals__portal_id__customer_email_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCustomerEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Portal"];
                 };
             };
             /** @description Validation Error */
@@ -26473,7 +28243,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Proof"];
+                    "application/json": components["schemas"]["PortalProof"];
                 };
             };
             /** @description Validation Error */
@@ -26798,7 +28568,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HoldResolution"];
+                "application/json": components["schemas"]["ClearHoldRequest"];
             };
         };
         responses: {
@@ -26973,7 +28743,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SettlePushRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -26982,6 +28756,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReleaseUnit"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_unit_note_release_units__unit_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditTrailEntry"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    batch_page_release_units__unit_id__page_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchPage"];
                 };
             };
             /** @description Validation Error */
@@ -27075,6 +28915,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Order"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_to_placement_release_units__unit_id__reopen_to_placement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenToPlacementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReopenToPlacementResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_scan_release_units__unit_id__scans_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanUndoResult"];
                 };
             };
             /** @description Validation Error */
@@ -28131,35 +30041,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TeamMember"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_member_team_members__user_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {
