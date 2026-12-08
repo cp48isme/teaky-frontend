@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 d99dc14f9d9625b20079b99053654032319dde9d8f43c046a9a01b569cda908f · backend 88e7f350df74de451a4b3fb472d431d98f4cd20c.
+// Document sha256 2dd63e5a2f16b3ffd4f6a0ee19c041ce7abfcbe500dbdb5d30c39860027cc94e · backend ca31b4b16df92ac1678927e757abf6b673093938.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -5506,7 +5506,8 @@ export interface paths {
          *     tenant via JOIN through DBOrder (ruling 56's INTERIM verify_order_access
          *     is now redundant on the success path — proof returned means proof is
          *     in caller's tenant). The order round-trip below is the buyer ownership
-         *     check only, and answers the same 404.
+         *     check only, and answers the same 404. A buyer asking for a superseded
+         *     proof gets the same 404 (Fable, 8 Dec 2026).
          */
         get: operations["get_proof_proofs__proof_id__get"];
         put?: never;
