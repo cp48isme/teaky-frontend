@@ -34,10 +34,14 @@ function names(lines: LineItem[]): string {
   return lines.map((li) => li.product_name).join(", ");
 }
 
-/** Printer side, one line per shipment group. Null when no line needs a proof. */
-export function proofSummarySentence(lines: LineItem[]): string | null {
+/** Printer side, one line per shipment group. Null when no line needs a
+ * proof, and on a cancelled order (no live proof state, Deploy 5). */
+export function proofSummarySentence(
+  lines: LineItem[],
+  orderCancelled = false,
+): string | null {
   const s = proofSummary(lines);
-  if (s.needed.length === 0) return null;
+  if (s.needed.length === 0 || orderCancelled) return null;
   if (s.approved.length === s.needed.length) {
     return s.needed.length === 1
       ? "Proof approved."
@@ -56,6 +60,38 @@ export function proofSummarySentence(lines: LineItem[]): string | null {
  * void withdraws an open proof). Unknown values read as themselves. */
 export function proofStatusWords(status: string): string {
   return status === "withdrawn" ? "Withdrawn — the order was cancelled" : status;
+}
+
+/** Deploy 5 (7 Dec 2026): a cancelled order shows no live proof state. Its
+ * lines keep their stored ``proof_status`` (``pending`` when no proof was
+ * out at the void, or the order was cancelled before proofs were withdrawn),
+ * so the screen says what the order's state means instead: the proof is not
+ * needed, in the words the proofs list already uses ("the order was
+ * cancelled"). An approved proof stays approved: that is a fact, not a wait. */
+export const PROOF_NOT_NEEDED_CANCELLED = "not needed — the order was cancelled";
+
+export type LineProofTone = "approved" | "rejected" | "waiting" | "closed";
+
+export const PROOF_TONE_CLASS: Record<LineProofTone, string> = {
+  approved: "text-green-600",
+  rejected: "text-red-600",
+  waiting: "text-yellow-600",
+  closed: "text-gray-500",
+};
+
+/** A line's proof words and tone. ``unset`` is what the screen says when the
+ * line has no status yet ("needed" on the staff side). */
+export function lineProof(
+  orderStatus: string,
+  proofStatus: string | null | undefined,
+  unset: string,
+): { words: string; tone: LineProofTone } {
+  if (proofStatus === "approved") return { words: "approved", tone: "approved" };
+  if (orderStatus === "cancelled") {
+    return { words: PROOF_NOT_NEEDED_CANCELLED, tone: "closed" };
+  }
+  if (proofStatus === "rejected") return { words: "rejected", tone: "rejected" };
+  return { words: proofStatus || unset, tone: "waiting" };
 }
 
 /** True when the group's own awaiting_proof hold is still open. */

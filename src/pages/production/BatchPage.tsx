@@ -8,11 +8,12 @@ import ProposalsPanel from '../../components/production/ProposalsPanel';
 import BatchTagEditor from '../../components/production/BatchTagEditor';
 import MarkDoneDialog, { markedDoneText } from '../../components/production/MarkDoneDialog';
 import TagEditor from '../../components/production/TagEditor';
-import { pastPushOut, stateText } from '../../lib/batchesList';
+import { stateText } from '../../lib/batchesList';
+import { PUSH_OUT_BLOCKED_STATES, batchRefusals, batchWaitingOverride, offeredBatchActions, pushable } from '../../lib/batchActions';
 import { ageText } from '../../lib/production';
 import { currentUserId, isShadowReader } from '../../lib/roles';
 import HeldNotice from '../../components/production/HeldNotice';
-import { holdBlocksPushOut, holdReasonWords } from '../../lib/holds';
+import { holdReasonWords } from '../../lib/holds';
 import { isNoFloorRole, isNotInThisShop, loadFailureText } from '../../lib/productionAccess';
 import type { BatchPage as BatchPageFacts, BatchPageAuditEntry } from '../../types/batchPage';
 import type { BatchSummary } from '../../types/production';
@@ -37,19 +38,9 @@ export { artText };
  * waiting first. Then the audit trail, newest first. Each action button
  * carries its verb; where it leads is small text beneath (word 28 Nov 2026). */
 
-export const PUSH_OUT_BLOCKED_STATES = new Set(['releasing', 'released']);
-
-export function pushable(b: BatchSummary): boolean {
-  return !b.cancelled && !b.marked_done_at && !pastPushOut(b) && !holdBlocksPushOut(b) && !PUSH_OUT_BLOCKED_STATES.has(b.release_state ?? '') && b.used > 0;
-}
-
-/** 7 Dec 2026 (backend #411): what the server refuses on this batch, in its
- * own sentence. Every change when all its orders are cancelled; push-out when
- * any order on it is cancelled. The page shows no action the server refuses. */
-export function batchRefusals(facts: Pick<BatchPageFacts, 'changes_refused' | 'push_refused'>): { changes: string | null; push: string | null } {
-  const changes = facts.changes_refused?.trim() || null;
-  return { changes, push: changes ?? (facts.push_refused?.trim() || null) };
-}
+// The rule for what a batch offers lives in lib/batchActions, shared with
+// the Batches list (Deploy 5, 7 Dec 2026); re-exported for existing callers.
+export { PUSH_OUT_BLOCKED_STATES, batchRefusals, pushable };
 
 export function laneText(lane: string | null): string {
   if (!lane) return '—';
@@ -178,7 +169,8 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
   const title = b ? batchName(b) : 'Batch';
   const waiting = useMemo(() => (facts ? facts.audit : []), [facts]);
   const recorded = useMemo(() => (facts ? latestRecordedNotSent(facts.audit) : null), [facts]);
-  const refused = facts ? batchRefusals(facts) : { changes: null, push: null };
+  const offered = b && facts ? offeredBatchActions(b, facts) : null;
+  const refused = offered?.refused ?? { changes: null, push: null };
 
   return (
     <ProductionLayout readOnly={readOnly}>
@@ -224,7 +216,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
             {b.path ? (
               <div style={{ minWidth: 0 }}>
                 <span style={lbl}>Path</span>
-                <PathStrip path={b.path} testId="batch-path" />
+                <PathStrip path={b.path} testId="batch-path" waitingOverride={batchWaitingOverride(b)} />
               </div>
             ) : null}
             {/* 1b (backend #415, 7 Dec 2026): why it takes no new lines, and the way back with a reason. */}
@@ -293,26 +285,26 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                 {refused.push ? (
                   <span style={{ fontSize: 14, color: 'var(--sg-danger)', flexBasis: '100%' }} data-testid="push-refused">{refused.push}</span>
                 ) : null}
-                {pushable(b) && !refused.push ? (
+                {offered?.pushOut ? (
                   <Action leads="Opens the confirmation" testId="push-out-leads">
                     <button type="button" onClick={() => navigate(`/production/batches/${unitId}/push-out`)} style={{ ...btn, ...(b.full ? btnPrimary : {}) }} data-testid="push-out">
                       {recorded && !facts.docket_send_enabled ? RECORD_AGAIN : 'Push out'}
                     </button>
                   </Action>
                 ) : null}
-                {!b.cancelled && !b.marked_done_at && !b.holds?.length ? (
+                {offered?.deskHold ? (
                   <Action leads="Holds it at its next step, with your note" testId="desk-hold-leads">
                     <DeskHold unitId={unitId} name={batchName(b)} onHeld={() => void load()} buttonStyle={btn} />
                   </Action>
                 ) : null}
-                {!b.cancelled && !b.marked_done_at ? (
+                {offered?.markDone ? (
                   <Action leads="Asks you to confirm" testId="mark-done-leads">
                     <button type="button" onClick={() => setMarkingDone(true)} style={btn} data-testid="mark-done">
                       Mark done…
                     </button>
                   </Action>
                 ) : null}
-                {pushable(b) && !refused.push && !b.half ? (
+                {offered?.proposeShortRun ? (
                   <Action leads="Opens the form below" testId="propose-short-run-leads">
                     <a href="#proposals" style={{ ...btn, textDecoration: 'none', color: 'inherit', display: 'inline-flex', alignItems: 'center' }} data-testid="propose-short-run">
                       Propose a short run
