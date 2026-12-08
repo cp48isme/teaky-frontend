@@ -1,4 +1,5 @@
 import type { Path } from './path';
+import type { components } from './generated/api';
 /** The production side (day 2, 6 Nov 2026): what the Batches and
  * All Channel Orders screens read. Mirrors models/schemas/docket_send.py
  * and taylor_pull.py on the backend. */
@@ -82,7 +83,26 @@ export interface BatchSummary {
   path?: Path | null;
   /** Floor walk 4 Dec 2026 (F2/F3/F5): the open holds, the batch's own first. */
   holds?: OpenHold[];
+  /** Fable's note (batch-state-one-answer, 7 Dec 2026; backend pair): the
+   * batch's one state, answered by the server — the sentence shown where the
+   * status pill was, since when, and the list filters that show it. No
+   * screen works a state out for itself. Optional for one rev (expand on the
+   * wire). */
+  batch_state?: components['schemas']['BatchState'];
+  state_words?: string;
+  since?: string | null;
+  filters?: components['schemas']['BatchListFilter'][];
+  /** Fable (8 Dec 2026): the words want a person's eye — held, cancelled,
+   * every order cancelled, or an open batch whose last push failed. The
+   * screen colours the words by this alone. */
+  needs_attention?: boolean;
 }
+
+/** The three held counts, under one definition, from the server (the same
+ * note): orders held (Held's heading), lines held (All Channel Orders),
+ * batches held (the Batches chip). */
+export type HeldCounts = components['schemas']['HeldCounts'];
+export type BatchListFilter = components['schemas']['BatchListFilter'];
 
 export interface PushOutFile {
   kind: string;

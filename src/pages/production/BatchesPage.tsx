@@ -10,11 +10,12 @@ import type { HeldQueueEntry } from '../../types/releaseUnit';
 import BatchesTable from '../../components/production/BatchesTable';
 import PathStrip from '../../components/production/PathStrip';
 import HeldNotice from '../../components/production/HeldNotice';
-import { batchLevelHolds, isHeld } from '../../lib/holds';
+import { BATCH_FILTERS, DEFAULT_BATCH_FILTER, filterLabel, shownBy, stateTone, stateWords } from '../../lib/batchState';
+import { getHeldCounts } from '../../api/releaseUnits';
 import { HALF_CAPACITY, HALF_SHEETS, batchWaitingOverride, halfBatchOffered, nextToPush, offeredBatchActions } from '../../lib/batchActions';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import { matchesSearch } from '../../lib/productionSearch';
-import { hiddenByFilters, sortBatches, type SortKey, pastPushOut } from '../../lib/batchesList';
+import { hiddenByFilters, sortBatches, type SortKey } from '../../lib/batchesList';
 import { cycleTag, EMPTY_TAG_FILTER, passesTagFilter, tagMode, tagUniverse, type TagFilter } from '../../lib/tags';
 import { readViewPreference, resolveView, writeViewPreference, type ProductionView } from '../../lib/productionView';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
@@ -25,7 +26,7 @@ import { currentUserId, isShadowReader } from '../../lib/roles';
 import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { type ProposalTarget } from '../../components/production/ProposalsPanel';
 import { useProposalsWaiting } from '../../components/production/ProductionLayout';
-import type { BatchSummary, MarkDoneResult } from '../../types/production';
+import type { BatchListFilter, BatchSummary, HeldCounts, MarkDoneResult } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
 import PageSentence from '../../components/PageSentence';
 import ClosedToPlacement from '../../components/production/ClosedToPlacement';
@@ -64,17 +65,10 @@ export function markedDoneCardText(b: Pick<BatchSummary, 'marked_done_at' | 'mar
   return `Marked done ${when} by ${who}`;
 }
 
+/** Fable's note (batch-state-one-answer, 7 Dec 2026): the card shows the
+ * server's words for the batch's one state where the status pill was. */
 function stateText(b: BatchSummary): { text: string; color?: string } {
-  if (b.cancelled) return { text: 'cancelled', color: 'var(--sg-danger)' };
-  if (b.marked_done_at) return { text: `marked done · ${new Date(b.marked_done_at).toLocaleDateString()}` };
-  if (batchLevelHolds(b).length) return { text: 'held', color: 'var(--sg-danger)' };
-  if (isHeld(b)) return { text: 'held: a line', color: 'var(--sg-danger)' };
-  if (b.docket_number) return { text: `pushed out · Docket ${b.docket_number}` };
-  if (b.release_state === 'needs_human') return { text: 'needs a person — check DocketManager', color: 'var(--sg-danger)' };
-  if (b.release_state === 'releasing') return { text: 'pushing out…', color: 'var(--sg-warn)' };
-  if (b.release_state === 'retryable') return { text: 'push failed — try again', color: 'var(--sg-danger)' };
-  if (b.full) return { text: 'full', color: colors.vein };
-  return { text: `${b.blanks} empty position${b.blanks === 1 ? '' : 's'} if pushed out now`, color: 'var(--sg-warn)' };
+  return { text: stateWords(b), color: stateTone(b) };
 }
 
 export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?: boolean } = {}) {
@@ -83,7 +77,9 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
   const [noRole, setNoRole] = useState(false);
   // F11 (walk 4 Dec 2026): the counts name the session's own shop, never a stored one.
   const currentShop = useMyShops(sessionKey()).find((shop) => shop.current) ?? null;
-  const [show, setShow] = useState('Open');
+  const [show, setShow] = useState<BatchListFilter>(DEFAULT_BATCH_FILTER);
+  // The three held counts come from the server, one definition (the note); the chip reads "Batches held".
+  const [heldCounts, setHeldCounts] = useState<HeldCounts | null>(null);
   // a26 (18 Nov 2026): cards or list — the shop's default, overridden by this browser's toggle.
   const [shopDefault, setShopDefault] = useState<ProductionView | null>(null);
   const [browserView, setBrowserView] = useState<ProductionView | null>(readViewPreference);
@@ -115,8 +111,8 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
     setMarkingDone(null);
     setNotice(markedDoneText(batch.batch_number, result));
     await loadBatches();
-    // t10 d (23 Nov 2026): back to the Batches list — the Open section, from the top.
-    setShow('Open');
+    // t10 d (23 Nov 2026): back to the Batches list — the default view, from the top.
+    setShow(DEFAULT_BATCH_FILTER);
     window.scrollTo({ top: 0 });
   }
 
@@ -136,6 +132,12 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
     listBatches()
       .then(setBatches)
       .catch((e: unknown) => (isNoFloorRole(e) ? setNoRole(true) : setError(loadFailureText(e, 'Could not load the batches'))));
+    // Fable, word A (7 Dec 2026): the counts are staff-only tonight; a read-only sign-in shows none.
+    if (readOnly) return;
+    Promise.resolve()
+      .then(() => getHeldCounts())
+      .then(setHeldCounts)
+      .catch(() => setHeldCounts(null));
   }
   useEffect(loadBatches, []);
 
@@ -158,21 +160,13 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
       .catch(() => setShopDefault('cards'));
   }, [readOnly]);
 
-  // a27 (20 Nov 2026): a batch marked done by a person leaves Open and has its own section.
-  const open = useMemo(() => batches.filter((b) => !b.cancelled && !b.marked_done_at && !pastPushOut(b)), [batches]);
-  const pushedOut = useMemo(() => batches.filter((b) => !b.marked_done_at && !b.cancelled && pastPushOut(b)), [batches]);
-  // D4 #9 with W7: a batch past push-out by its own path (in production) is
-  // never counted as recorded-not-sent; it shows under Pushed out.
-  const recordedOnly = useMemo(() => batches.filter((b) => !b.marked_done_at && !b.cancelled && !pastPushOut(b) && b.recorded_not_sent_at), [batches]);
-  // W7 + #9: only a batch DocketManager actually holds counts as pushed out to
-  // it; one in production by its own path with no Docket number (batch 101)
-  // counts once, as in production, not sent.
-  const sentToDocket = useMemo(() => pushedOut.filter((b) => Boolean(b.docket_number) || b.release_state === 'released'), [pushedOut]);
-  const inProductionNotSent = pushedOut.length - sentToDocket.length;
-  const done = useMemo(() => batches.filter((b) => !!b.marked_done_at), [batches]);
-  // Floor walk 4 Dec 2026 (F3): held batches in one tap.
-  const held = useMemo(() => batches.filter((b) => isHeld(b) && !b.cancelled && !b.marked_done_at), [batches]);
-  const bySection = show === 'Open' ? open : show === 'Held' ? held : show === 'Pushed out' ? pushedOut : show === 'Done' ? done : batches;
+  // Fable's note (batch-state-one-answer): every filter is the server's —
+  // "Open" is states 9 to 11 (still open to the placer), the default view the
+  // working set (5 to 11); a batch is in a filter when its row says so.
+  const open = useMemo(() => batches.filter((b) => shownBy(b, 'open')), [batches]);
+  const recordedOrPushed = useMemo(() => batches.filter((b) => shownBy(b, 'recorded_or_pushed')), [batches]);
+  const bySection = useMemo(() => batches.filter((b) => shownBy(b, show)), [batches, show]);
+  const batchesHeld = heldCounts?.batches ?? 0;
   const tags = useMemo(() => tagUniverse(batches.map((b) => b.tags)), [batches]);
   // Floor walk 4 Dec 2026 (F7): a batch-number box, and the cards keep the
   // list's order (oldest first by default; one tap sorts by number).
@@ -199,13 +193,13 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
       matches: matchesTyped,
       inSection: (b) => section.has(b.unit_id),
       passesTags: (b) => passesTagFilter(tagFilter, b.tags),
-      show,
+      show: filterLabel(show),
     });
   }, [batches, bySection, search, numberFilter, matchesTyped, tagFilter, show]);
   const nextNumber = batches.reduce((m, b) => Math.max(m, b.batch_number), 0) + 1;
   // Fable on fe #202: "Next to push" goes on the oldest open batch whose
   // push the server would take; with none, no card carries the label.
-  const featuring = show === 'Open' && sort.key === 'oldest';
+  const featuring = (show === 'open' || show === DEFAULT_BATCH_FILTER) && sort.key === 'oldest';
   const featured = featuring ? nextToPush(shown) : undefined;
   const [first, ...rest] = featured ? [featured, ...shown.filter((b) => b !== featured)] : shown;
   // Fable on fe #189: when the filter is hiding the matches, that line says so; "No results" would contradict it.
@@ -227,10 +221,11 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
             {open.length} open · {open.filter((b) => b.full).length} full and ready · next number {nextNumber}
           </span>
         ) : null}
-        {held.length ? (
-          // Item 5 (7 Dec 2026): the chip toggles — a second tap goes back to Open.
-          <button type="button" onClick={() => setShow((s) => (s === 'Held' ? 'Open' : 'Held'))} aria-pressed={show === 'Held'} data-testid="held-count" style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid var(--sg-danger)', background: show === 'Held' ? 'var(--sg-danger)' : 'var(--sg-surface)', color: show === 'Held' ? 'var(--sg-surface)' : 'var(--sg-danger)', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-            {held.length} held
+        {batchesHeld ? (
+          // Item 5 (7 Dec 2026): the chip toggles — a second tap goes back to the default view.
+          // The note: "Batches held", the server's count (batches in state held).
+          <button type="button" onClick={() => setShow((s) => (s === 'held' ? DEFAULT_BATCH_FILTER : 'held'))} aria-pressed={show === 'held'} data-testid="held-count" style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid var(--sg-danger)', background: show === 'held' ? 'var(--sg-danger)' : 'var(--sg-surface)', color: show === 'held' ? 'var(--sg-surface)' : 'var(--sg-danger)', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            {batchesHeld} {batchesHeld === 1 ? 'batch' : 'batches'} held
           </button>
         ) : null}
         <div role="group" aria-label="View" style={{ marginLeft: 'auto', display: 'flex', gap: 2, fontSize: 13 }} data-testid="view-toggle">
@@ -248,9 +243,9 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
         </div>
         <label style={{ fontSize: 14, display: 'flex', gap: 8, alignItems: 'center' }}>
           Show
-          <select value={show} onChange={(e) => setShow(e.target.value)} style={{ padding: '7px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, background: 'var(--sg-surface)', font: 'inherit' }}>
-            {['Open', 'Held', 'Pushed out', 'Done', 'All'].map((o) => (
-              <option key={o}>{o}</option>
+          <select value={show} onChange={(e) => setShow(e.target.value as BatchListFilter)} style={{ padding: '7px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, background: 'var(--sg-surface)', font: 'inherit' }}>
+            {BATCH_FILTERS.map((f) => (
+              <option key={f.value} value={f.value}>{f.label}</option>
             ))}
           </select>
         </label>
@@ -288,7 +283,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
       {hidden ? (
         <div role="status" data-testid="hidden-by-filter" style={{ fontSize: 14, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
           <span>{hidden.text}</span>
-          <button type="button" data-testid="hidden-by-filter-clear" onClick={() => { setShow('All'); setTagFilter(EMPTY_TAG_FILTER); }} style={{ padding: '4px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, background: 'var(--sg-surface)', font: 'inherit', cursor: 'pointer' }}>
+          <button type="button" data-testid="hidden-by-filter-clear" onClick={() => { setShow('all'); setTagFilter(EMPTY_TAG_FILTER); }} style={{ padding: '4px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, background: 'var(--sg-surface)', font: 'inherit', cursor: 'pointer' }}>
             Show them
           </button>
         </div>
@@ -316,26 +311,17 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
         </div>
       ) : null}
       <div style={{ background: 'var(--sg-surface-2)', border: '1px solid var(--sg-line)', borderRadius: 8, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ fontWeight: 500 }}>Pushed out</div>
+        <div style={{ fontWeight: 500 }}>Recorded or pushed</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, fontSize: 14 }}>
-          {pushedOut.length === 0 && recordedOnly.length === 0 ? <span style={{ color: 'var(--sg-muted)' }}>None yet.</span> : null}
-          {pushedOut.map((b) => (
-            <span key={b.unit_id}>
-              <span style={mono}>{b.batch_number}</span> · {b.stock} · {b.used}/{b.capacity}
-              {b.blanks ? ` (+${b.blanks} empty)` : ''} · Docket <span style={mono}>{b.docket_number ?? '—'}</span>
-              {b.released_at ? ` · ${new Date(b.released_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}
-            </span>
-          ))}
-          {recordedOnly.map((b) => (
-            // D4 #9: a push-out made while sending was off is recorded, not pushed.
-            <span key={b.unit_id} data-testid="recorded-not-sent-row">
-              <span style={mono}>{b.batch_number}</span> · {b.stock} · Recorded, not sent
-              {b.recorded_not_sent_at ? ` · ${new Date(b.recorded_not_sent_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}
+          {recordedOrPushed.length === 0 ? <span style={{ color: 'var(--sg-muted)' }}>None yet.</span> : null}
+          {recordedOrPushed.map((b) => (
+            // The server's words for each (Fable's note): "In DocketManager as #…", "Recorded 7 Dec, not sent.", …
+            <span key={b.unit_id} data-testid={b.batch_state === 'recorded_not_sent' ? 'recorded-not-sent-row' : 'pushed-out-row'}>
+              <span style={mono}>{b.batch_number}</span> · {b.stock} · {b.used}/{b.capacity} · {stateWords(b)}
             </span>
           ))}
           <span style={{ color: 'var(--sg-muted)' }} data-testid="pushed-out-summary">
-            {sentToDocket.length} pushed out to DocketManager · {recordedOnly.length} recorded, not sent (sending is off)
-            {inProductionNotSent ? ` · ${inProductionNotSent} in production, not sent` : ''}
+            {recordedOrPushed.filter((b) => b.batch_state === 'pushed_out').length} pushed out · {recordedOrPushed.filter((b) => b.batch_state === 'being_pushed_out').length} being pushed out · {recordedOrPushed.filter((b) => b.batch_state === 'recorded_not_sent').length} recorded, not sent (sending is off)
           </span>
         </div>
       </div>
@@ -366,7 +352,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
       data-testid="batch-card"
       role={readOnly ? undefined : 'link'}
       tabIndex={readOnly ? undefined : 0}
-      aria-label={readOnly ? undefined : `Batch ${batch.batch_number}: ${batch.marked_done_at ? 'done' : 'open'}`}
+      aria-label={readOnly ? undefined : `Batch ${batch.batch_number}: ${stateWords(batch)}`}
       onClick={readOnly ? undefined : (e) => { if ((e.target as HTMLElement).closest('a, button, input, select')) return; onOpen(); }}
       onKeyDown={readOnly ? undefined : (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(); }}
       style={{ background: 'var(--sg-surface)', border: `${featured ? 2 : 1}px solid ${featured ? colors.vein : 'var(--sg-line)'}`, borderRadius: 8, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12, cursor: readOnly ? 'default' : 'pointer' }}
@@ -397,7 +383,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
         <div>
           <span style={lbl}>Positions</span>
           <div style={{ fontSize: 16, fontWeight: 500 }}>
-            {batch.used} / {batch.capacity}{batch.half ? ' · half' : ''} · <span style={{ color: state.color }}>{state.text}</span>
+            {batch.used} / {batch.capacity}{batch.half ? ' · half' : ''} · <span style={{ color: state.color }} data-testid="batch-card-state">{state.text}</span>
           </div>
         </div>
         <div>

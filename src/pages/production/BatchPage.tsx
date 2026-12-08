@@ -9,6 +9,7 @@ import BatchTagEditor from '../../components/production/BatchTagEditor';
 import MarkDoneDialog, { markedDoneText } from '../../components/production/MarkDoneDialog';
 import TagEditor from '../../components/production/TagEditor';
 import { stateText } from '../../lib/batchesList';
+import { stateTone } from '../../lib/batchState';
 import { PUSH_OUT_BLOCKED_STATES, batchRefusals, batchWaitingOverride, offeredBatchActions, pushable } from '../../lib/batchActions';
 import { ageText } from '../../lib/production';
 import { currentUserId, isShadowReader } from '../../lib/roles';
@@ -354,10 +355,10 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
   );
 }
 
+/** Fable's note (batch-state-one-answer): the colour of the state's words,
+ * from the server's state alone. */
 function stateColor(b: BatchSummary): string | undefined {
-  if (b.cancelled || b.release_state === 'needs_human' || b.release_state === 'retryable') return 'var(--sg-danger)';
-  if (b.release_state === 'releasing') return 'var(--sg-warn)';
-  return undefined;
+  return stateTone(b);
 }
 
 function Fact({ label, value, mono: isMono = false, color, testId }: { label: string; value: string; mono?: boolean; color?: string; testId?: string }) {

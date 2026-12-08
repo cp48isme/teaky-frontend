@@ -3,6 +3,7 @@ import { holdAuditWords, holdFix, holdWhat, holdWhoWhenWhere, isHeld, parseStati
 import { stateText } from '../batchesList';
 import { forbiddenWordsIn } from '../plainWords';
 import type { BatchSummary, OpenHold } from '../../types/production';
+import { serverHeld, serverOpen } from '../../__tests__/fixtures/batchState';
 
 /** Floor walk 4 Dec 2026 (F2/F4/F5): holds in words, pure. */
 
@@ -28,11 +29,14 @@ describe('holds in words', () => {
   });
 
   it('State never says open while a hold is open', () => {
-    const b = { cancelled: false, marked_done_at: null, docket_number: null, release_state: null } as unknown as BatchSummary;
-    expect(stateText(b)).toBe('open');
+    const b = { cancelled: false, marked_done_at: null, docket_number: null, release_state: null, ...serverOpen(0, 24) } as unknown as BatchSummary;
+    expect(stateText(b)).toBe('Open: 0 of 24.');
     expect(isHeld({ holds: [base] })).toBe(true);
-    expect(stateText({ ...b, holds: [base] })).toBe('held');
-    expect(stateText({ ...b, holds: [{ ...base, line_item_id: 'l1', reason: 'art_missing' }] })).toBe('held: a line');
+    // The server says held, in its words (Fable, 8 Dec: row 10): a batch-level hold, then a line-level one.
+    const batchHeld = { ...b, holds: [base], ...serverHeld('Held: held by a person (Something).') } as BatchSummary;
+    expect(stateText(batchHeld)).toBe('Held: held by a person (Something).');
+    const lineHeld = { ...b, holds: [{ ...base, line_item_id: 'l1', reason: 'channel_stopped' }], ...serverHeld('Held: the channel shows it cancelled or shipped.') } as BatchSummary;
+    expect(stateText(lineHeld)).toBe('Held: the channel shows it cancelled or shipped.');
   });
 
   it("reads a station hold's detail", () => {

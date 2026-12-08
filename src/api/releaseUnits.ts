@@ -1,11 +1,18 @@
 import { apiRequest } from "./client";
 import type { Order } from "../types/order";
+import type { HeldCounts } from "../types/production";
 import type {
   HeldQueueEntry,
   ClearHoldRequest,
   HoldResolution,
   ReleaseUnit,
 } from "../types/releaseUnit";
+
+/** The three held counts, one definition, one answer (backend pair of
+ * batch-state-one-answer): no screen counts held for itself. */
+export async function getHeldCounts(): Promise<HeldCounts> {
+  return apiRequest<HeldCounts>("/release-units/held-counts");
+}
 
 /** Release units (H v3): the per-unit release machine for the order desk. */
 export async function listHeldQueue(): Promise<HeldQueueEntry[]> {

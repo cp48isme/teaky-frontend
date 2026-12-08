@@ -17,7 +17,7 @@ const row = (id: string, stop: 'cancelled' | 'shipped'): TaylorPoolLine => ({
 });
 
 let pool: TaylorPoolLine[] = [];
-vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])), clearUnitHold: vi.fn(), splitHoldOnce: vi.fn() }));
+vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([])), getHeldCounts: vi.fn(() => Promise.resolve({ orders: 0, lines: 0, batches: 0 })), clearUnitHold: vi.fn(), splitHoldOnce: vi.fn() }));
 vi.mock('../../../api/orders', () => ({ listPrinterOrders: vi.fn(() => Promise.resolve([])) }));
 vi.mock('../../../api/production', () => ({
   listBatches: vi.fn(() => Promise.resolve([])),
@@ -49,7 +49,7 @@ describe('Held and Taylor rows Taylor shows stopped', () => {
     const line = await screen.findByTestId('held-taylor-stopped');
     expect(line).toHaveTextContent('3 Taylor rows are not written: Taylor shows them cancelled or shipped.');
     expect(screen.getByRole('link', { name: 'See them on All Channel Orders' })).toHaveAttribute('href', '/production/orders');
-    expect(await screen.findByTestId('held-counts')).toHaveTextContent('0 held');
+    expect(await screen.findByTestId('held-counts')).toHaveTextContent('0 orders held');
     expect(screen.queryByText('W791')).toBeNull();
   });
 

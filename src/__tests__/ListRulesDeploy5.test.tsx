@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import BatchesPage from '../pages/production/BatchesPage';
@@ -9,6 +10,7 @@ import { anOrder } from '../components/orders/__tests__/orderFixture';
 import { EMPTY_BATCH_WAIT, nextToPush, offeredBatchActions } from '../lib/batchActions';
 import { PROOF_NOT_NEEDED_CANCELLED, lineProof, proofSummarySentence } from '../lib/proofStatusCopy';
 import type { BatchSummary } from '../types/production';
+import { serverEmpty, serverEveryOrderCancelled, serverOpen } from './fixtures/batchState';
 import type { LineItem } from '../types/order';
 
 /** Deploy 5 (7 Dec 2026), two defects the operator saw on Deploy 4:
@@ -23,7 +25,9 @@ const ONLY_ORDER_CANCELLED = 'The only order on batch 113, ORD-F055E828, was can
 const ONE_CANCELLED = 'Batch 113 still carries the cancelled order ORD-F055E828, so it can\'t go to DocketManager. The cancelled order must leave the batch first.';
 
 function batch(over: Partial<BatchSummary> = {}): BatchSummary {
+  const used = over.used ?? 1;
   return {
+    ...serverOpen(used, over.capacity ?? 24),
     unit_id: 'u-113', batch_number: 113, scan_code: 'TK-113', stock: 'BC 120#', channel: 'press_run', used: 1, capacity: 24, blanks: 23, half: false, full: false, orders: 1, lines: 1,
     channels: ['portal'], oldest_line_ref: 'ORD-F055E828', oldest_line_age_seconds: 3600, release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false,
     fill_candidates: [], fillable_slots: 0, line_item_ids: ['l1'], ...over,
@@ -61,8 +65,9 @@ function mountList() {
 
 describe('the Batches list offers what the batch page offers (one rule)', () => {
   it('a batch whose only order is cancelled: no Push out, Half batch or Mark done on its card, and the sentence', async () => {
-    rows = [batch({ changes_refused: ONLY_ORDER_CANCELLED, push_refused: ONLY_ORDER_CANCELLED })];
+    rows = [batch({ changes_refused: ONLY_ORDER_CANCELLED, push_refused: ONLY_ORDER_CANCELLED, ...serverEveryOrderCancelled() })];
     mountList();
+    await userEvent.selectOptions(await screen.findByRole('combobox'), 'cancelled');
     expect(await screen.findByTestId('card-changes-refused')).toHaveTextContent(ONLY_ORDER_CANCELLED);
     expect(screen.queryByRole('button', { name: /Push out/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Half batch/ })).toBeNull();
@@ -89,7 +94,7 @@ describe('the Batches list offers what the batch page offers (one rule)', () => 
   });
 
   it('an empty open batch: the card reads "empty: it will take the next matching line" and offers no Push out, Half batch or Mark done', async () => {
-    rows = [batch({ used: 0, lines: 0, orders: 0, blanks: 24, line_item_ids: [], empty: true, path: { step: 'batched', since: null, waiting_on: [{ what: 'a push-out', since: null, on_whom: 'a person' }] } })];
+    rows = [batch({ used: 0, lines: 0, orders: 0, blanks: 24, line_item_ids: [], empty: true, ...serverEmpty(), path: { step: 'batched', since: null, waiting_on: [{ what: 'a push-out', since: null, on_whom: 'a person' }] } })];
     mountList();
     expect(await screen.findByTestId('batch-card-path-waiting')).toHaveTextContent(EMPTY_BATCH_WAIT);
     expect(screen.queryByText(/waits on a push-out/)).toBeNull();
@@ -99,7 +104,7 @@ describe('the Batches list offers what the batch page offers (one rule)', () => 
   });
 
   it('an empty open batch: the batch page reads the same and offers no Push out or Mark done (the same rule)', async () => {
-    const empty = batch({ used: 0, lines: 0, orders: 0, blanks: 24, line_item_ids: [], empty: true, path: { step: 'batched', since: null, waiting_on: [{ what: 'a push-out', since: null, on_whom: 'a person' }] } });
+    const empty = batch({ used: 0, lines: 0, orders: 0, blanks: 24, line_item_ids: [], empty: true, ...serverEmpty(), path: { step: 'batched', since: null, waiting_on: [{ what: 'a push-out', since: null, on_whom: 'a person' }] } });
     pageFacts = { summary: empty, lines: [], job_ticket: null, sheet: null, lines_with_art: 0, docket_send_enabled: false, docket_host: null, audit: [], changes_refused: null, push_refused: null } as unknown as BatchPageFacts;
     render(
       <MemoryRouter initialEntries={['/production/batches/u-113']}>
@@ -118,24 +123,26 @@ describe('the Batches list offers what the batch page offers (one rule)', () => 
   it('"Next to push" goes on the oldest open batch whose push the server would take, never on one it refuses', async () => {
     rows = [
       batch({ unit_id: 'u-113', batch_number: 113, oldest_line_age_seconds: 9000, push_refused: ONE_CANCELLED }),
-      batch({ unit_id: 'u-114', batch_number: 114, oldest_line_age_seconds: 8000, used: 0, empty: true }),
+      batch({ unit_id: 'u-114', batch_number: 114, oldest_line_age_seconds: 8000, used: 0, empty: true, ...serverEmpty() }),
       batch({ unit_id: 'u-115', batch_number: 115, oldest_line_age_seconds: 7000 }),
     ];
     mountList();
     const label = await screen.findByTestId('featured-label');
     const card = label.closest('[data-testid="batch-card"]') as HTMLElement;
-    expect(card).toHaveAttribute('aria-label', 'Batch 115: open');
+    expect(card).toHaveAttribute('aria-label', 'Batch 115: Open: 1 of 24.');
     expect(screen.getAllByTestId('featured-label')).toHaveLength(1);
     expect(nextToPush(rows)?.batch_number).toBe(115);
   });
 
   it('"Next to push" is not shown when the server would take no batch\'s push', async () => {
     rows = [
-      batch({ unit_id: 'u-113', batch_number: 113, changes_refused: ONLY_ORDER_CANCELLED, push_refused: ONLY_ORDER_CANCELLED }),
+      batch({ unit_id: 'u-113', batch_number: 113, changes_refused: ONLY_ORDER_CANCELLED, push_refused: ONLY_ORDER_CANCELLED, ...serverEveryOrderCancelled() }),
       batch({ unit_id: 'u-114', batch_number: 114, push_refused: ONE_CANCELLED }),
     ];
     mountList();
-    expect(await screen.findAllByTestId('batch-card')).toHaveLength(2);
+    // 113 left the working set: every order on it is cancelled, so the server lists it under Cancelled.
+    // 114 stays, but the server refuses its push (it carries a cancelled order), so it is not "Next to push".
+    expect(await screen.findAllByTestId('batch-card')).toHaveLength(1);
     expect(screen.queryByTestId('featured-label')).toBeNull();
     expect(nextToPush(rows)).toBeUndefined();
   });

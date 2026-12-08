@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 ba63fb2c46d614c17a9eca2daa2cb46f2d7a8c09c39533c425ccc7ed969548c5 · backend 87b743ee828f55b6e3c4a0f1d4fbe0a11206450e.
+// Document sha256 2dd63e5a2f16b3ffd4f6a0ee19c041ce7abfcbe500dbdb5d30c39860027cc94e · backend ca31b4b16df92ac1678927e757abf6b673093938.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -5506,7 +5506,8 @@ export interface paths {
          *     tenant via JOIN through DBOrder (ruling 56's INTERIM verify_order_access
          *     is now redundant on the success path — proof returned means proof is
          *     in caller's tenant). The order round-trip below is the buyer ownership
-         *     check only, and answers the same 404.
+         *     check only, and answers the same 404. A buyer asking for a superseded
+         *     proof gets the same 404 (Fable, 8 Dec 2026).
          */
         get: operations["get_proof_proofs__proof_id__get"];
         put?: never;
@@ -6163,6 +6164,28 @@ export interface paths {
          *     for the office. The response carries the file's sha256.
          */
         get: operations["job_ticket_release_units__unit_id__ticket_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/release-units/held-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Held Counts
+         * @description The three held counts under one definition (Fable's note, 7 Dec
+         *     2026): orders, lines and batches held, read by Held, All Channel Orders
+         *     and Batches alike; no screen counts for itself.
+         */
+        get: operations["held_counts_release_units_held_counts_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8034,6 +8057,14 @@ export interface components {
             /** Why */
             why: string;
         };
+        /**
+         * BatchListFilter
+         * @description The Batches list's filters over ``BatchState`` (the same note):
+         *     "working" is the default view (states 5 to 11), "open" is states 9 to
+         *     11 only (still open to the placer), "held" the chip's view (state 9).
+         * @enum {string}
+         */
+        BatchListFilter: "working" | "open" | "held" | "recorded_or_pushed" | "on_the_floor" | "done" | "cancelled" | "all";
         /** BatchOrderDetail */
         BatchOrderDetail: {
             /**
@@ -8170,6 +8201,14 @@ export interface components {
             quantity: number;
         };
         /**
+         * BatchState
+         * @description What a production unit is, one answer (Fable's note, 7 Dec 2026,
+         *     batch-state-one-answer): the first of eleven rules that matches, in
+         *     this order — the furthest fact wins. Derived, never stored.
+         * @enum {string}
+         */
+        BatchState: "cancelled" | "every_order_cancelled" | "shipped" | "done" | "on_the_floor" | "pushed_out" | "being_pushed_out" | "recorded_not_sent" | "held" | "empty" | "open";
+        /**
          * BatchSummary
          * @description One production unit as the Batches screen shows it (day 2, Part A):
          *     the slot strip, who is in it, how old, where it stands, and the advice.
@@ -8182,6 +8221,8 @@ export interface components {
         BatchSummary: {
             /** Batch Number */
             batch_number: number | null;
+            /** @default open */
+            batch_state: components["schemas"]["BatchState"];
             /** Blanks */
             blanks: number;
             /** Business Entities */
@@ -8215,6 +8256,8 @@ export interface components {
              * @default 0
              */
             fillable_slots: number;
+            /** Filters */
+            filters?: components["schemas"]["BatchListFilter"][];
             /** Full */
             full: boolean;
             /**
@@ -8241,6 +8284,11 @@ export interface components {
             marked_done_by_id?: string | null;
             /** Marked Done By Name */
             marked_done_by_name?: string | null;
+            /**
+             * Needs Attention
+             * @default false
+             */
+            needs_attention: boolean;
             /** Oldest Line Age Seconds */
             oldest_line_age_seconds?: number | null;
             /** Oldest Line Ref */
@@ -8270,6 +8318,13 @@ export interface components {
             scan_code: string;
             /** Sides */
             sides?: string[];
+            /** Since */
+            since?: string | null;
+            /**
+             * State Words
+             * @default
+             */
+            state_words: string;
             /** Stock */
             stock: string;
             /** Tags */
@@ -11367,6 +11422,25 @@ export interface components {
             database: string;
             /** Status */
             status: string;
+        };
+        /**
+         * HeldCounts
+         * @description The three held counts under one definition (a hold is open when it
+         *     is not cleared, its unit is not cancelled and its order is not
+         *     cancelled; a hold's order is its line's for a line hold, else its unit's
+         *     source order). ``orders``: orders with at least one open hold on a line
+         *     or on their own group ("Orders held", Held's heading). ``lines``: lines
+         *     with at least one open hold ("Lines held", All Channel Orders).
+         *     ``batches``: press-run batches in state ``held`` ("Batches held", the
+         *     Batches chip).
+         */
+        HeldCounts: {
+            /** Batches */
+            batches: number;
+            /** Lines */
+            lines: number;
+            /** Orders */
+            orders: number;
         };
         /**
          * HeldFactOutcome
@@ -18001,6 +18075,11 @@ export interface components {
         };
         /** StationHoldResult */
         StationHoldResult: {
+            /**
+             * Already Held
+             * @default false
+             */
+            already_held: boolean;
             /** Batch Number */
             batch_number: number;
             /** Detail */
@@ -18086,6 +18165,8 @@ export interface components {
             batch_holds?: components["schemas"]["BatchHold"][];
             /** Batch Number */
             batch_number: number;
+            /** @default open */
+            batch_state: components["schemas"]["BatchState"];
             /** Changes Refused */
             changes_refused?: string | null;
             /** Docket Number */
@@ -18107,6 +18188,18 @@ export interface components {
             line_holds?: components["schemas"]["LineHoldWarning"][];
             /** Marked Done At */
             marked_done_at?: string | null;
+            /**
+             * Needs Attention
+             * @default false
+             */
+            needs_attention: boolean;
+            /** Since */
+            since?: string | null;
+            /**
+             * State Words
+             * @default
+             */
+            state_words: string;
             /** Steps */
             steps?: components["schemas"]["RouteStep"][];
             /** Stock */
@@ -29047,6 +29140,8 @@ export interface operations {
                 /** @description Ruling 11 Nov 2026: also list per-order production units, labelled by order, after the batches */
                 include_per_order?: boolean;
                 q?: string;
+                /** @description Fable's note (7 Dec 2026): only batches whose state this filter shows; 'open' is states 9 to 11, 'working' 5 to 11 */
+                show?: components["schemas"]["BatchListFilter"];
                 /** @description keep batches whose orders carry any of these tags (a26) */
                 tag?: string[];
             };
@@ -30057,6 +30152,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    held_counts_release_units_held_counts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldCounts"];
                 };
             };
         };

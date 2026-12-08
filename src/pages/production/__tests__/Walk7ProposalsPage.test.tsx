@@ -7,6 +7,7 @@ import { approvalHref, proposeHref } from '../../../components/production/Propos
 import { PROPOSALS_CHANGED_EVENT } from '../../../lib/proposalsEvents';
 import { listProposals } from '../../../api/proposals';
 import type { BatchSummary } from '../../../types/production';
+import { serverOpen } from '../../../__tests__/fixtures/batchState';
 import type { HeldQueueEntry } from '../../../types/releaseUnit';
 import type { ActionProposal } from '../../../types/proposals';
 
@@ -15,6 +16,7 @@ import type { ActionProposal } from '../../../types/proposals';
  * at the top; a batch's page keeps its own block. */
 
 const batch: BatchSummary = {
+  ...serverOpen(24, 24),
   unit_id: 'u-101', batch_number: 101, scan_code: 'K7M2Q9XA', business_entities: ['single_source'], stock: '120#', channel: 'press_run',
   used: 24, capacity: 24, blanks: 0, full: true, orders: 8, lines: 8, channels: ['press_run'], oldest_line_ref: 'W678797', oldest_line_age_seconds: 13 * 86400,
   release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false, fill_candidates: [], fillable_slots: 0, line_item_ids: ['l1'], tags: [],
@@ -29,7 +31,7 @@ const proposal = {
   facts: { captured_at: '2026-11-30T10:00:00Z', target_kind: 'release_unit', target_id: 'u-101', reference: 'Batch 101', channel: 'press_run', batch_number: 101, used: 24, capacity: 24, blanks: 0, full: true, stock: '120#', release_state: null, docket_number: null, open_holds: [], units: [], lines_moving: [] },
 } as unknown as ActionProposal;
 vi.mock('../../../api/production', () => ({ listBatches: vi.fn(() => Promise.resolve([batch])), markHalfBatch: vi.fn(), getProductionSettings: vi.fn(() => Promise.resolve({ production_view: 'cards' })) }));
-vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([held])) }));
+vi.mock('../../../api/releaseUnits', () => ({ listHeldQueue: vi.fn(() => Promise.resolve([held])), getHeldCounts: vi.fn(() => Promise.resolve({ orders: 1, lines: 1, batches: 0 })) }));
 vi.mock('../../../api/orders', () => ({ listShopTags: vi.fn(() => Promise.resolve({ tags: [] })) }));
 vi.mock('../../../api/proposals', () => ({ listProposals: vi.fn(() => Promise.resolve([proposal])), proposeAction: vi.fn(), approveProposal: vi.fn(), declineProposal: vi.fn() }));
 vi.mock('../../../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([])) }));
