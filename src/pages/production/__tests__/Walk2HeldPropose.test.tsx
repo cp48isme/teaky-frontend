@@ -57,7 +57,7 @@ describe('Held reads before it counts', () => {
     expect(screen.queryByText('Nothing needs a decision.')).toBeNull();
     releaseHeld([heldEntry]);
     const counts = await screen.findByTestId('held-counts');
-    expect(counts).toHaveTextContent('1 held');
+    expect(counts).toHaveTextContent('1 order held');
     expect(screen.queryByTestId('held-loading')).toBeNull();
   });
 });

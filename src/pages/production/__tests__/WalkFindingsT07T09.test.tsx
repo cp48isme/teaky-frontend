@@ -98,7 +98,7 @@ describe('Mark done on the card', () => {
       </MemoryRouter>,
     );
     await screen.findByText('No batches to show.');
-    await userEvent.selectOptions(screen.getByDisplayValue('Open'), 'Done');
+    await userEvent.selectOptions(screen.getByDisplayValue('Working set'), 'done');
     await screen.findByTestId('batch-card');
     expect(screen.queryByTestId('mark-done')).toBeNull();
   });

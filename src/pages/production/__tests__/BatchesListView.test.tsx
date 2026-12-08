@@ -103,7 +103,7 @@ describe('the batches list view', () => {
     expect(screen.getByText(/2 open/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '101' })).toBeTruthy();
     expect(screen.queryAllByRole('link', { name: '103' })).toEqual([]);
-    await userEvent.selectOptions(screen.getByDisplayValue('Open'), 'Done');
+    await userEvent.selectOptions(screen.getByDisplayValue('Working set'), 'done');
     expect(await screen.findByRole('link', { name: '103' })).toBeTruthy();
     expect(screen.getByText(/marked done/)).toBeInTheDocument();
     expect(screen.queryAllByRole('link', { name: '101' })).toEqual([]);

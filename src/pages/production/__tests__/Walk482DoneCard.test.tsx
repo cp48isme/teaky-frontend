@@ -39,19 +39,19 @@ async function mountView(view: string) {
     </MemoryRouter>,
   );
   await screen.findAllByTestId('batch-card');
-  if (view !== 'Open') await userEvent.selectOptions(screen.getByDisplayValue('Open'), view);
+  if (view !== 'working') await userEvent.selectOptions(screen.getByDisplayValue('Working set'), view);
   await waitFor(() => expect(screen.getAllByTestId('batch-card').length).toBeGreaterThan(0));
 }
 
 describe('"Next to push" (rev 48.1 walk, item 2)', () => {
   it('labels the first card in the Open view', async () => {
-    await mountView('Open');
+    await mountView('open');
     const [first] = screen.getAllByTestId('batch-card');
     expect(within(first).getByTestId('featured-label')).toHaveTextContent('Next to push');
   });
 
   it('is absent in the Done view and in Pushed out', async () => {
-    await mountView('Done');
+    await mountView('done');
     expect(screen.queryByTestId('featured-label')).toBeNull();
     expect(screen.getAllByTestId('batch-card').length).toBe(2);
   });
@@ -59,7 +59,7 @@ describe('"Next to push" (rev 48.1 walk, item 2)', () => {
 
 describe("a done batch's card", () => {
   it('reads "Marked done <date> by you" for one\'s own mark and drops the oldest line', async () => {
-    await mountView('Done');
+    await mountView('done');
     const cards = screen.getAllByTestId('batch-card');
     const mine = cards.find((c) => within(c).getByTestId('batch-number-link').textContent === '102')!;
     expect(within(mine).getByTestId('marked-done-card')).toHaveTextContent(/^Marked done \d{1,2} Nov by you$/);
@@ -74,7 +74,7 @@ describe("a done batch's card", () => {
   });
 
   it('keeps the oldest line on an open card', async () => {
-    await mountView('Open');
+    await mountView('open');
     const [first] = screen.getAllByTestId('batch-card');
     expect(within(first).getByText('Oldest line')).toBeInTheDocument();
     expect(within(first).queryByTestId('marked-done-card')).toBeNull();

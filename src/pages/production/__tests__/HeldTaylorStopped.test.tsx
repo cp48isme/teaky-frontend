@@ -49,7 +49,7 @@ describe('Held and Taylor rows Taylor shows stopped', () => {
     const line = await screen.findByTestId('held-taylor-stopped');
     expect(line).toHaveTextContent('3 Taylor rows are not written: Taylor shows them cancelled or shipped.');
     expect(screen.getByRole('link', { name: 'See them on All Channel Orders' })).toHaveAttribute('href', '/production/orders');
-    expect(await screen.findByTestId('held-counts')).toHaveTextContent('0 held');
+    expect(await screen.findByTestId('held-counts')).toHaveTextContent('0 orders held');
     expect(screen.queryByText('W791')).toBeNull();
   });
 

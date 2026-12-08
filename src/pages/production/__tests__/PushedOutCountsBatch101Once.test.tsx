@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import BatchesPage from '../BatchesPage';
@@ -41,10 +42,15 @@ describe('Pushed out counts a batch in production with no Docket number once', (
     );
     const summary = await screen.findByTestId('pushed-out-summary');
     // 102 holds a Docket number; 103 was recorded, not sent, and is not in production.
-    expect(summary).toHaveTextContent('1 pushed out to DocketManager · 1 recorded, not sent (sending is off) · 1 in production, not sent');
+    expect(summary).toHaveTextContent('1 pushed out · 0 being pushed out · 1 recorded, not sent (sending is off)');
     const recordedRows = screen.getAllByTestId('recorded-not-sent-row');
     expect(recordedRows).toHaveLength(1);
     expect(recordedRows[0]).toHaveTextContent('103');
     expect(recordedRows[0]).not.toHaveTextContent('101');
+    // The third count's case (Fable, 8 Dec: row 13): 101, in production with no Docket number, is listed under On the floor in the server's words.
+    await userEvent.selectOptions(screen.getByRole('combobox'), 'on_the_floor');
+    const [onTheFloor] = screen.getAllByTestId('batch-card');
+    expect(within(onTheFloor).getByTestId('batch-number-link')).toHaveTextContent('101');
+    expect(within(onTheFloor).getByTestId('batch-card-state')).toHaveTextContent('On the floor at Press.');
   });
 });

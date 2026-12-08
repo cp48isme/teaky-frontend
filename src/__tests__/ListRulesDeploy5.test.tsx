@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import BatchesPage from '../pages/production/BatchesPage';
@@ -66,6 +67,7 @@ describe('the Batches list offers what the batch page offers (one rule)', () => 
   it('a batch whose only order is cancelled: no Push out, Half batch or Mark done on its card, and the sentence', async () => {
     rows = [batch({ changes_refused: ONLY_ORDER_CANCELLED, push_refused: ONLY_ORDER_CANCELLED, ...serverEveryOrderCancelled() })];
     mountList();
+    await userEvent.selectOptions(await screen.findByRole('combobox'), 'cancelled');
     expect(await screen.findByTestId('card-changes-refused')).toHaveTextContent(ONLY_ORDER_CANCELLED);
     expect(screen.queryByRole('button', { name: /Push out/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Half batch/ })).toBeNull();
@@ -127,7 +129,7 @@ describe('the Batches list offers what the batch page offers (one rule)', () => 
     mountList();
     const label = await screen.findByTestId('featured-label');
     const card = label.closest('[data-testid="batch-card"]') as HTMLElement;
-    expect(card).toHaveAttribute('aria-label', 'Batch 115: open');
+    expect(card).toHaveAttribute('aria-label', 'Batch 115: Open: 1 of 24.');
     expect(screen.getAllByTestId('featured-label')).toHaveLength(1);
     expect(nextToPush(rows)?.batch_number).toBe(115);
   });
@@ -138,7 +140,9 @@ describe('the Batches list offers what the batch page offers (one rule)', () => 
       batch({ unit_id: 'u-114', batch_number: 114, push_refused: ONE_CANCELLED }),
     ];
     mountList();
-    expect(await screen.findAllByTestId('batch-card')).toHaveLength(2);
+    // 113 left the working set: every order on it is cancelled, so the server lists it under Cancelled.
+    // 114 stays, but the server refuses its push (it carries a cancelled order), so it is not "Next to push".
+    expect(await screen.findAllByTestId('batch-card')).toHaveLength(1);
     expect(screen.queryByTestId('featured-label')).toBeNull();
     expect(nextToPush(rows)).toBeUndefined();
   });

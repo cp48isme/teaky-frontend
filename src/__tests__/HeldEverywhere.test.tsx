@@ -243,12 +243,12 @@ describe('a held batch reads as held on every screen', () => {
     vi.mocked(listBatches).mockResolvedValue([heldBatch, pushedOut]);
     renderAt('/production/batches', '/production/batches', <BatchesPage readOnly={false} />);
     const count = await screen.findByTestId('held-count');
-    expect(count).toHaveTextContent('1 held');
+    expect(count).toHaveTextContent('1 batch held');
     await userEvent.click(count);
     const notice = await screen.findByTestId('held-notice');
     expectHeldInWords(notice);
     expect(within(notice).getByTestId('held-release')).toBeInTheDocument();
-    expect(screen.getByRole('combobox')).toHaveValue('Held');
+    expect(screen.getByRole('combobox')).toHaveValue('held');
   });
 
   it('Batches: the held chip toggles off on a second tap (item 5, 7 Dec 2026)', async () => {
@@ -256,10 +256,10 @@ describe('a held batch reads as held on every screen', () => {
     renderAt('/production/batches', '/production/batches', <BatchesPage readOnly={false} />);
     const count = await screen.findByTestId('held-count');
     await userEvent.click(count);
-    expect(screen.getByRole('combobox')).toHaveValue('Held');
+    expect(screen.getByRole('combobox')).toHaveValue('held');
     expect(count).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(count);
-    expect(screen.getByRole('combobox')).toHaveValue('Open');
+    expect(screen.getByRole('combobox')).toHaveValue('working');
     expect(count).toHaveAttribute('aria-pressed', 'false');
   });
 
@@ -267,6 +267,7 @@ describe('a held batch reads as held on every screen', () => {
     vi.mocked(listBatches).mockResolvedValue([heldBatch, pushedOut]);
     renderAt('/production/batches', '/production/batches', <BatchesPage readOnly={false} />);
     await screen.findByTestId('held-count');
+    await userEvent.selectOptions(screen.getByRole('combobox'), 'open');
     await userEvent.type(screen.getByTestId('production-search'), String(pushedOut.batch_number));
     expect(await screen.findByTestId('hidden-by-filter')).toHaveTextContent('1 batch matches but is hidden by the Open filter.');
     expect(screen.queryByText(/No results for/)).toBeNull();
@@ -276,10 +277,11 @@ describe('a held batch reads as held on every screen', () => {
     vi.mocked(listBatches).mockResolvedValue([heldBatch, pushedOut]);
     renderAt('/production/batches', '/production/batches', <BatchesPage readOnly={false} />);
     await screen.findByTestId('held-count');
+    await userEvent.selectOptions(screen.getByRole('combobox'), 'open');
     await userEvent.type(screen.getByTestId('batch-number-filter'), '102');
     expect(await screen.findByTestId('hidden-by-filter')).toHaveTextContent('1 batch matches but is hidden by the Open filter.');
     await userEvent.click(screen.getByTestId('hidden-by-filter-clear'));
-    expect(screen.getByRole('combobox')).toHaveValue('All');
+    expect(screen.getByRole('combobox')).toHaveValue('all');
     expect(screen.queryByTestId('hidden-by-filter')).toBeNull();
   });
 
