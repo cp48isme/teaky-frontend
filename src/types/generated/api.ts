@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 2dd63e5a2f16b3ffd4f6a0ee19c041ce7abfcbe500dbdb5d30c39860027cc94e · backend ca31b4b16df92ac1678927e757abf6b673093938.
+// Document sha256 60d5575f75b6732121ea0fc7155656cede8953c642179cb05d00a1df9e936013 · backend 6f315f431569340dd76f7e8f990a7ff9846aecc7.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -5868,6 +5868,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/release-units/{unit_id}/lines/{line_item_id}/return-to-pool": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return Line To Pool
+         * @description Clayton, 8 Dec 2026 (list item 4 (a)): a line placed on a person's
+         *     note leaves the batch and goes back to the pool, held again for what the
+         *     note cleared, with a reason. The line's own order is checked for
+         *     cancellation in the service's transaction.
+         */
+        post: operations["return_line_to_pool_release_units__unit_id__lines__line_item_id__return_to_pool_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/release-units/{unit_id}/link": {
         parameters: {
             query?: never;
@@ -8121,6 +8144,8 @@ export interface components {
              * @default 0
              */
             lines_with_art: number;
+            /** Note Placed */
+            note_placed?: components["schemas"]["NotePlacedLine"][];
             /** Push Refused */
             push_refused?: string | null;
             sheet?: components["schemas"]["BatchPageFile"] | null;
@@ -12868,6 +12893,58 @@ export interface components {
              */
             organization_id: string;
         };
+        /**
+         * NotePlacedLine
+         * @description A line placed on a batch on a person's note (W12, Clayton 7 Dec 2026):
+         *     an art or ship-to hold a person cleared, honoured by the placer while the
+         *     fact is unchanged. The floor reads it where it works: the batch page, the
+         *     job ticket, the station card, push-out's confirm page.
+         */
+        NotePlacedLine: {
+            /** Cleared At */
+            cleared_at?: string | null;
+            /** Cleared By */
+            cleared_by?: string | null;
+            /**
+             * Line Item Id
+             * Format: uuid
+             */
+            line_item_id: string;
+            /**
+             * No Art File
+             * @default false
+             */
+            no_art_file: boolean;
+            /** Note */
+            note?: string | null;
+            /** Order Number */
+            order_number: string;
+            /**
+             * Other Order Lines On Batch
+             * @default 0
+             */
+            other_order_lines_on_batch: number;
+            /**
+             * Other Orders Waiting In Pool
+             * @default 0
+             */
+            other_orders_waiting_in_pool: number;
+            reason: components["schemas"]["HoldReason"];
+            /**
+             * Return Empties Batch
+             * @default false
+             */
+            return_empties_batch: boolean;
+            /**
+             * Return To Pool Offered
+             * @default false
+             */
+            return_to_pool_offered: boolean;
+            /** Sentence */
+            sentence: string;
+            /** What */
+            what: string;
+        };
         /** NoteRequest */
         NoteRequest: {
             /** Text */
@@ -14224,6 +14301,8 @@ export interface components {
              * @default
              */
             customer: string;
+            /** Differs From Written */
+            differs_from_written?: components["schemas"]["PoolWrittenDifference"][];
             /** Held By */
             held_by?: string[];
             /**
@@ -14281,6 +14360,20 @@ export interface components {
              * @default
              */
             taylor_updated: string;
+        };
+        /**
+         * PoolWrittenDifference
+         * @description W17 (Clayton, 7 Dec 2026): one field where Taylor's latest pull differs
+         *     from the order line already written. Shown for a person; the written line
+         *     is never changed by a pull.
+         */
+        PoolWrittenDifference: {
+            /** Field */
+            field: string;
+            /** Taylor */
+            taylor: string;
+            /** Written */
+            written: string;
         };
         /** Portal */
         Portal: {
@@ -16204,6 +16297,8 @@ export interface components {
             lines: number;
             /** Lines Moved */
             lines_moved?: components["schemas"]["MovedLineFact"][];
+            /** Note Placed */
+            note_placed?: components["schemas"]["NotePlacedLine"][];
             /** Orders */
             orders: number;
             payload?: components["schemas"]["DocketPayload"] | null;
@@ -16923,6 +17018,60 @@ export interface components {
             message: string;
             /** @default resolved */
             status: components["schemas"]["EscalationStatus"];
+        };
+        /**
+         * ReturnToPoolRequest
+         * @description A person returns a line placed on a note to the pool (Clayton, 8 Dec
+         *     2026, item 4 (a)); the reason is required and is the audit row's.
+         */
+        ReturnToPoolRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * ReturnToPoolResult
+         * @description What the return did: the line left the batch (every part of a split
+         *     line), the person's clear was taken back, and the line is held again on
+         *     what the note had cleared. ``lines_returned`` also names every line the
+         *     placer's run returned to the pool with it: its order-mates (an order is
+         *     placed whole), and any line of another order that run held.
+         */
+        ReturnToPoolResult: {
+            /**
+             * Batch Closed
+             * @default false
+             */
+            batch_closed: boolean;
+            /** Batch Number */
+            batch_number: number;
+            /** Holds Opened */
+            holds_opened?: components["schemas"]["HoldReason"][];
+            /**
+             * Line Item Id
+             * Format: uuid
+             */
+            line_item_id: string;
+            /**
+             * Lines Placed
+             * @default 0
+             */
+            lines_placed: number;
+            /** Lines Returned */
+            lines_returned?: string[];
+            /** Order Number */
+            order_number: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Returned At
+             * Format: date-time
+             */
+            returned_at: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
         };
         /** RevenueDataPoint */
         RevenueDataPoint: {
@@ -18193,6 +18342,8 @@ export interface components {
              * @default false
              */
             needs_attention: boolean;
+            /** Note Placed */
+            note_placed?: components["schemas"]["NotePlacedLine"][];
             /** Since */
             since?: string | null;
             /**
@@ -29634,6 +29785,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReleaseUnit"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    return_line_to_pool_release_units__unit_id__lines__line_item_id__return_to_pool_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_item_id: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnToPoolRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnToPoolResult"];
                 };
             };
             /** @description Validation Error */

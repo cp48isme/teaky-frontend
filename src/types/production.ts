@@ -230,6 +230,10 @@ export interface TaylorPoolLine {
    * canonical_error is the sentence. Absent from an older backend. */
   taylor_status?: string | null;
   taylor_stop?: 'cancelled' | 'shipped' | null;
+  /** W17 (Clayton, 7 Dec 2026): where Taylor's latest pull differs from the
+   * order line already written (product, quantity, pack). A pull never
+   * changes the written line; a person decides. Absent from an older backend. */
+  differs_from_written?: { field: string; taylor: string; written: string }[];
 }
 
 /** The spec library (board 5): where a product's stock came from. */

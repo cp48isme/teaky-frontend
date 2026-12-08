@@ -48,6 +48,29 @@ export interface OrderRow {
   orderId: string | null;
   /** The order's tags (Andrew, 17 Nov 2026): the include/exclude chips read these. */
   tags: string[];
+  /** W17 (Clayton, 7 Dec 2026): Taylor's latest pull differs from what was
+   * written; said in words for a person. Never applied to the order. */
+  taylorDiff?: string;
+}
+
+/** W17: "Taylor now shows quantity 7 (written 5)" for a written line whose
+ * latest pull differs; null when it matches or the backend does not say. */
+export function taylorDiffSentence(
+  diffs: TaylorPoolLine['differs_from_written'],
+): string | null {
+  if (!diffs || diffs.length === 0) return null;
+  const parts = diffs.map((d) => `${d.field} ${d.taylor} (written ${d.written})`);
+  return `Taylor now shows ${parts.join(', ')}. The order is unchanged; check and correct it by hand if needed.`;
+}
+
+/** W17: line id of a written pool row → its sentence. */
+export function taylorDiffsByLine(lines: TaylorPoolLine[]): Map<string, string> {
+  const byLine = new Map<string, string>();
+  for (const l of lines) {
+    const sentence = taylorDiffSentence(l.differs_from_written);
+    if (l.line_item_id && sentence) byLine.set(l.line_item_id, sentence);
+  }
+  return byLine;
 }
 
 type SortKey = keyof Pick<OrderRow, 'received' | 'age' | 'channel' | 'lane' | 'order' | 'customer' | 'product' | 'slots' | 'stock' | 'status' | 'batch'>;
@@ -316,10 +339,13 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
   // One pool (9 Nov 2026): a Taylor PO is an order (channel 'taylor') whose
   // lines are pool lines, so every row comes from the orders; the raw Taylor
   // record is read only for the latency tile and for lines not yet written.
-  const all = useMemo(
-    () => [...rowsFromOrders(orders, batches, now, heldLinesOf(queue)), ...rowsFromTaylor(readOnly ? taylor : taylor.filter((l) => l.canonical_state !== 'written'), now)],
-    [orders, batches, taylor, now, readOnly, queue],
-  );
+  const all = useMemo(() => {
+    const diffs = taylorDiffsByLine(taylor);
+    const fromOrders = rowsFromOrders(orders, batches, now, heldLinesOf(queue)).map((r) =>
+      diffs.has(r.id) ? { ...r, taylorDiff: diffs.get(r.id) } : r,
+    );
+    return [...fromOrders, ...rowsFromTaylor(readOnly ? taylor : taylor.filter((l) => l.canonical_state !== 'written'), now)];
+  }, [orders, batches, taylor, now, readOnly, queue]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return all.filter((r) => {
@@ -505,6 +531,11 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
                 <td style={{ ...tdStyle, ...(r.stock || r.lane === 'stocked_goods' ? {} : { color: 'var(--sg-danger)' }) }}>{r.lane === 'stocked_goods' ? '—' : r.stock || 'unknown'}</td>
                 <td style={tdStyle}>
                   <span style={{ ...pill, ...STATUS_PILL[r.statusKind] }}>{r.status}</span>
+                  {r.taylorDiff ? (
+                    <div data-testid="taylor-diff" style={{ fontSize: 12, color: 'var(--sg-danger)', marginTop: 4 }}>
+                      {r.taylorDiff}
+                    </div>
+                  ) : null}
                 </td>
                 <td style={tdStyle}>
                   {r.batch != null ? (
