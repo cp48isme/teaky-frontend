@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 7e31bd3fa00c5c4a8cd19ffcf1d9e722d49879a6367858a007f1c5c126a686a8 · backend a94617dedc97b641a7253715f9b04454cf1aaf77.
+// Document sha256 1a8dd8f9b8f02ccb5dbc384160c852423663aa8e9ba0cd461cfb624b118d2ed1 · backend 7d03b3468b2f4240618ef3f2891e1903c76fadc6.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -7990,6 +7990,11 @@ export interface components {
             closed_to_placement?: string | null;
             /** Docket Number */
             docket_number?: string | null;
+            /**
+             * Empty
+             * @default false
+             */
+            empty: boolean;
             /** Fill Candidates */
             fill_candidates?: components["schemas"]["FillCandidateSummary"][];
             /**
