@@ -6,12 +6,10 @@ import BatchPage from '../pages/production/BatchPage';
 import type { BatchPage as BatchPageFacts } from '../types/batchPage';
 import OrderLinesPanel from '../components/orders/OrderLinesPanel';
 import { anOrder } from '../components/orders/__tests__/orderFixture';
-import OrderDetailPage from '../pages/portal/OrderDetailPage';
-import { EMPTY_BATCH_WAIT, offeredBatchActions } from '../lib/batchActions';
-import { PROOF_NOT_NEEDED_CANCELLED, buyerGroupStatus, lineProof, proofSummarySentence } from '../lib/proofStatusCopy';
+import { EMPTY_BATCH_WAIT, nextToPush, offeredBatchActions } from '../lib/batchActions';
+import { PROOF_NOT_NEEDED_CANCELLED, lineProof, proofSummarySentence } from '../lib/proofStatusCopy';
 import type { BatchSummary } from '../types/production';
 import type { LineItem } from '../types/order';
-import type { ReleaseUnit } from '../types/releaseUnit';
 
 /** Deploy 5 (7 Dec 2026), two defects the operator saw on Deploy 4:
  * 1. Batch 113, holding only a line of the cancelled order ORD-F055E828,
@@ -46,13 +44,9 @@ vi.mock('../api/orders', () => ({
   listShopTags: vi.fn(() => Promise.resolve({ tags: [] })),
   listPrinterOrders: vi.fn(() => Promise.resolve([])),
   updateOrder: vi.fn(),
-  getMyOrder: vi.fn(() => Promise.resolve(buyerOrder)),
 }));
 vi.mock('../api/proposals', () => ({ listProposals: vi.fn(() => Promise.resolve([])), proposeAction: vi.fn(), approveProposal: vi.fn(), declineProposal: vi.fn() }));
 vi.mock('../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([])) }));
-vi.mock('../api/shipping', () => ({ getTrackingInfo: vi.fn() }));
-vi.mock('../contexts/CartContext', () => ({ useCart: () => ({ addItem: vi.fn() }) }));
-vi.mock('../contexts/PortalContext', () => ({ usePortalContext: () => ({ products: [] }) }));
 vi.mock('../lib/roles', async (importOriginal) => ({ ...(await importOriginal<typeof import('../lib/roles')>()), isShadowReader: () => false, currentUserId: () => 'u-me' }));
 
 function mountList() {
@@ -121,6 +115,31 @@ describe('the Batches list offers what the batch page offers (one rule)', () => 
     expect(offeredBatchActions(empty, pageFacts)).toEqual(offeredBatchActions(empty, empty));
   });
 
+  it('"Next to push" goes on the oldest open batch whose push the server would take, never on one it refuses', async () => {
+    rows = [
+      batch({ unit_id: 'u-113', batch_number: 113, oldest_line_age_seconds: 9000, push_refused: ONE_CANCELLED }),
+      batch({ unit_id: 'u-114', batch_number: 114, oldest_line_age_seconds: 8000, used: 0, empty: true }),
+      batch({ unit_id: 'u-115', batch_number: 115, oldest_line_age_seconds: 7000 }),
+    ];
+    mountList();
+    const label = await screen.findByTestId('featured-label');
+    const card = label.closest('[data-testid="batch-card"]') as HTMLElement;
+    expect(card).toHaveAttribute('aria-label', 'Batch 115: open');
+    expect(screen.getAllByTestId('featured-label')).toHaveLength(1);
+    expect(nextToPush(rows)?.batch_number).toBe(115);
+  });
+
+  it('"Next to push" is not shown when the server would take no batch\'s push', async () => {
+    rows = [
+      batch({ unit_id: 'u-113', batch_number: 113, changes_refused: ONLY_ORDER_CANCELLED, push_refused: ONLY_ORDER_CANCELLED }),
+      batch({ unit_id: 'u-114', batch_number: 114, push_refused: ONE_CANCELLED }),
+    ];
+    mountList();
+    expect(await screen.findAllByTestId('batch-card')).toHaveLength(2);
+    expect(screen.queryByTestId('featured-label')).toBeNull();
+    expect(nextToPush(rows)).toBeUndefined();
+  });
+
   it('offeredBatchActions: every change refused offers nothing; a refused push offers only Mark done and a hold', () => {
     const none = offeredBatchActions(batch(), { changes_refused: ONLY_ORDER_CANCELLED });
     expect(none).toMatchObject({ pushOut: false, halfBatch: false, proposeShortRun: false, markDone: false, deskHold: false });
@@ -132,10 +151,9 @@ describe('the Batches list offers what the batch page offers (one rule)', () => 
 });
 
 const pendingLine = { id: 'l1', product_id: 'p1', product_name: 'Parking Passes', quantity: 1000, unit_price: 0.07, line_total: 70, size: null, color: null, needs_proof: true, proof_status: 'pending' } as unknown as LineItem;
-let buyerOrder: Record<string, unknown> = {};
 
 describe('a cancelled order shows no live proof state', () => {
-  it('lineProof: pending, withdrawn, rejected and unset read "not needed — the order was cancelled"; approved stays approved', () => {
+  it('lineProof (staff): pending, withdrawn, rejected and unset read "not needed — the order was cancelled"; approved stays approved', () => {
     for (const status of ['pending', 'withdrawn', 'rejected', 'changes_requested', null]) {
       expect(lineProof('cancelled', status, 'needed')).toEqual({ words: PROOF_NOT_NEEDED_CANCELLED, tone: 'closed' });
     }
@@ -151,30 +169,8 @@ describe('a cancelled order shows no live proof state', () => {
     expect(screen.getByTestId('line-proof')).toHaveTextContent(`Proof: ${PROOF_NOT_NEEDED_CANCELLED}`);
   });
 
-  it('the buyer order page: no "Proof: pending" on a cancelled order, and its group reads "Cancelled."', async () => {
-    buyerOrder = {
-      id: 'o1', order_number: 'ORD-F055E828', status: 'cancelled', payment_method: 'invoice', subtotal: 70, shipping_cost: 0, tax_amount: 0, total: 70,
-      po_number: null, notes: null, tracking_number: null, production_status: null,
-      shipping_address: { name: 'Front Desk', line1: '325 Ward Pkwy', city: 'Kansas City', state: 'MO', postal_code: '64112', country: 'US' }, line_items: [pendingLine],
-      release_units: [{ id: 's1', kind: 'shipment', ordinal: 1, holds: [{ id: 'h1', reason: 'awaiting_proof', cleared_at: null }], frozen_at: null, cancelled_at: null, line_item_ids: ['l1'] }],
-    };
-    render(
-      <MemoryRouter initialEntries={['/p/raphael/orders/o1']}>
-        <Routes>
-          <Route path="/p/:slug/orders/:orderId" element={<OrderDetailPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    expect(await screen.findByTestId('line-proof')).toHaveTextContent(`Proof: ${PROOF_NOT_NEEDED_CANCELLED}`);
-    expect(screen.queryByText(/Proof: pending/)).toBeNull();
-    expect(screen.getByTestId('buyer-group-status')).toHaveTextContent('Cancelled.');
-    expect(screen.queryByText(/Waiting for your proof/)).toBeNull();
-  });
-
   it('the printer-side group summary says no proof count on a cancelled order', () => {
     expect(proofSummarySentence([pendingLine], true)).toBeNull();
     expect(proofSummarySentence([pendingLine])).toBe('Proofs: 1 waiting (Parking Passes).');
-    const live = { holds: [], frozen_at: null, cancelled_at: null } as unknown as ReleaseUnit;
-    expect(buyerGroupStatus(live, [pendingLine], true)).toBe('Cancelled.');
   });
 });

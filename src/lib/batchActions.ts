@@ -58,6 +58,20 @@ export interface OfferedBatchActions {
   deskHold: boolean;
 }
 
+/** Fable on fe #202 (7 Dec 2026): a batch whose push-out the server would
+ * take — no refusal sentence for a push, and not empty. Only such a batch is
+ * labelled "Next to push". */
+export function serverTakesPush(b: BatchSummary): boolean {
+  return !batchRefusals(b).push && !b.empty && !b.cancelled && !b.marked_done_at;
+}
+
+/** The batch the Batches page labels "Next to push": the first (oldest, in
+ * the oldest-first order) whose push the server would take; none when no
+ * batch qualifies, so the label is never on a batch it would refuse. */
+export function nextToPush(shown: BatchSummary[]): BatchSummary | undefined {
+  return shown.find(serverTakesPush);
+}
+
 /** What the path strip says the batch waits on, when the batch's own
  * state says it better than its path (an empty open batch); else undefined. */
 export function batchWaitingOverride(b: BatchSummary): string | undefined {

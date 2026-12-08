@@ -11,7 +11,7 @@ import BatchesTable from '../../components/production/BatchesTable';
 import PathStrip from '../../components/production/PathStrip';
 import HeldNotice from '../../components/production/HeldNotice';
 import { batchLevelHolds, isHeld } from '../../lib/holds';
-import { HALF_CAPACITY, HALF_SHEETS, batchWaitingOverride, halfBatchOffered, offeredBatchActions } from '../../lib/batchActions';
+import { HALF_CAPACITY, HALF_SHEETS, batchWaitingOverride, halfBatchOffered, nextToPush, offeredBatchActions } from '../../lib/batchActions';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import { matchesSearch } from '../../lib/productionSearch';
 import { hiddenByFilters, sortBatches, type SortKey, pastPushOut } from '../../lib/batchesList';
@@ -203,7 +203,11 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
     });
   }, [batches, bySection, search, numberFilter, matchesTyped, tagFilter, show]);
   const nextNumber = batches.reduce((m, b) => Math.max(m, b.batch_number), 0) + 1;
-  const [first, ...rest] = shown;
+  // Fable on fe #202: "Next to push" goes on the oldest open batch whose
+  // push the server would take; with none, no card carries the label.
+  const featuring = show === 'Open' && sort.key === 'oldest';
+  const featured = featuring ? nextToPush(shown) : undefined;
+  const [first, ...rest] = featured ? [featured, ...shown.filter((b) => b !== featured)] : shown;
   // Fable on fe #189: when the filter is hiding the matches, that line says so; "No results" would contradict it.
   const emptyText = hidden ? '' : search.trim() ? `No results for "${search.trim()}"` : 'No batches to show.';
   // Proposals (dispatch 17–18 Nov 2026, item 1): every open batch is a target (a short run, mark done).
@@ -303,7 +307,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
       {view === 'list' ? (
         <BatchesTable batches={shown} readOnly={readOnly} emptyText={emptyText} shopTags={shopTags} onTagsWritten={loadBatches} onReleased={loadBatches} sort={sort} onSort={(key) => setSort((s) => (s.key === key ? { key, direction: s.direction === 'asc' ? 'desc' : 'asc' } : { key, direction: key === 'oldest' || key === 'batch' ? 'desc' : 'asc' }))} />
       ) : null}
-      {view === 'cards' && first ? <BatchCard batch={first} featured={show === 'Open' && sort.key === 'oldest'} readOnly={readOnly} refusal={cardRefusals[first.unit_id]} onOpen={() => navigate(`/production/batches/${first.unit_id}`)} onPushOut={() => navigate(`/production/batches/${first.unit_id}/push-out`)} onHalfBatch={() => halfBatch(first)} onMarkDone={() => setMarkingDone(first)} onReleased={loadBatches} /> : view === 'cards' ? <div style={{ color: 'var(--sg-muted)' }} data-testid="no-batches">{emptyText}</div> : null}
+      {view === 'cards' && first ? <BatchCard batch={first} featured={featured !== undefined && first === featured} readOnly={readOnly} refusal={cardRefusals[first.unit_id]} onOpen={() => navigate(`/production/batches/${first.unit_id}`)} onPushOut={() => navigate(`/production/batches/${first.unit_id}/push-out`)} onHalfBatch={() => halfBatch(first)} onMarkDone={() => setMarkingDone(first)} onReleased={loadBatches} /> : view === 'cards' ? <div style={{ color: 'var(--sg-muted)' }} data-testid="no-batches">{emptyText}</div> : null}
       {view === 'cards' && rest.length ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
           {rest.map((b) => (
