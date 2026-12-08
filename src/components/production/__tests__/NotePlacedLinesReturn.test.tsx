@@ -82,7 +82,7 @@ describe('returnedText', () => {
     expect(
       returnedText({
         unit_id: 'u-7', batch_number: 7, line_item_id: 'l1', order_number: 'W7001', reason: 'r', returned_at: '2026-12-08T15:00:00Z',
-        holds_opened: ['art_missing'], lines_returned: ['l1'], lines_placed: 0,
+        holds_opened: ['art_missing'], lines_returned: ['l1'], lines_placed: 0, batch_closed: false,
       }),
     ).toBe("W7001's line is back in the pool from batch 7, held again: no art file yet.");
   });

@@ -20,7 +20,9 @@ export function returnedText(result: ReturnToPoolResult): string {
     return words.charAt(0).toLowerCase() + words.slice(1);
   });
   const held = holds.length ? `held again: ${holds.join('; ')}.` : 'held again for what its note had cleared.';
-  return `${result.order_number}'s line is back in the pool from batch ${result.batch_number}, ${held}${mates}`;
+  // Fable, 8 Dec 2026 (tier 2): the server says when the return left the batch empty and closed it.
+  const closed = result.batch_closed ? ` Batch ${result.batch_number} is now empty and was closed.` : '';
+  return `${result.order_number}'s line is back in the pool from batch ${result.batch_number}, ${held}${mates}${closed}`;
 }
 
 /** Fable on #430 (a) and item 1: what the return takes with it, said before
@@ -33,7 +35,8 @@ export function goesWithItText(row: NotePlacedLine, batchNumber?: number | null)
   const others = row.other_order_lines_on_batch ?? 0;
   const parts: string[] = [];
   if (others > 0) parts.push(`${others} more line${others === 1 ? '' : 's'} of this order go${others === 1 ? 'es' : ''} back with it.`);
-  if (row.return_empties_batch) parts.push(batchNumber != null ? `This empties batch ${batchNumber}.` : 'This empties the batch.');
+  // Fable, 8 Dec 2026 (tier 2): a batch the return empties is closed (retired).
+  if (row.return_empties_batch) parts.push(batchNumber != null ? `This empties batch ${batchNumber}; it will be closed.` : 'This empties the batch; it will be closed.');
   const waiting = row.other_orders_waiting_in_pool ?? 0;
   if (waiting > 0) parts.push(`Lines of ${waiting} other order${waiting === 1 ? '' : 's'} are waiting to be placed and may move when the placer runs.`);
   return parts.join(' ');

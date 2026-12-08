@@ -20,16 +20,17 @@ const row = (extra: Partial<NotePlacedLine>): NotePlacedLine => ({
 });
 
 const result = (extra: Partial<ReturnToPoolResult>): ReturnToPoolResult => ({
+  batch_closed: false,
   unit_id: 'u-7', batch_number: 7, line_item_id: 'l1', order_number: 'W7001', reason: 'r', returned_at: '2026-12-08T15:00:00Z',
   holds_opened: ['art_missing'], lines_returned: ['l1'], lines_placed: 0, ...extra,
-});
+}) as ReturnToPoolResult;
 
 describe('what goes back with the line, said before the click', () => {
   it('names the order-mates and the emptied batch in the confirm', async () => {
     render(<NotePlacedLines rows={[row({ other_order_lines_on_batch: 2, return_empties_batch: true })]} unitId="u-7" batchNumber={7} onReturned={vi.fn()} />);
     expect(screen.queryByTestId('return-to-pool-goes-with-it')).toBeNull();
     await userEvent.click(screen.getByTestId('return-to-pool-open'));
-    expect(screen.getByTestId('return-to-pool-goes-with-it')).toHaveTextContent('2 more lines of this order go back with it. This empties batch 7.');
+    expect(screen.getByTestId('return-to-pool-goes-with-it')).toHaveTextContent('2 more lines of this order go back with it. This empties batch 7; it will be closed.');
   });
 
   it('says nothing more when the line goes back alone and the batch keeps other lines', async () => {
@@ -41,7 +42,7 @@ describe('what goes back with the line, said before the click', () => {
 
   it('reads each fact on its own, and says nothing for an older backend', () => {
     expect(goesWithItText(row({ other_order_lines_on_batch: 1, return_empties_batch: false }), 7)).toBe('1 more line of this order goes back with it.');
-    expect(goesWithItText(row({ other_order_lines_on_batch: 0, return_empties_batch: true }), 12)).toBe('This empties batch 12.');
+    expect(goesWithItText(row({ other_order_lines_on_batch: 0, return_empties_batch: true }), 12)).toBe('This empties batch 12; it will be closed.');
     expect(goesWithItText(row({}), 7)).toBe('');
   });
 
