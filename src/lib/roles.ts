@@ -32,6 +32,15 @@ export function isShadowReader(roles: string[] = currentRoles()): boolean {
  * only mirrors it for rendering before GET /auth/me has answered. */
 const PRODUCTION_ROLES = new Set(['super_admin', 'printer_admin']);
 
+/** Roles that hold production:rules in the backend's auth/permissions.py:
+ * super_admin (every permission) and printer_admin. Mirrored here only to
+ * decide what to render; the server refuses everyone else (403). */
+const PRODUCTION_RULES_ROLES = new Set(['super_admin', 'printer_admin']);
+
+export function hasProductionRules(roles: string[] = currentRoles()): boolean {
+  return roles.some((r) => PRODUCTION_RULES_ROLES.has(r));
+}
+
 /** Walk t07/t09 (20 Nov 2026): a role with a floor grant — staff who may act
  * on production (order:release), or the read-only shadow reader
  * (production:shadow_read) — gets Production in the admin sidebar. Once

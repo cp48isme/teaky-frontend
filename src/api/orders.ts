@@ -2,6 +2,8 @@ import { getAccessToken } from './client';
 import { apiRequest } from './client';
 import type {
   CancelOrderRequest,
+  FinishCancelRequest,
+  FinishCancelResult,
   LinkDocketManagerOrderRequest,
   MarkShippedRequest,
   CreateOrderFromCartRequest,
@@ -137,6 +139,20 @@ export async function cancelOrder(
   data: CancelOrderRequest,
 ): Promise<Order> {
   return apiRequest<Order>(`/orders/${orderId}/cancel`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+/** Finish cancelling an order cancelled before the one cancel path (backend
+ * S4/L11, permission production:rules): confirm false returns the plan and
+ * writes nothing; confirm true shuts down what is left, audited with the
+ * reason. 409 when the order isn't cancelled or nothing is left. */
+export async function finishCancelOrder(
+  orderId: string,
+  data: FinishCancelRequest,
+): Promise<FinishCancelResult> {
+  return apiRequest<FinishCancelResult>(`/orders/${orderId}/finish-cancel`, {
     method: 'POST',
     body: JSON.stringify(data),
   });

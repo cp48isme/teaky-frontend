@@ -11,6 +11,7 @@ import { KIND_LABEL, factsText, nameOf, refusalWords, type TargetNames } from '.
 import type { ActionProposal, ActionProposalKind, ActionProposalTarget, PushAloneReason } from '../../types/proposals';
 import ActionResult from './ActionResult';
 import { PROPOSALS_CHANGED_EVENT } from '../../lib/proposalsEvents';
+import { keptBatchSentence, keptBatchesOf } from '../../lib/cancelCopy';
 
 /** The four proposal actions of #259 on the screens Andrew has (dispatch
  * 17–18 Nov 2026, item 1): propose with a reason, approve, decline (or
@@ -21,6 +22,25 @@ import { PROPOSALS_CHANGED_EVENT } from '../../lib/proposalsEvents';
  *
  * Role-gated as the API is: every proposals route is production:rules, so a
  * read-only sign-in (shadow_reader) fetches nothing here and sees no action. */
+
+/** An approved proposal's notice, with one sentence per batch past push-out
+ * that kept the line (a void's `recorded_against_pushed`, on the proposal's
+ * result). */
+export function withKeptBatches(done: string, approved: unknown): ReactNode {
+  const result = approved && typeof approved === 'object' ? (approved as { result?: unknown }).result : null;
+  const kept = keptBatchesOf(result);
+  if (!kept.length) return done;
+  return (
+    <>
+      {done}
+      {kept.map((b) => (
+        <span key={b.unit_id} style={{ display: 'block' }} data-testid="void-kept-batch">
+          {keptBatchSentence(b)}
+        </span>
+      ))}
+    </>
+  );
+}
 
 export interface ProposalTarget {
   target_kind: ActionProposalTarget;
@@ -348,13 +368,13 @@ export default function ProposalsPanel({ targets, readOnly = false, focusTargetI
   // A refusal is shown beside the button that was pressed — on the form for a
   // propose, on the card for a decision — in words (dispatch 27 Nov 2026
   // evening, A); the panel's top alert is for a load that failed.
-  async function run(key: string, fn: () => Promise<unknown>, done: ReactNode, target?: ProposalTarget): Promise<boolean> {
+  async function run(key: string, fn: () => Promise<unknown>, done: ReactNode | ((answer: unknown) => ReactNode), target?: ProposalTarget): Promise<boolean> {
     setBusy(key);
     setNotice(null);
     setRefusals((m) => (key in m ? Object.fromEntries(Object.entries(m).filter(([k]) => k !== key)) : m));
     try {
-      await fn();
-      setNotice(done);
+      const answer = await fn();
+      setNotice(typeof done === 'function' ? done(answer) : done);
       // One home (overnight dispatch 26 Nov 2026, item 3): a decision shows on
       // the card in place — the card stays where it was, now wearing its
       // status, instead of vanishing behind the decided toggle.
@@ -498,7 +518,8 @@ export default function ProposalsPanel({ targets, readOnly = false, focusTargetI
           busy={busy === p.id}
           onApprove={(note) => {
             const done = `${KIND_LABEL[p.kind]} for ${nameOf(p.facts, targetNames)}: approved and applied.`;
-            run(p.id, () => approveProposal(p.id, note), done).then((ok) => ok && afterApproved(p, done));
+            // Fable on #434: a void that left a line on a closed batch says so.
+            run(p.id, () => approveProposal(p.id, note), (answer) => withKeptBatches(done, answer)).then((ok) => ok && afterApproved(p, done));
           }}
           onDecline={(note) => run(p.id, () => declineProposal(p.id, note), `${KIND_LABEL[p.kind]} for ${nameOf(p.facts, targetNames)}: ${me && p.proposed_by === me ? 'withdrawn' : 'declined'}.`)}
         />
