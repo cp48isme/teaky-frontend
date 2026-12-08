@@ -24,6 +24,8 @@ export const HOLD_REASON_WORDS: Record<string, string> = {
   needs_config: 'DocketManager setup missing',
   // Backend #416 (7 Dec 2026): Taylor's own page shows the PO cancelled or shipped.
   channel_stopped: 'Taylor shows this PO stopped',
+  // Backend F7 (7 Dec 2026): the order was placed but its tax could not be calculated.
+  tax_not_calculated: 'Tax could not be calculated',
 };
 
 export function holdReasonWords(reason: string): string {
@@ -78,6 +80,10 @@ export function holdFix(hold: Pick<OpenHold, 'reason' | 'order_id'>): HoldFix | 
       return { text: 'The buyer approves the proof; open the order to see it.', href: order };
     case 'needs_price':
       return { text: 'Price the line on Held.', href: '/production/held' };
+    case 'tax_not_calculated':
+      // Backend F7: placed, never refused; a person checks the tax and releases the hold with a note.
+      // Clayton 16:05: settled only by recalculating, entering the tax, or marking it tax-exempt.
+      return { text: 'Settle the tax on the order: recalculate, enter it, or mark it tax-exempt.', href: order ? `${order}#order-tax` : null };
     case 'channel_stopped':
       // Backend #416: never voided automatically; a person cancels the order or releases the hold with a reason.
       return { text: 'Check Taylor; cancel the order, or release the hold with a note if it should still print.', href: order };

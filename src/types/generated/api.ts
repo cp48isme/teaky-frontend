@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 1a8dd8f9b8f02ccb5dbc384160c852423663aa8e9ba0cd461cfb624b118d2ed1 · backend 7d03b3468b2f4240618ef3f2891e1903c76fadc6.
+// Document sha256 5eb22b932330a4d98a74be66d60fbd55a9e0ec004c8a97533d4a7453243562f3 · backend b5ddd5bbdd7c38be21b388679aa97f2f19059ae0.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -3386,6 +3386,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{order_id}/follow-ups/{key}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Follow Up Done
+         * @description W6 (Clayton, 7 Dec 2026): close a staff follow-up on an order, such as
+         *     "payment to settle" or "cancel it in DocketManager by hand", with a
+         *     reason; audited. Not the cancelled guard: these tasks live on cancelled
+         *     orders, and closing one changes nothing else.
+         */
+        post: operations["mark_follow_up_done_orders__order_id__follow_ups__key__done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{order_id}/invoice": {
         parameters: {
             query?: never;
@@ -3662,6 +3685,28 @@ export interface paths {
          *     boundary via order_repo's tenant WHERE.
          */
         patch: operations["update_order_status_orders__order_id__status_patch"];
+        trace?: never;
+    };
+    "/orders/{order_id}/tax/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle Order Tax
+         * @description Clayton, 7 Dec 2026 16:05: a "tax could not be calculated" hold clears
+         *     only when the tax is settled: recalculate, enter the tax (with a reason),
+         *     or mark the order tax-exempt (with a reason). Audited.
+         */
+        post: operations["settle_order_tax_orders__order_id__tax_settle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/orders/{order_id}/void": {
@@ -9018,6 +9063,12 @@ export interface components {
              * @default false
              */
             done: boolean;
+            /** Done At */
+            done_at?: string | null;
+            /** Done By Id */
+            done_by_id?: string | null;
+            /** Done Reason */
+            done_reason?: string | null;
             key: components["schemas"]["ChannelFollowUpKey"];
             /** Text */
             text: string;
@@ -9028,7 +9079,7 @@ export interface components {
          *     2026). Recorded, never automated.
          * @enum {string}
          */
-        ChannelFollowUpKey: "submit_shipment_information";
+        ChannelFollowUpKey: "submit_shipment_information" | "settle_payment" | "cancel_in_docketmanager";
         /**
          * ClearHoldRequest
          * @description A hold cleared by a person. ``from_floor`` is set by the floor's Release
@@ -11250,7 +11301,7 @@ export interface components {
          * @description Why a line (and so both of its units) cannot go forward now (H v3 §6).
          * @enum {string}
          */
-        HoldReason: "awaiting_proof" | "lead_time_band_missing" | "batch_pending" | "person_hold" | "stock_unknown" | "stock_mixed" | "exceeds_capacity" | "art_missing" | "art_ambiguous" | "art_preflight" | "class_unknown" | "needs_price" | "ship_to_incomplete" | "ship_to_unparsed" | "needs_config" | "channel_stopped";
+        HoldReason: "awaiting_proof" | "lead_time_band_missing" | "batch_pending" | "person_hold" | "stock_unknown" | "stock_mixed" | "exceeds_capacity" | "art_missing" | "art_ambiguous" | "art_preflight" | "class_unknown" | "needs_price" | "ship_to_incomplete" | "ship_to_unparsed" | "needs_config" | "channel_stopped" | "tax_not_calculated";
         /**
          * HoldResolution
          * @description E.3 for every reason: who approved and HOW, not merely who clicked;
@@ -12060,6 +12111,15 @@ export interface components {
             unit_id: string;
         };
         /**
+         * MarkFollowUpDoneRequest
+         * @description Close a staff follow-up on an order (W6, 7 Dec 2026): a reason is
+         *     required, e.g. "refunded by hand in Stripe" or "cancelled in Docket".
+         */
+        MarkFollowUpDoneRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
          * MarkPickedRequest
          * @description Two steps: confirm false answers with what would be written and writes
          *     nothing; confirm true marks the unit picked and writes the shipping row.
@@ -12800,6 +12860,8 @@ export interface components {
          *     units (groups, the order's own jobs) it cancelled.
          */
         OrderShutDown: {
+            /** Docket Numbers */
+            docket_numbers?: string[];
             /**
              * Holds Closed
              * @default 0
@@ -12807,6 +12869,11 @@ export interface components {
             holds_closed: number;
             /** Left Batches */
             left_batches?: components["schemas"]["VoidedBatch"][];
+            /**
+             * Payment To Settle
+             * @default false
+             */
+            payment_to_settle: boolean;
             /**
              * Proofs Withdrawn
              * @default 0
@@ -16904,6 +16971,44 @@ export interface components {
             reason?: string | null;
         };
         /**
+         * SettleTaxRequest
+         * @description Clayton, 7 Dec 2026 16:05: a "tax could not be calculated" hold clears
+         *     only when the tax is settled. ``recalculate`` runs the tax service again;
+         *     ``enter`` writes the amount a person gives (0 or more, with a reason);
+         *     ``exempt`` marks the order tax-exempt (with a reason). Each is audited.
+         */
+        SettleTaxRequest: {
+            /** Amount */
+            amount?: number | string | null;
+            /** Reason */
+            reason?: string | null;
+            way: components["schemas"]["TaxSettlementWay"];
+        };
+        /**
+         * SettleTaxResult
+         * @description What settling the tax did: the tax now on the order and the holds it
+         *     closed.
+         */
+        SettleTaxResult: {
+            /** Holds Closed */
+            holds_closed: number;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Payment To Settle
+             * @default false
+             */
+            payment_to_settle: boolean;
+            /** Tax Amount */
+            tax_amount: string;
+            /** Total */
+            total: string;
+            way: components["schemas"]["TaxSettlementWay"];
+        };
+        /**
          * ShadowHistoryUpload
          * @description A history.db the bridge uploaded (20 Nov 2026): what Teaky holds of it.
          *     Never the bytes; the download is its own read.
@@ -17885,6 +17990,13 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * TaxSettlementWay
+         * @description Clayton, 7 Dec 2026 16:05: the three ways a "tax could not be
+         *     calculated" hold clears; each is audited, never $0.00 silently.
+         * @enum {string}
+         */
+        TaxSettlementWay: "recalculate" | "enter" | "exempt";
+        /**
          * TaylorSessionRelay
          * @description The cookies PortalClient.cs saved, by name. Never logged, never
          *     echoed; the response carries the count only.
@@ -18717,6 +18829,8 @@ export interface components {
         };
         /** VoidOrderResult */
         VoidOrderResult: {
+            /** Docket Reminder */
+            docket_reminder?: string | null;
             /**
              * Holds Closed
              * @default 0
@@ -18731,6 +18845,11 @@ export interface components {
              * Format: uuid
              */
             order_id: string;
+            /**
+             * Payment To Settle
+             * @default false
+             */
+            payment_to_settle: boolean;
             /**
              * Proofs Withdrawn
              * @default 0
@@ -24138,6 +24257,42 @@ export interface operations {
             };
         };
     };
+    mark_follow_up_done_orders__order_id__follow_ups__key__done_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: components["schemas"]["ChannelFollowUpKey"];
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkFollowUpDoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelFollowUp"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_invoice_orders__order_id__invoice_get: {
         parameters: {
             query?: never;
@@ -24600,6 +24755,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Order"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settle_order_tax_orders__order_id__tax_settle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleTaxRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettleTaxResult"];
                 };
             };
             /** @description Validation Error */

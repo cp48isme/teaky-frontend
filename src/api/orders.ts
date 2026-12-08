@@ -9,6 +9,9 @@ import type {
   CreateOrderFromCartRequest,
   CreateOrderOnBehalfRequest,
   Order,
+  OrderFollowUp,
+  SettleTaxRequest,
+  SettleTaxResult,
   UpdateOrderRequest,
   UpdateOrderStatusRequest,
   UpdateProductionStatusRequest,
@@ -155,6 +158,32 @@ export async function finishCancelOrder(
   return apiRequest<FinishCancelResult>(`/orders/${orderId}/finish-cancel`, {
     method: 'POST',
     body: JSON.stringify(data),
+  });
+}
+
+/** Backend W6 (7 Dec 2026): a person closes a staff task on an order with a
+ *  reason (3+ characters); audited. Answers the order's tasks. */
+export async function markFollowUpDone(
+  orderId: string,
+  key: string,
+  reason: string,
+): Promise<OrderFollowUp[]> {
+  return apiRequest<OrderFollowUp[]>(`/orders/${orderId}/follow-ups/${key}/done`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+}
+
+/** Clayton, 7 Dec 2026 16:05: a held order's tax is settled one of three
+ *  ways, each audited: recalculate, enter the amount (with a reason), or mark
+ *  the order tax-exempt (with a reason). */
+export async function settleOrderTax(
+  orderId: string,
+  body: SettleTaxRequest,
+): Promise<SettleTaxResult> {
+  return apiRequest<SettleTaxResult>(`/orders/${orderId}/tax/settle`, {
+    method: 'POST',
+    body: JSON.stringify(body),
   });
 }
 
