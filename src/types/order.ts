@@ -1,3 +1,4 @@
+import type { components } from './generated/api';
 import type { CustomerEmailOutcome } from './portal';
 import type { ArtworkDisposition } from "./cart";
 
@@ -23,26 +24,10 @@ export interface VariableDatum {
   position: number;
 }
 
-/** One change to a line's art, from its audit row (staff order read). */
-export interface LineArtHistoryEntry {
-  at: string;
-  by_user_id: string | null;
-  by_name: string;
-  action: string;
-  reason: string;
-  before_url: string | null;
-  after_url: string | null;
-}
-
-/** Whether staff can add or replace the line's art now, from the route's own
- * code (backend art-on-every-line PR); staff order read only. */
-export interface LineArtChange {
-  allowed: boolean;
-  refusal: string | null;
-  has_art: boolean;
-  proof_note: string | null;
-  history: LineArtHistoryEntry[];
-}
+/** One change to a line's art, and whether staff can add or replace it now
+ * (staff order read; backend #436), as the generated types say them. */
+export type LineArtHistoryEntry = components['schemas']['LineArtHistoryEntry'];
+export type LineArtChange = components['schemas']['LineArtChange'];
 
 export interface LineItem {
   id: string;

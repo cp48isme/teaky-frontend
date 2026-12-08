@@ -56,7 +56,7 @@ export default function OrderLinesPanel({ order, onChanged }: Props) {
                   href={item.artwork_upload_url}
                   className="text-xs text-teak-dark hover:text-teak"
                 >
-                  {item.art_change?.history.length
+                  {item.art_change?.history?.length
                     ? "Current art (changed by staff)"
                     : "New art uploaded by the buyer"}
                 </AuthedDownloadLink>

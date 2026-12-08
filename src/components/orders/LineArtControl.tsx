@@ -33,6 +33,7 @@ export default function LineArtControl({
   const [said, setSaid] = useState<string | null>(null);
   if (!change) return null;
   const mayAct = canActOnProduction(roles) && !cancelled;
+  const history = change.history ?? [];
   const verb = change.has_art ? 'Replace art' : 'Add art';
   const ready = Boolean(file) && reason.trim().length >= 3 && !busy;
 
@@ -92,11 +93,11 @@ export default function LineArtControl({
       {said ? (
         <p data-testid="line-art-result">{said}</p>
       ) : null}
-      {change.history.length ? (
+      {history.length ? (
         <details data-testid="line-art-history">
-          <summary className="cursor-pointer">Earlier art ({change.history.length})</summary>
+          <summary className="cursor-pointer">Earlier art ({history.length})</summary>
           <ul className="mt-1 space-y-1">
-            {change.history.map((entry, i) => (
+            {history.map((entry, i) => (
               <li key={`${entry.at}-${i}`}>
                 {new Date(entry.at).toLocaleString()} · {entry.by_name || 'someone'}
                 {entry.reason ? ` · ${entry.reason}` : ''}
