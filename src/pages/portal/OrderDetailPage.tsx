@@ -35,7 +35,7 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: 'bg-red-100 text-red-800',
 };
 
-/** Deploy 5 (waits on Clayton's yes (7 Dec list), tier 4): a cancelled order shows the buyer no
+/** Deploy 5 (Clayton's yes, 8 Dec 2026 (morning list, item 3), tier 4): a cancelled order shows the buyer no
  * live proof state. A line that needed a proof reads "not needed — the order
  * was cancelled"; an approved proof stays approved. */
 export const BUYER_PROOF_ORDER_CANCELLED = 'not needed — the order was cancelled';
