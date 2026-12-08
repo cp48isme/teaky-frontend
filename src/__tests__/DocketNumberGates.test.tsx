@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import OrderReleasePanel from '../components/orders/OrderReleasePanel';
 import { anOrder } from '../components/orders/__tests__/orderFixture';
-import { offersWithdrawOnBatch, offersWithdrawOnOrder } from '../lib/docketNumber';
+import { offersWithdrawOnBatch, offersWithdrawOnOrder, withdrawShownOnOrder } from '../lib/docketNumber';
 
 /** #406 (Fable, 8 Dec 2026): Withdraw shows only where a person recorded the
  * number (the backend's boolean, from the live recording); the older link
@@ -46,6 +46,20 @@ function actions() {
 }
 
 const needsHuman = { headline: 'Needs a person', next: 'Check DocketManager', canRelease: true, needsHuman: true, state: 'needs_human', tone: 'human' } as never;
+
+describe("the order page's Withdraw is gated on production rules too", () => {
+  const recorded = { dm_order_id: '91111', docket_number_recorded_by_person: true };
+
+  it('is absent for a Desk sign-in even where a person recorded the number', () => {
+    expect(withdrawShownOnOrder(recorded, ['desk'])).toBe(false);
+    expect(withdrawShownOnOrder(recorded, [])).toBe(false);
+  });
+
+  it('is shown to production:rules where a person recorded the number', () => {
+    expect(withdrawShownOnOrder(recorded, ['printer_admin'])).toBe(true);
+    expect(withdrawShownOnOrder({ ...recorded, docket_number_recorded_by_person: false }, ['printer_admin'])).toBe(false);
+  });
+});
 
 describe('the older link is gated on production rules', () => {
   it('is not shown without production:rules, even where the release is', () => {

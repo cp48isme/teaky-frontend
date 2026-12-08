@@ -1,3 +1,4 @@
+import { currentRoles, hasProductionRules } from './roles';
 import type { Order } from '../types/order';
 import type { BatchSummary } from '../types/production';
 
@@ -14,4 +15,14 @@ export function offersWithdrawOnBatch(
   batch: Pick<BatchSummary, 'docket_number' | 'docket_number_recorded_by_person' | 'cancelled'>,
 ): boolean {
   return !batch.cancelled && !!batch.docket_number && batch.docket_number_recorded_by_person === true;
+}
+
+/** The order page's Withdraw (Fable, 8 Dec 2026): only for production:rules,
+ * the role the server's withdraw route requires, beside the recorded-by-a-
+ * person rule; so a Desk sign-in never sees it. */
+export function withdrawShownOnOrder(
+  order: Pick<Order, 'dm_order_id' | 'docket_number_recorded_by_person'>,
+  roles: string[] = currentRoles(),
+): boolean {
+  return hasProductionRules(roles) && offersWithdrawOnOrder(order);
 }

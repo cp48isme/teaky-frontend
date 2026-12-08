@@ -6,7 +6,7 @@ import OrderTrailPanel from "../components/orders/OrderTrailPanel";
 import OrderCostsPanel from "../components/orders/OrderCostsPanel";
 import RecordDocketNumber from "../components/production/RecordDocketNumber";
 import WithdrawDocketNumber from "../components/production/WithdrawDocketNumber";
-import { offersWithdrawOnOrder } from "../lib/docketNumber";
+import { withdrawShownOnOrder } from "../lib/docketNumber";
 import { hasProductionRules } from "../lib/roles";
 import OrderHeader, { OrderStatusActions } from "../components/orders/OrderHeader";
 import OrderReleasePanel from "../components/orders/OrderReleasePanel";
@@ -147,7 +147,7 @@ export default function PrinterOrderDetailPage() {
             .map((u) => (
               <RecordDocketNumber key={u.id} target="portal_job" id={u.id} onRecorded={() => void reload()} />
             ))}
-          {offersWithdrawOnOrder(order) && order.dm_order_id ? (
+          {withdrawShownOnOrder(order) && order.dm_order_id ? (
             <WithdrawDocketNumber target="order" id={order.id} current={order.dm_order_id} onWithdrawn={() => void reload()} />
           ) : null}
         </section>
