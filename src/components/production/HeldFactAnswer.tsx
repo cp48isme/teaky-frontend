@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { acceptPreflight, listArtFiles, pickArt, supplyShipTo, uploadArt } from '../../api/heldFacts';
-import { ART_ACCEPT, shipToIsComplete, type FactReason, type ShipTo, type ZipListing } from '../../lib/heldFacts';
+import { ART_ACCEPT, outcomeSentence, shipToIsComplete, type FactReason, type HeldFactResult, type ShipTo, type ZipListing } from '../../lib/heldFacts';
 
 /** Held facts (dispatch 7 Dec 2026, item 5): a hold that waits for a fact is
  * answered here, on its Held card, with the fact itself — the ship-to, the one
@@ -64,12 +64,12 @@ export default function HeldFactAnswer({ reason, unitId, holdId, onAnswered }: {
     };
   }, [reason, unitId, holdId]);
 
-  async function run(action: () => Promise<unknown>, done: string) {
+  async function run(action: () => Promise<HeldFactResult>, saved: string) {
     setBusy(true);
     setSaid(null);
     try {
-      await action();
-      setSaid(done);
+      const result = await action();
+      setSaid(outcomeSentence(result.outcome, saved));
       await onAnswered();
     } catch (e: unknown) {
       setSaid(failureText(e));
@@ -96,7 +96,7 @@ export default function HeldFactAnswer({ reason, unitId, holdId, onAnswered }: {
         <label style={field}>State<input value={address.state} onChange={set('state')} data-testid="ship-state" style={{ ...input, width: 60 }} /></label>
         <label style={field}>ZIP<input value={address.postal_code} onChange={set('postal_code')} data-testid="ship-zip" style={{ ...input, width: 100 }} /></label>
         <EvidenceFields kind={kind} setKind={setKind} note={note} setNote={setNote} label="Who gave the address, and when" />
-        <button type="button" disabled={!ready} onClick={() => void run(() => supplyShipTo(unitId, holdId, { address: { ...address, state: address.state.trim().toUpperCase() }, ...evidence }), 'Ship-to saved. The hold is closed and the line placed.')} data-testid="fact-save" style={button}>
+        <button type="button" disabled={!ready} onClick={() => void run(() => supplyShipTo(unitId, holdId, { address: { ...address, state: address.state.trim().toUpperCase() }, ...evidence }), 'Ship-to saved.')} data-testid="fact-save" style={button}>
           {busy ? 'Saving…' : 'Save the ship-to'}
         </button>
         {result}
@@ -112,7 +112,7 @@ export default function HeldFactAnswer({ reason, unitId, holdId, onAnswered }: {
           Why this file is fine as it is
           <input value={reasonText} onChange={(e) => setReasonText(e.target.value)} data-testid="preflight-reason" style={input} />
         </label>
-        <button type="button" disabled={!ready} onClick={() => void run(() => acceptPreflight(unitId, holdId, reasonText.trim()), 'File accepted. The hold is closed and the line placed.')} data-testid="fact-save" style={button}>
+        <button type="button" disabled={!ready} onClick={() => void run(() => acceptPreflight(unitId, holdId, reasonText.trim()), 'File accepted.')} data-testid="fact-save" style={button}>
           {busy ? 'Saving…' : 'Accept the file'}
         </button>
         {result}
@@ -148,7 +148,7 @@ export default function HeldFactAnswer({ reason, unitId, holdId, onAnswered }: {
         onClick={() =>
           void run(
             () => (canPick ? pickArt(unitId, holdId, { name: picked, ...evidence }) : uploadArt(unitId, holdId, file as File, evidence)),
-            "Art saved on the line. It is checked like any art file; if it passes, the hold is closed and the line placed.",
+            "Art saved on the line and checked.",
           )
         }
         data-testid="fact-save"

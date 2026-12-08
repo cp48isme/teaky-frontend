@@ -30,3 +30,39 @@ export const ART_ACCEPT = 'application/pdf,image/png,image/jpeg';
 export function shipToIsComplete(address: ShipTo): boolean {
   return Boolean(address.name.trim() && address.line1.trim() && address.city.trim() && /^[A-Za-z]{2}$/.test(address.state.trim()) && /^\d{5}(-\d{4})?$/.test(address.postal_code.trim()));
 }
+
+/** What the server said the answer did (Fable on backend #432). */
+export interface HeldFactOutcome {
+  holds_closed: number;
+  lines_still_waiting: number[];
+  lines_placed: number;
+  holds_opened: { reason: string; words: string; detail: string }[];
+  replaced: boolean;
+}
+
+export interface HeldFactResult {
+  unit: unknown;
+  outcome: HeldFactOutcome;
+}
+
+function lineList(ns: number[]): string {
+  const named = ns.map((n) => `line ${n}`);
+  return named.length > 1 ? `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}` : named[0] ?? '';
+}
+
+/** The sentence after an answer: no more than the server says happened. A
+ * new hold (a file that failed its check) comes first; then lines still
+ * waiting; then closed and placed, or closed and waiting for its next step. */
+export function outcomeSentence(outcome: HeldFactOutcome, saved = 'Saved.'): string {
+  const lead = outcome.replaced ? `${saved} The earlier file is kept.` : saved;
+  if (outcome.holds_opened.length) {
+    const [first] = outcome.holds_opened;
+    return `${lead} A new hold opened: ${first.words}${first.detail ? ` (${first.detail})` : ''}.`;
+  }
+  if (outcome.lines_still_waiting.length) {
+    return `${lead} The hold stays open: ${lineList(outcome.lines_still_waiting)} still ${outcome.lines_still_waiting.length > 1 ? 'need' : 'needs'} it.`;
+  }
+  if (outcome.holds_closed > 0 && outcome.lines_placed > 0) return `${lead} The hold is closed and the line placed.`;
+  if (outcome.holds_closed > 0) return `${lead} The hold is closed; the line waits for its next step.`;
+  return lead;
+}
