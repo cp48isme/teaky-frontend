@@ -4,7 +4,7 @@ import { NoFloorRole } from '../../components/production/ShopRefusal';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listPrinterOrders } from '../../api/orders';
 import { fetchTaylorLineArt, getBatchPage, getProductionSettings, getSpecSuggestion, listTaylorPool, updateProductionSettings } from '../../api/production';
-import { clearUnitHold, listHeldQueue, splitHoldOnce } from '../../api/releaseUnits';
+import { clearUnitHold, getHeldCounts, listHeldQueue, splitHoldOnce } from '../../api/releaseUnits';
 import HeldNotice from '../../components/production/HeldNotice';
 import PriceAnswer from '../../components/production/PriceAnswer';
 import HeldFactAnswer from '../../components/production/HeldFactAnswer';
@@ -17,7 +17,7 @@ import { ageText } from '../../lib/production';
 import { releaseStateWords } from '../../lib/orderWords';
 import { onePressResolution, reasonMeta, splitHeld, stockChoices, taylorStoppedLine, type HeldRow } from '../../lib/held';
 import type { Order } from '../../types/order';
-import type { OpenHold, ProductionSettings, SpecSuggestion, StockEvidence, TaylorPoolLine, TaylorPull } from '../../types/production';
+import type { HeldCounts, OpenHold, ProductionSettings, SpecSuggestion, StockEvidence, TaylorPoolLine, TaylorPull } from '../../types/production';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
 import type { BatchPage } from '../../types/batchPage';
 import { isShadowReader } from '../../lib/roles';
@@ -346,6 +346,9 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
   const batchParam = new URLSearchParams(useLocation().search).get('batch');
   const [batch, setBatch] = useState<BatchPage | null>(null);
   const [batchMissing, setBatchMissing] = useState(false);
+  // The note (batch-state-one-answer): the heading's "Orders held" is the server's count, one definition with
+  // All Channel Orders and Batches; this page never counts held for itself.
+  const [heldCounts, setHeldCounts] = useState<HeldCounts | null>(null);
 
   // A shadow_reader (dispatch 16 Nov 2026, item 5) may read the queue, the batches and the pool, nothing else:
   // the orders list, the settings and the suggestions are not fetched for it, and no action is offered.
@@ -361,6 +364,11 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
     setTaylor(t);
     setBatch(b);
     setBatchMissing(Boolean(batchParam) && b === null);
+    setHeldCounts(
+      await Promise.resolve()
+        .then(() => getHeldCounts())
+        .catch(() => null),
+    );
   }, [readOnly, batchParam]);
 
   useEffect(() => {
@@ -467,7 +475,7 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
           </span>
         ) : (
           <span style={{ color: 'var(--sg-muted)', fontSize: 14 }} data-testid="held-counts">
-            {lists.counts.held} held · {lists.counts.fact} waiting for a fact (clear themselves) · {lists.counts.onYou} waiting on you · {lists.counts.onRule} waiting on a rule
+            {heldCounts ? `${heldCounts.orders} ${heldCounts.orders === 1 ? 'order' : 'orders'} held` : 'Orders held: not known'} · {lists.counts.fact} waiting for a fact (clear themselves) · {lists.counts.onYou} waiting on you · {lists.counts.onRule} waiting on a rule
           </span>
         )}
       </div>

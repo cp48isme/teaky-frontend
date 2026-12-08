@@ -66,10 +66,11 @@ export function serverTakesPush(b: BatchSummary): boolean {
 }
 
 /** The batch the Batches page labels "Next to push": the first (oldest, in
- * the oldest-first order) whose push the server would take; none when no
+ * the oldest-first order) in the server's state ``open`` whose push the
+ * server would take (Fable's note, batch-state-one-answer); none when no
  * batch qualifies, so the label is never on a batch it would refuse. */
 export function nextToPush(shown: BatchSummary[]): BatchSummary | undefined {
-  return shown.find(serverTakesPush);
+  return shown.find((b) => b.batch_state === 'open' && serverTakesPush(b));
 }
 
 /** What the path strip says the batch waits on, when the batch's own

@@ -3,7 +3,8 @@ import { NoFloorRole } from '../../components/production/ShopRefusal';
 import { Link } from 'react-router-dom';
 import { listPrinterOrders, listShopTags, updateOrder } from '../../api/orders';
 import { listBatches, listTaylorPool, listTaylorPulls } from '../../api/production';
-import { listHeldQueue } from '../../api/releaseUnits';
+import { getHeldCounts, listHeldQueue } from '../../api/releaseUnits';
+import { shownBy } from '../../lib/batchState';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
 import { isTaylorStopped, reasonMeta } from '../../lib/held';
 import ProductionSearch from '../../components/production/ProductionSearch';
@@ -11,7 +12,7 @@ import ProductionLayout from '../../components/production/ProductionLayout';
 import ActionResult from '../../components/production/ActionResult';
 import { ageSeconds, ageText, nextSort, receivedText, slotsFor, sortRows, type SortState } from '../../lib/production';
 import type { Order } from '../../types/order';
-import type { BatchSummary, TaylorPoolLine, TaylorPull } from '../../types/production';
+import type { BatchSummary, HeldCounts, TaylorPoolLine, TaylorPull } from '../../types/production';
 import { isShadowReader } from '../../lib/roles';
 import TagEditor from '../../components/production/TagEditor';
 import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
@@ -251,6 +252,8 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
   const [channel, setChannel] = useState('All');
   const [lane, setLane] = useState('All');
   const [show, setShow] = useState('Waiting and held');
+  // The note (batch-state-one-answer): "Lines held" is the server's count, one definition with Held and Batches.
+  const [heldCounts, setHeldCounts] = useState<HeldCounts | null>(null);
   const [search, setSearch] = useState('');
   const [tagFilter, setTagFilter] = useState<TagFilter>(EMPTY_TAG_FILTER);
   // Tags editing (t08, 19 Nov 2026): the shop's list for the pickers; a row's
@@ -295,6 +298,10 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
         setQueue(q);
       })
       .catch((e: unknown) => (isNoFloorRole(e) ? setNoRole(true) : setError(loadFailureText(e, 'Could not load the orders'))));
+    Promise.resolve()
+      .then(() => getHeldCounts())
+      .then(setHeldCounts)
+      .catch(() => setHeldCounts(null));
     // A refusal or a failure reads as "not known": the header then claims nothing about pulls.
     Promise.resolve()
       .then(() => listTaylorPulls())
@@ -330,8 +337,9 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
   const waiting = all.filter((r) => r.statusKind === 'unbatched').length;
   const waitingOld = all.filter((r) => r.statusKind === 'unbatched' && r.age > 2 * 86400).length;
   const inOpen = all.filter((r) => r.batch != null && r.statusKind !== 'released').length;
-  const openBatches = batches.filter((b) => b.release_state == null && !b.cancelled);
-  const held = all.filter((r) => r.statusKind === 'held').length;
+  // "Open" is the server's filter: states 9 to 11, still open to the placer.
+  const openBatches = batches.filter((b) => shownBy(b, 'open'));
+  const linesHeld = heldCounts?.lines ?? null;
   const oldest = all.reduce((m, r) => Math.max(m, r.age), 0);
   const channels = new Set(all.map((r) => r.channel)).size;
 
@@ -417,7 +425,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
         <Tile label="Waiting for a batch" value={String(waiting)} note={`${waitingOld} older than 2 days`} />
         <Tile label="In open batches" value={String(inOpen)} note={`${openBatches.length} batches, ${openBatches.filter((b) => b.full).length} full`} />
-        <Tile label="Held" value={String(held)} note={held ? 'waiting on you' : 'nothing held'} color={held ? 'var(--sg-danger)' : undefined} />
+        <Tile label="Lines held" value={linesHeld == null ? '—' : String(linesHeld)} note={linesHeld == null ? 'not known' : linesHeld ? 'lines with an open hold' : 'nothing held'} color={linesHeld ? 'var(--sg-danger)' : undefined} />
         <Tile label="Last Taylor pull" value={lastPullTileValue(lastPull)} note={lastPullTileNote(lastPull)} />
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
