@@ -423,6 +423,10 @@ export interface StationHoldResult {
   step: RouteStep | null;
   opened_by: string;
   detail: string;
+  /** True when the batch was already held by a person: the answer is that
+   * first hold (its step and opened_by), and this press's note is kept only
+   * in Last scans (backend #439, 8 Dec 2026). */
+  already_held?: boolean;
 }
 
 /** The mark-done answer (D4): the plan (confirm false) or what was applied. */
