@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 60d5575f75b6732121ea0fc7155656cede8953c642179cb05d00a1df9e936013 · backend 6f315f431569340dd76f7e8f990a7ff9846aecc7.
+// Document sha256 fb2881c60a3d3da49ec250743b4f45658df3027c9fa30a164441caf150761eaf · backend 5a05a9f8b5416e57f175525ca92f6cf328f66434.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -8323,6 +8323,13 @@ export interface components {
             path?: components["schemas"]["Path"] | null;
             /** Push Refused */
             push_refused?: string | null;
+            /**
+             * Pushed Alone
+             * @default false
+             */
+            pushed_alone: boolean;
+            /** Pushed Alone At */
+            pushed_alone_at?: string | null;
             /** Recorded Not Sent At */
             recorded_not_sent_at?: string | null;
             /** Release State */
@@ -8361,6 +8368,8 @@ export interface components {
             unit_id: string;
             /** Used */
             used: number;
+            /** Why Not Auto Pushed */
+            why_not_auto_pushed?: string | null;
         };
         /**
          * BinderySpec
