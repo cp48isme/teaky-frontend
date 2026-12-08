@@ -3,6 +3,7 @@ import { apiRequest } from './client';
 import type {
   CancelOrderRequest,
   LinkDocketManagerOrderRequest,
+  MarkShippedRequest,
   CreateOrderFromCartRequest,
   CreateOrderOnBehalfRequest,
   Order,
@@ -99,6 +100,17 @@ export async function updateOrderStatus(
   });
 }
 
+/** Mark an order shipped by hand (Clayton, 7 Dec 2026 15:55). */
+export async function markOrderShipped(
+  orderId: string,
+  data: MarkShippedRequest,
+): Promise<Order> {
+  return apiRequest<Order>(`/orders/${orderId}/mark-shipped`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
 // Staff-assisted ordering
 export async function createOrderOnBehalf(
   data: CreateOrderOnBehalfRequest,
@@ -140,7 +152,7 @@ export async function downloadOrderInvoicePdf(orderId: string): Promise<Blob> {
     credentials: 'include',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
-  if (!response.ok) throw new Error('Failed to download invoice');
+  if (!response.ok) throw new Error('Failed to download the order summary');
   return response.blob();
 }
 

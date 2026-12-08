@@ -50,7 +50,7 @@ For the shop's administrator: the person who sets the shop up, keeps the team an
 10. **Production Status** (on approved and in-production orders): **received**, **in prepress**, **printing**, **finishing**, **quality check**, **ready to ship**, **shipped**, **picked up**, with **Production Notes**.
 11. **Order** shows **Portal**, **Placed by**, **Customer PO**, **Needed by**, **Proofs go to** and **Placed**. **Line Items** lists each line with its artwork note ("ART CHANGES — new proof required before press", "Exact reprint of the approved art — no proof", "No artwork — no proof"), "Changes: …", **New art uploaded by the buyer**, "Proof: needed / approved / rejected", and the totals.
 12. **Shipping Address** and, with a tracking number, **Tracking** (**Status**, **Carrier**, **Est. Delivery**).
-13. **Details**: **RGI order #** ("not yet assigned"), **Tracking Number**, **Tags**, **Notes**, **Save** and **Download Invoice**.
+13. **Details**: **RGI order #** ("not yet assigned"), **Tracking Number**, **Tags**, **Notes**, **Save** and **Download order summary**.
 14. **Files**: "Drop files here or click to upload" ("PDF, images, or any relevant order files"); **Delete** removes one. "No files attached." before the first.
 15. **DocketManager**: the latest attempt ("Not sent to DocketManager yet.", "In DocketManager as order #…", "Held in Teaky: nothing has been sent to DocketManager.", "Held: a product on this order has no cost per pack…") and **Push to DocketManager** when it applies. "This order reaches DocketManager only through "Release to production" above." or "Push is unavailable until every product on this order has a cost per pack."
 16. **Proofs** (when a line needs one): choose the **Line Item**, paste the **Proof File URL** and press **Submit Proof**. Each proof shows **Version N**, its status (pending, approved, rejected), **View File**; **Approve with Signature** opens "Draw your signature below to approve this proof." with **Clear** and **Submit Signature**; type a **Reason...** and press **Reject** to send it back.
@@ -106,7 +106,7 @@ The **Stripe** tab: "Connect your Stripe account to receive payments from orders
 
 1. Filter by **Action** (for example user_logged_in), **Resource Type** (for example order), **Start Date** and **End Date**; press **Search** or **Clear**.
 2. The table: **Timestamp**, **Action**, **Resource**, **User ID**, **Details**; **Prev** and **Next** page through it. "No audit trail entries found matching your filters." when empty.
-3. **Export CSV** and **Export JSON** download the filtered trail. These are the shop's exports today, with **Download Invoice** on an order and the **Shipping row** file on a picked stocked-goods PO.
+3. **Export CSV** and **Export JSON** download the filtered trail. These are the shop's exports today, with **Download order summary** on an order and the **Shipping row** file on a picked stocked-goods PO.
 
 ## Floor settings: the press, the bridge, the tags
 

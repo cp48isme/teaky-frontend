@@ -34,7 +34,7 @@ describe("OrderDetailsPanel", () => {
     expect(f.setRgiOrderNumber).toHaveBeenCalledWith("9");
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(f.handleSaveDetails).toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Download Invoice" }));
+    await user.click(screen.getByRole("button", { name: "Download order summary" }));
     expect(f.handleDownloadInvoice).toHaveBeenCalled();
   });
 

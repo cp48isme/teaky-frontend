@@ -38,7 +38,8 @@ export function useOrderDetailsForm(
   // on screen; it now says "Order details saved".
   const saveDetails = useAction("Order details", (id: string) =>
     updateOrder(id, {
-      tracking_number: trackingNumber || undefined,
+      // Blank clears it (audit 6, P9).
+      tracking_number: trackingNumber.trim(),
       rgi_order_number: rgiOrderNumber.trim() || null,
       staff_note: staffNote,
     }),
@@ -62,13 +63,13 @@ export function useOrderDetailsForm(
   };
 
   const downloadInvoice = useAction(
-    "Invoice download",
+    "Order summary download",
     async (id: string) => {
       const blob = await downloadOrderInvoicePdf(id);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `invoice-${order?.order_number || id}.pdf`;
+      a.download = `order-summary-${order?.order_number || id}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     },

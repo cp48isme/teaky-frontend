@@ -4,6 +4,8 @@ import type { ReleaseDescription } from "../../lib/releaseCopy";
 import Breadcrumbs from "../ui/Breadcrumbs";
 import type { OrderStatusActions } from "../../hooks/orders/useOrderStatus";
 import { batchesStandSentence, statusesOffered } from "../../lib/orderStatusRules";
+import { followsUnitsSentence, statusButtons } from "../../lib/orderShipping";
+import MarkShippedPanel from "./MarkShippedPanel";
 
 const STATUS_COLORS: Record<string, string> = {
   submitted: "bg-blue-100 text-blue-800",
@@ -100,15 +102,25 @@ export default function OrderHeader({ order, release }: Omit<Props, "status">) {
 
 /** The notes under the release block and the status actions: kept apart from
  * the title so the release panel sits between them, as on the page. */
-export function OrderStatusActions({ order, status }: Omit<Props, "release">) {
+export function OrderStatusActions({
+  order,
+  status,
+  onShipped,
+}: Omit<Props, "release"> & { onShipped?: (order: Order) => void }) {
   // F1 (6 Dec 2026): a status change never cancels; the server refuses
   // "cancelled" on the status route. Cancel Order (a reason, the void) is the
   // one path, so no status button ever offers it.
-  // W4/W5 (7 Dec 2026): only the moves the server takes from a person.
-  const nextStatuses = statusesOffered(
+  // W4/W5 (7 Dec 2026): only the moves the server takes from a person
+  // (fe #196); then a channel order follows its batches and gets no status
+  // buttons, and "shipped" is set through Mark shipped (tracking or a reason).
+  const nextStatuses = statusButtons(
     order,
-    (VALID_TRANSITIONS[order.status] || []).filter((s) => s !== "cancelled"),
+    statusesOffered(
+      order,
+      (VALID_TRANSITIONS[order.status] || []).filter((s) => s !== "cancelled"),
+    ),
   );
+  const followsUnits = followsUnitsSentence(order);
   const batchesStand = batchesStandSentence(order);
   const {
     handleStatusTransition,
@@ -144,6 +156,12 @@ export function OrderStatusActions({ order, status }: Omit<Props, "release">) {
         </div>
       )}
 
+      {followsUnits && order.status !== "cancelled" && (
+        <p data-testid="status-follows-units" className="text-sm text-gray-600">
+          {followsUnits}
+        </p>
+      )}
+
       {batchesStand && order.status !== "cancelled" && (
         <p data-testid="batches-stand" className="text-sm text-gray-600">
           {batchesStand}
@@ -161,6 +179,7 @@ export function OrderStatusActions({ order, status }: Omit<Props, "release">) {
             {s.replace(/_/g, " ")}
           </button>
         ))}
+        {onShipped && <MarkShippedPanel order={order} onShipped={onShipped} />}
         {CANCELLABLE.has(order.status) && (
           <button
             onClick={() => setShowCancelModal(true)}
