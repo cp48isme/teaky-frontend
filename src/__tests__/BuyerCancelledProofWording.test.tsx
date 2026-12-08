@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import OrderDetailPage from '../pages/portal/OrderDetailPage';
-import { PROOF_NOT_NEEDED_CANCELLED, buyerGroupStatus, lineProof } from '../lib/proofStatusCopy';
+import OrderDetailPage, { BUYER_PROOF_ORDER_CANCELLED, buyerProof } from '../pages/portal/OrderDetailPage';
+import { buyerGroupStatus } from '../lib/proofStatusCopy';
 import type { LineItem } from '../types/order';
 import type { ReleaseUnit } from '../types/releaseUnit';
 
@@ -34,14 +34,16 @@ describe('the buyer order page on a cancelled order', () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByTestId('line-proof')).toHaveTextContent(`Proof: ${PROOF_NOT_NEEDED_CANCELLED}`);
+    expect(await screen.findByTestId('line-proof')).toHaveTextContent(`Proof: ${BUYER_PROOF_ORDER_CANCELLED}`);
     expect(screen.queryByText(/Proof: pending/)).toBeNull();
     expect(screen.getByTestId('buyer-group-status')).toHaveTextContent('Cancelled.');
     expect(screen.queryByText(/Waiting for your proof/)).toBeNull();
   });
 
   it('a live order still reads its proof state', () => {
-    expect(lineProof('submitted', 'pending', '')).toEqual({ words: 'pending', tone: 'waiting' });
+    expect(buyerProof('submitted', 'pending')).toEqual({ words: 'pending', className: 'text-yellow-600' });
+    expect(buyerProof('cancelled', 'pending').words).toBe('not needed — the order was cancelled');
+    expect(buyerProof('cancelled', 'approved').words).toBe('approved');
     const live = { holds: [], frozen_at: null, cancelled_at: null } as unknown as ReleaseUnit;
     expect(buyerGroupStatus(live, [pendingLine], true)).toBe('Cancelled.');
     expect(buyerGroupStatus(live, [pendingLine])).toMatch(/^Waiting for your proof: Parking Passes/);

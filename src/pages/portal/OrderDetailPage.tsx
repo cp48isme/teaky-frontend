@@ -11,7 +11,7 @@ import { useAction } from '../../hooks/useAction';
 import { humanize, countryName } from '../../lib/labels';
 import { packQuantityLabel } from '../../lib/pricing';
 import { isInvoiceOrder, FREIGHT_NOTE } from '../../lib/paymentTerms';
-import { buyerGroupStatus, buyerGroupTitle, buyerGroups, lineProof, PROOF_TONE_CLASS } from '../../lib/proofStatusCopy';
+import { buyerGroupStatus, buyerGroupTitle, buyerGroups } from '../../lib/proofStatusCopy';
 import type { LineItem } from '../../types/order';
 
 const STATUS_STEPS = [
@@ -35,8 +35,19 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: 'bg-red-100 text-red-800',
 };
 
+/** Deploy 5 (Clayton's words, tier 4): a cancelled order shows the buyer no
+ * live proof state. A line that needed a proof reads "not needed — the order
+ * was cancelled"; an approved proof stays approved. */
+export const BUYER_PROOF_ORDER_CANCELLED = 'not needed — the order was cancelled';
+
+export function buyerProof(orderStatus: string, proofStatus: string | null | undefined): { words: string; className: string } {
+  if (proofStatus === 'approved') return { words: 'approved', className: 'text-green-600' };
+  if (orderStatus === 'cancelled') return { words: BUYER_PROOF_ORDER_CANCELLED, className: 'text-gray-500' };
+  return { words: proofStatus ?? '', className: proofStatus === 'rejected' ? 'text-red-600' : 'text-yellow-600' };
+}
+
 function LineRow({ item, orderStatus }: { item: LineItem; orderStatus: string }) {
-  const proof = lineProof(orderStatus, item.proof_status, '');
+  const proof = buyerProof(orderStatus, item.proof_status);
   return (
             <div key={item.id} className="flex items-center justify-between rounded-lg border bg-white p-4">
               <div>
@@ -47,7 +58,7 @@ function LineRow({ item, orderStatus }: { item: LineItem; orderStatus: string })
                 {item.size && <span>Size: {item.size}</span>}
                   {item.color && <span>Color: {item.color}</span>}
                   {item.needs_proof && (
-                    <span className={PROOF_TONE_CLASS[proof.tone]} data-testid="line-proof">
+                    <span className={proof.className} data-testid="line-proof">
                       Proof: {proof.words}
                     </span>
                   )}
