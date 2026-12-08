@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearSession, setSession } from '../api/client';
@@ -139,6 +139,24 @@ describe('on the Batches page', () => {
       </MemoryRouter>,
     );
     expect((await screen.findByTestId('pushed-alone-waiting-title')).textContent).toBe('Pushed alone, waiting for a person: 2');
+  });
+
+  it("reads the page's whole batch list, not the list the Show menu filters", async () => {
+    // The open alone batch is not in the Done view; the card still lists it.
+    const doneBatch = { ...ordinary, unit_id: 'u-307', batch_number: 307, batch_state: 'done', state_words: 'Done 7 Dec.', filters: ['done', 'all'] } as unknown as BatchSummary;
+    vi.mocked(listBatches).mockResolvedValue([first, doneBatch]);
+    render(
+      <MemoryRouter initialEntries={['/production/batches']}>
+        <Routes>
+          <Route path="/production/batches" element={<BatchesPage readOnly={false} />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByTestId('pushed-alone-waiting');
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'done' } });
+    expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('done');
+    expect(screen.getByTestId('pushed-alone-waiting-title').textContent).toBe('Pushed alone, waiting for a person: 1');
+    expect(within(screen.getByTestId('pushed-alone-row')).getByTestId('pushed-alone-batch').textContent).toBe('Batch 301');
   });
 
   it('has no card when the server lists none', async () => {
