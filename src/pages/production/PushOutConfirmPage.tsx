@@ -86,13 +86,19 @@ export default function PushOutConfirmPage() {
   const [result, setResult] = useState<PushOutResult | null>(null);
 
   const loadFacts = useCallback(() => getBatchPage(unitId).then(setFacts).catch(() => setFacts(null)), [unitId]);
-  useEffect(() => {
+  const loadPreview = useCallback(() => {
     setPayloadRendered(false);
-    getPushOutPreview(unitId)
+    return getPushOutPreview(unitId)
       .then(setPreview)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load the push-out preview'));
+  }, [unitId]);
+  useEffect(() => {
+    void loadPreview();
     void loadFacts();
-  }, [unitId, loadFacts]);
+  }, [loadPreview, loadFacts]);
+  // Item 4 (a) (8 Dec 2026): a line returned to the pool leaves the batch;
+  // the preview and the batch's facts are read again.
+  const reload = useCallback(() => Promise.all([loadPreview(), loadFacts()]), [loadPreview, loadFacts]);
 
   // The payload is "rendered" once its XML is in the document — the ref
   // callback fires only when the <pre> holding it has mounted with content.
@@ -154,7 +160,7 @@ export default function PushOutConfirmPage() {
             {switchText(preview)}
           </div>
           <GoesWithIt unitId={unitId} facts={facts} onChanged={loadFacts} heading={false} />
-          <NotePlacedLines rows={preview.note_placed} />
+          <NotePlacedLines rows={preview.note_placed} unitId={unitId} onReturned={reload} />
           <div style={card} data-testid="docket-order">
             <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }} data-testid="docket-order-title" data-docket-send={preview.docket_send_enabled ? 'on' : 'off'}>
               {payloadTitle(preview)}

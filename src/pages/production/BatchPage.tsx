@@ -192,7 +192,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
       {noRole ? <NoFloorRole /> : null}
       {notHere ? <ShopRefusal kind="not-member" what="batch" /> : null}
-      {facts ? <NotePlacedLines rows={facts.note_placed} /> : null}
+      {facts ? <NotePlacedLines rows={facts.note_placed} unitId={unitId} readOnly={readOnly} onReturned={load} /> : null}
       {!facts && !error && !noRole && !notHere ? <div style={{ color: 'var(--sg-muted)' }}>Loading…</div> : null}
       {facts && b ? (
         <>

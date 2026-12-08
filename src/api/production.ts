@@ -1,7 +1,7 @@
 import { apiRequest, authenticatedFetch } from './client';
 import { fetchFailureWords } from '../lib/fetchWords';
 import type { BatchPage } from '../types/batchPage';
-import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, ScanUndoResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine, TaylorPull, PlacePoolResult,
+import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, ScanUndoResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine, TaylorPull, PlacePoolResult, ReturnToPoolResult,
   MarkPickedResult,
   StockedGoodsUnit,
   BarcodeResolution,
@@ -23,6 +23,16 @@ export async function getPushOutPreview(unitId: string): Promise<PushOutPreview>
 
 export async function pushOut(unitId: string): Promise<PushOutResult> {
   return apiRequest<PushOutResult>(`/release-units/${unitId}/push-out`, { method: 'POST' });
+}
+
+/** Clayton, 8 Dec 2026 (item 4 (a)): a person returns a line placed on a
+ * note to the pool, with a reason (audited). The line leaves the batch and is
+ * held again for what the note had cleared. */
+export async function returnLineToPool(unitId: string, lineItemId: string, reason: string): Promise<ReturnToPoolResult> {
+  return apiRequest<ReturnToPoolResult>(`/release-units/${unitId}/lines/${lineItemId}/return-to-pool`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
 }
 
 /** M11 (usability read, 5 Dec 2026): run the placer over the shop's waiting

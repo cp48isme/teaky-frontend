@@ -143,7 +143,14 @@ export interface NotePlacedLine {
   cleared_at: string | null;
   no_art_file: boolean;
   sentence: string;
+  /** Clayton, 8 Dec 2026 (item 4 (a)): the server's answer to whether this
+   * screen offers "Return to the pool" for the line. Absent on an older
+   * backend, and never true on the station card. */
+  return_to_pool_offered?: boolean;
 }
+
+/** What returning a note-placed line to the pool did (backend #430). */
+export type ReturnToPoolResult = components['schemas']['ReturnToPoolResult'];
 
 export interface PushOutPreview {
   /** Backend #430; absent before it. */

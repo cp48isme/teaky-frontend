@@ -1,39 +1,135 @@
-import type { NotePlacedLine } from '../../types/production';
+import { useState } from 'react';
+import { returnLineToPool } from '../../api/production';
+import { isShadowReader } from '../../lib/roles';
+import type { NotePlacedLine, ReturnToPoolResult } from '../../types/production';
+import ActionResult from './ActionResult';
+
+/** The server's own minimum for the return reason (ReturnToPoolRequest). */
+export const RETURN_REASON_MIN = 3;
+
+/** The return's answer in words: the server's own facts (which order, which
+ * batch, which lines left with it), never a rule of the client's. */
+export function returnedText(result: ReturnToPoolResult): string {
+  const others = (result.lines_returned ?? []).length - 1;
+  const mates = others > 0 ? ` ${others} more line${others === 1 ? '' : 's'} of its order went back with it.` : '';
+  return `${result.order_number}'s line is back in the pool from batch ${result.batch_number}, held again until its art or ship-to is supplied.${mates}`;
+}
 
 /** W12 (Clayton, 7 Dec 2026; Fable on #426 and #430): a line placed on a batch
  * because a person cleared its art or ship-to hold with a note says so where
  * the floor reads it — the batch page, the station card, push-out's confirm.
  * The sentence is the server's, verbatim. Renders nothing when the backend
- * sends none (or predates #430). */
+ * sends none (or predates #430).
+ *
+ * Item 4 (a) (Clayton, 8 Dec 2026): "Return to the pool…" with a reason, on a
+ * row the server offers it for (`return_to_pool_offered`), on a screen that
+ * passes `unitId` and `onReturned`, and never for a read-only sign-in. */
 export default function NotePlacedLines({
   rows,
   tone = 'light',
+  unitId,
+  readOnly = isShadowReader(),
+  onReturned,
 }: {
   rows?: NotePlacedLine[] | null;
   tone?: 'light' | 'dark';
+  unitId?: string;
+  readOnly?: boolean;
+  onReturned?: () => Promise<unknown> | void;
 }) {
-  if (!rows?.length) return null;
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ kind: 'done' | 'refused'; text: string } | null>(null);
+  if (!rows?.length && !result) return null;
+  const reasonOk = reason.trim().length >= RETURN_REASON_MIN;
+  const canOffer = !readOnly && Boolean(unitId) && Boolean(onReturned);
+
+  async function returnLine(lineItemId: string) {
+    if (!unitId) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const done = await returnLineToPool(unitId, lineItemId, reason.trim());
+      setResult({ kind: 'done', text: returnedText(done) });
+      setOpenFor(null);
+      setReason('');
+      await onReturned?.();
+    } catch (e) {
+      setResult({ kind: 'refused', text: e instanceof Error ? e.message : 'Refused.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const button = { padding: '4px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, background: 'var(--sg-surface)', font: 'inherit', fontSize: 13, cursor: 'pointer' } as const;
+
   return (
-    <ul
-      data-testid="note-placed"
-      role="note"
-      style={{
-        listStyle: 'none',
-        margin: 0,
-        padding: '0 0 0 10px',
-        borderLeft: '3px solid var(--sg-warn)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 4,
-        fontSize: 14,
-        color: tone === 'dark' ? 'var(--sg-paper)' : 'inherit',
-      }}
-    >
-      {rows.map((row) => (
-        <li key={`${row.line_item_id}-${row.reason}`} data-testid="note-placed-row" data-no-art={row.no_art_file ? 'true' : 'false'}>
-          {row.sentence}
-        </li>
-      ))}
-    </ul>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {rows?.length ? (
+        <ul
+          data-testid="note-placed"
+          role="note"
+          style={{
+            listStyle: 'none',
+            margin: 0,
+            padding: '0 0 0 10px',
+            borderLeft: '3px solid var(--sg-warn)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            fontSize: 14,
+            color: tone === 'dark' ? 'var(--sg-paper)' : 'inherit',
+          }}
+        >
+          {rows.map((row) => {
+            const key = `${row.line_item_id}-${row.reason}`;
+            const offered = canOffer && row.return_to_pool_offered === true;
+            const formOpen = offered && openFor === key;
+            return (
+              <li key={key} data-testid="note-placed-row" data-no-art={row.no_art_file ? 'true' : 'false'}>
+                {row.sentence}
+                {offered && !formOpen ? (
+                  <>
+                    {' '}
+                    <button type="button" onClick={() => setOpenFor(key)} data-testid="return-to-pool-open" style={button}>
+                      Return to the pool…
+                    </button>
+                  </>
+                ) : null}
+                {formOpen ? (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 6 }} data-testid="return-to-pool-form">
+                    <input
+                      aria-label="Reason for returning the line to the pool"
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      placeholder="Why it comes off the batch (shows with your name)"
+                      data-testid="return-to-pool-reason"
+                      style={{ flex: '1 1 260px', padding: '6px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, font: 'inherit' }}
+                    />
+                    <button type="button" onClick={() => void returnLine(row.line_item_id)} disabled={busy || !reasonOk} data-testid="return-to-pool-confirm" style={button}>
+                      Return {row.order_number}'s line to the pool
+                    </button>
+                    <button type="button" onClick={() => setOpenFor(null)} data-testid="return-to-pool-cancel" style={{ ...button, border: 'none', background: 'none' }}>
+                      Cancel
+                    </button>
+                    {!reasonOk ? (
+                      <span style={{ flexBasis: '100%', color: 'var(--sg-muted)' }} data-testid="return-to-pool-reason-hint">
+                        Add a reason ({RETURN_REASON_MIN} characters or more).
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {result ? (
+        <ActionResult kind={result.kind} testId="return-to-pool-result">
+          {result.text}
+        </ActionResult>
+      ) : null}
+    </div>
   );
 }
