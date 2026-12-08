@@ -1,5 +1,6 @@
 import type { Order } from "../../types/order";
 import RequiredHint from '../ui/RequiredHint';
+import { hasProductionRules } from "../../lib/roles";
 import type { ReleaseDescription } from "../../lib/releaseCopy";
 import { LINK_REASON_MIN, type OrderReleaseActions } from "../../hooks/orders/useOrderRelease";
 import ReleaseUnitsPanel from "./ReleaseUnitsPanel";
@@ -9,6 +10,9 @@ interface Props {
   release: ReleaseDescription | null;
   actions: OrderReleaseActions;
   reload: () => Promise<void>;
+  /** #406 (Fable, 8 Dec 2026): linking a found DocketManager number is
+   * production:rules on the server; the control shows only to those roles. */
+  canLink?: boolean;
 }
 
 /** Release to production (the split, review 19 Nov 2026, item 12): the
@@ -19,6 +23,7 @@ export default function OrderReleasePanel({
   release,
   actions,
   reload,
+  canLink = hasProductionRules(),
 }: Props) {
   const {
     afterRelease,
@@ -80,6 +85,8 @@ export default function OrderReleasePanel({
           )}
           {release.needsHuman && (
             <div className="flex flex-wrap items-end gap-2">
+              {canLink ? (
+              <>
               <div>
                 <label className="block text-xs font-medium">
                   DocketManager order number
@@ -124,6 +131,8 @@ export default function OrderReleasePanel({
               >
                 Type why (3 characters or more).
               </RequiredHint>
+              </>
+              ) : null}
               <button
                 onClick={handleReleaseNotFound}
                 disabled={releasing}

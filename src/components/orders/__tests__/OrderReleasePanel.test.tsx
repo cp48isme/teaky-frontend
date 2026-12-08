@@ -49,6 +49,7 @@ describe("OrderReleasePanel", () => {
         release={{ headline: "Needs a person", next: "Check DocketManager", canRelease: true, needsHuman: true, state: "needs_human", tone: "human" } as never}
         actions={a}
         reload={vi.fn()}
+        canLink
       />,
     );
     expect(screen.getByText("Needs a person")).toBeInTheDocument();

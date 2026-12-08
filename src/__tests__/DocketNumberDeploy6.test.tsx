@@ -92,7 +92,7 @@ describe('the older link asks for a reason', () => {
 
   it('keeps the link off, with a hint, until a reason of three characters is typed', () => {
     const { rerender } = render(
-      <OrderReleasePanel order={anOrder()} release={needsHuman} actions={panelActions()} reload={vi.fn()} />,
+      <OrderReleasePanel order={anOrder()} release={needsHuman} actions={panelActions()} reload={vi.fn()} canLink />,
     );
     const link = screen.getByRole('button', { name: 'It is there — record the number' });
     expect(link).toBeDisabled();
@@ -103,6 +103,7 @@ describe('the older link asks for a reason', () => {
         release={needsHuman}
         actions={panelActions({ linkReason: 'found it in DocketManager' })}
         reload={vi.fn()}
+        canLink
       />,
     );
     expect(screen.getByRole('button', { name: 'It is there — record the number' })).toBeEnabled();
