@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 0958562a499fa1841d65dd9be31561ac23f9b47f6888e5276043eead09783312 · backend 7ef795f2dc831229339a430354db3ea537dd13fb.
+// Document sha256 1edc3159985106f9fece302db0337facb3ed902c95869d78ccbf95be44b0acfc · backend 21dee5ed602c845831dc727a5c810ea3cc3d9b37.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -11678,6 +11678,7 @@ export interface components {
             age_seconds: number;
             /** Business Entity */
             business_entity?: string | null;
+            business_entity_ref?: components["schemas"]["BusinessEntityRef"] | null;
             in_docketmanager?: components["schemas"]["DocketManagerRecorded"] | null;
             /** Kind */
             kind: string;
@@ -13629,6 +13630,7 @@ export interface components {
              * @default
              */
             business_entity: string;
+            business_entity_ref?: components["schemas"]["BusinessEntityRef"] | null;
             /** Channel */
             channel: string;
             /**
@@ -19925,6 +19927,7 @@ export interface components {
              * @default
              */
             business_entity: string;
+            business_entity_ref?: components["schemas"]["BusinessEntityRef"] | null;
             /** Cancelled At */
             cancelled_at?: string | null;
             /** Docket Number */
