@@ -312,12 +312,12 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                 ) : null}
                 {hasProductionRules() && !b.cancelled && !refused.changes ? (
                   <Action leads="An admin types the number and why" testId="record-docket-number-leads">
-                    <RecordDocketNumber target="batch" id={unitId} current={b.docket_number} onRecorded={() => void load()} buttonStyle={btn} />
+                    <RecordDocketNumber target="batch" id={unitId} current={b.docket_number} onRecorded={() => void load()} buttonStyle={btn} fieldStyle={field} />
                   </Action>
                 ) : null}
                 {hasProductionRules() && offersWithdrawOnBatch(b) && b.docket_number ? (
                   <Action leads="An admin says why; the old record is kept" testId="withdraw-docket-number-leads">
-                    <WithdrawDocketNumber target="batch" id={unitId} current={b.docket_number} onWithdrawn={() => void load()} buttonStyle={btn} />
+                    <WithdrawDocketNumber target="batch" id={unitId} current={b.docket_number} onWithdrawn={() => void load()} buttonStyle={btn} fieldStyle={field} />
                   </Action>
                 ) : null}
                 {offered?.proposeShortRun ? (
@@ -401,5 +401,7 @@ const lbl: React.CSSProperties = { fontSize: 12, color: 'var(--sg-muted)', textT
 const mono: React.CSSProperties = { fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13 };
 const th: React.CSSProperties = { textAlign: 'left', fontSize: 12, color: 'var(--sg-muted)', padding: '8px 10px', borderBottom: '1px solid var(--sg-line-3)', textTransform: 'uppercase', letterSpacing: '.02em', whiteSpace: 'nowrap' };
 const td: React.CSSProperties = { padding: '10px 10px', borderBottom: '1px solid var(--sg-line)', fontSize: 14, verticalAlign: 'top' };
+/** The page's input (as the proposals form's), for the Docket number and its reason. */
+const field: React.CSSProperties = { padding: '9px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, font: 'inherit', minHeight: 44, background: 'var(--sg-surface)' };
 const btn: React.CSSProperties = { padding: '9px 14px', borderRadius: 6, border: '1px solid var(--sg-line-2)', background: 'var(--sg-surface)', fontWeight: 500, minHeight: 44, font: 'inherit', cursor: 'pointer' };
 const btnPrimary: React.CSSProperties = { background: colors.vein, color: 'var(--sg-surface)', borderColor: colors.vein };

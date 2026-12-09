@@ -38,12 +38,21 @@ export default function RecordDocketNumber({
   current,
   onRecorded,
   buttonStyle,
+  buttonClassName,
+  fieldStyle,
+  fieldClassName,
 }: {
   target: RecordOn;
   id: string;
   current?: string | null;
   onRecorded?: () => void;
   buttonStyle?: React.CSSProperties;
+  /** The page's own button classes, where the page styles with classes (the order page). */
+  buttonClassName?: string;
+  /** The page's own input look, for the number and the reason (the batch page's style). */
+  fieldStyle?: React.CSSProperties;
+  /** The same, where the page styles with classes (the order page). */
+  fieldClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [number, setNumber] = useState('');
@@ -83,23 +92,23 @@ export default function RecordDocketNumber({
           {current ? <div style={{ fontSize: 13 }}>Now recorded: #{current}. A new number replaces it; the old record is kept.</div> : null}
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 }}>
             DocketManager order number
-            <input value={number} onChange={(e) => setNumber(e.target.value)} inputMode="numeric" data-testid="docket-number-input" />
+            <input value={number} onChange={(e) => setNumber(e.target.value)} inputMode="numeric" style={fieldStyle} className={fieldClassName} data-testid="docket-number-input" />
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 }}>
             Why (required)
-            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} data-testid="docket-number-reason" />
+            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} style={fieldStyle} className={fieldClassName} data-testid="docket-number-reason" />
           </label>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" onClick={() => void submit()} disabled={!ready} aria-disabled={!ready} style={buttonStyle} data-testid="docket-number-submit">
+            <button type="button" onClick={() => void submit()} disabled={!ready} aria-disabled={!ready} style={buttonStyle} className={buttonClassName} data-testid="docket-number-submit">
               {busy ? 'Recording…' : 'Record'}
             </button>
-            <button type="button" onClick={() => setOpen(false)} style={buttonStyle}>
+            <button type="button" onClick={() => setOpen(false)} style={buttonStyle} className={buttonClassName}>
               Not now
             </button>
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => { setOpen(true); setDone(null); setRefused(null); }} style={buttonStyle} data-testid="docket-number-open">
+        <button type="button" onClick={() => { setOpen(true); setDone(null); setRefused(null); }} style={buttonStyle} className={buttonClassName} data-testid="docket-number-open">
           {OPEN_LABEL[target]}
         </button>
       )}
