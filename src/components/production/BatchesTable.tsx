@@ -103,9 +103,14 @@ export default function BatchesTable({
                 <td style={td}>{b.stock}</td>
                 <td style={td}>
                   <div>{slotsText(b)}</div>
-                  <div style={{ marginTop: 4, height: 6, width: 60, background: 'var(--sg-line)', borderRadius: 3 }} aria-hidden="true">
-                    <div style={{ height: 6, width: `${pct}%`, background: colors.leaf, borderRadius: 3 }} />
-                  </div>
+                  {b.pushed_alone ? (
+                    // Fable (9 Dec 2026): a Push-alone batch is not measured against a gang's 24 positions.
+                    <div data-testid="batch-fill">—</div>
+                  ) : (
+                    <div data-testid="batch-fill" style={{ marginTop: 4, height: 6, width: 60, background: 'var(--sg-line)', borderRadius: 3 }} aria-hidden="true">
+                      <div style={{ height: 6, width: `${pct}%`, background: colors.leaf, borderRadius: 3 }} />
+                    </div>
+                  )}
                 </td>
                 <td style={td}>{b.orders} · {b.lines}</td>
                 <td style={td}>
