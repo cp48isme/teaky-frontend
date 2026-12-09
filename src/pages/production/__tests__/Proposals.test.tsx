@@ -21,7 +21,16 @@ const base = (over: Partial<ActionProposal>): ActionProposal => ({
   id: 'p1', organization_id: 'org', kind: 'push_alone', target_kind: 'order', target_id: 'o1', reason: 'customer needs it Friday', category: 'rush', note: '',
   facts: facts(), status: 'proposed', proposed_by: 'u-dana', proposed_at: '2026-11-18T01:00:00Z', decided_by: null, decided_at: null, decision_note: '', result: null, failure: '', decision_context_id: null, ...over,
 });
-const theirs = base({});
+// Push alone PR 2 (Fable, 8 Dec 2026): a push-alone proposal carries the plan it stored; only then is its Approve live.
+const storedPlan: NonNullable<ActionProposal['facts']['push_alone_plan']> = {
+  order_id: 'o1',
+  order_number: 'W7001234',
+  batches: [
+    { shipment_unit_id: 's1', shipment_reference: 'W7001234-1', lines: [{ line_item_id: 'l1', product_name: 'Business Cards', quantity: 1 }], packs: 1, stock: '80#' },
+    { shipment_unit_id: 's2', shipment_reference: 'W7001234-2', lines: [{ line_item_id: 'l2', product_name: 'Parking Passes', quantity: 1000 }], packs: 1000, stock: null },
+  ],
+};
+const theirs = base({ facts: facts({ push_alone_plan: storedPlan, push_alone_refusal: null }) });
 const mine = base({ id: 'p2', kind: 'mark_done', target_kind: 'release_unit', target_id: 'u1', reason: 'finished by hand on the old press', category: null, proposed_by: 'u-me', facts: facts({ target_kind: 'release_unit', target_id: 'u1', reference: 'Batch 141' }) });
 const declined = base({ id: 'p3', status: 'declined', decided_by: 'u-me', decided_at: '2026-11-18T02:00:00Z', decision_note: 'not this week' });
 
@@ -56,10 +65,12 @@ function mount(readOnly = false) {
 }
 
 beforeEach(() => {
-  listProposals.mockClear();
-  proposeAction.mockClear();
-  approveProposal.mockClear();
-  declineProposal.mockClear();
+  // Reset, not only clear: a queued once-answer (mockResolvedValueOnce /
+  // mockRejectedValueOnce) a test left unused must not reach the next test.
+  listProposals.mockReset();
+  proposeAction.mockReset();
+  approveProposal.mockReset();
+  declineProposal.mockReset();
   listMembers.mockClear();
 });
 
@@ -113,6 +124,17 @@ describe('the proposals panel', () => {
     expect(within(mineCard).getByTestId('approve-confirm-note')).toHaveTextContent('every remaining route step is skipped');
     await userEvent.click(within(mineCard).getByTestId('approve'));
     await waitFor(() => expect(approveProposal).toHaveBeenCalledWith('p2', ''));
+  });
+
+  it('a push-alone proposal with no stored plan says why, and its Approve cannot be pressed (Fable, 8 Dec 2026)', async () => {
+    listProposals.mockResolvedValue([base({ id: 'p9' })]);
+    mount();
+    const card = await screen.findByTestId('proposal-push_alone');
+    expect(within(card).getByTestId('push-alone-plan-refusal')).toHaveTextContent('This proposal was made before plans were shown; propose again. Nothing was pushed.');
+    const approve = within(card).getByTestId('approve');
+    expect(approve).toBeDisabled();
+    await userEvent.click(approve);
+    expect(approveProposal).not.toHaveBeenCalled();
   });
 
   it("mark done's second step is a modal naming the batch; the card says it awaits confirmation until then (ruling 20 Nov 2026, a27)", async () => {

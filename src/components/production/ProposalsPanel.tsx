@@ -7,7 +7,8 @@ import { colors } from './ProductionLayout';
 import { ageText, ageSeconds } from '../../lib/production';
 import { currentUserId } from '../../lib/roles';
 import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
-import { KIND_LABEL, factsText, nameOf, refusalWords, type TargetNames } from '../../lib/proposalsCopy';
+import { KIND_LABEL, factsText, nameOf, planBlocker, refusalWords, type TargetNames } from '../../lib/proposalsCopy';
+import PushAlonePlanView from './PushAlonePlanView';
 import type { ActionProposal, ActionProposalKind, ActionProposalTarget, PushAloneReason } from '../../types/proposals';
 import ActionResult from './ActionResult';
 import { PROPOSALS_CHANGED_EVENT } from '../../lib/proposalsEvents';
@@ -112,6 +113,8 @@ function ProposalCard({
   const mine = Boolean(me && proposal.proposed_by === me);
   const status = STATUS_PILL[proposal.status];
   const name = nameOf(proposal.facts, names);
+  // Push alone (Fable, 8 Dec 2026): no working Approve without a stored plan; the plan row says why.
+  const blocked = proposal.kind === 'push_alone' ? planBlocker(proposal.facts) : null;
   return (
     <div style={card} data-testid={`proposal-${proposal.kind}`} data-status={proposal.status}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline' }}>
@@ -136,6 +139,7 @@ function ProposalCard({
         ))}
         <Fact label="Facts as of" value={new Date(proposal.facts.captured_at).toLocaleString('en-US')} />
       </div>
+      {proposal.kind === 'push_alone' ? <PushAlonePlanView facts={proposal.facts} /> : null}
       {!open ? (
         <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
           {proposal.status === 'withdrawn' ? 'Withdrawn' : 'Decided'} by {who(proposal.decided_by)}
@@ -158,6 +162,10 @@ function ProposalCard({
             <span style={{ ...pill, background: 'var(--sg-warn-bg-2)', color: 'var(--sg-warn)' }} data-testid="awaiting-confirmation">
               awaiting your confirmation
             </span>
+          ) : proposal.kind === 'push_alone' && blocked ? (
+            <button type="button" disabled style={primary} data-testid="approve" title={blocked}>
+              Approve and apply
+            </button>
           ) : (
             <button type="button" disabled={busy} onClick={() => onApprove(note)} style={primary} data-testid="approve">
               {proposal.kind === 'push_short_run' ? 'Approve (then confirm the push-out)' : 'Approve and apply'}
