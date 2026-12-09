@@ -201,6 +201,9 @@ export interface PushOutPreview {
   /** D7: which piece is missing — docket_customer or item_code. */
   payload_missing?: string | null;
   files: PushOutFile[];
+  /** Backend #463 (Fable, 8 Dec 2026): the sentence push-out would refuse
+   * this batch with now, in push-out's own words; null when it would go on. */
+  push_out_refusal?: string | null;
 }
 
 export interface PushOutResult {
