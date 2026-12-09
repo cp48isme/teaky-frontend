@@ -29,7 +29,7 @@ jobs:
       - run: npm ci
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: npx tsc --noEmit -p tsconfig.app.json && npx tsc --noEmit -p tsconfig.node.json
 
       # alert() is banned (30 Oct 2026). This runs only the ban rules, so the
       # gate holds whatever else the full lint has outstanding.
