@@ -1,3 +1,4 @@
+import type { components } from "./generated/api";
 import type { Path } from "./path";
 import type { ReleaseState } from "./order";
 
@@ -124,6 +125,10 @@ export interface HeldQueueEntry {
   age_seconds: number;
   /** The unit's business entity code, or null (13 Nov 2026 evening, C). */
   business_entity?: string | null;
+  /** Walk 5 (9 Dec 2026, Fable; as the batch's): the same entity as the
+   * reference every read carries — id, code and its own stored name.
+   * "Bills to" prints the name. Absent from an older backend. */
+  business_entity_ref?: components["schemas"]["BusinessEntityRef"] | null;
   open_holds: QueueHold[];
   /** C1 (step-in report, 28 Nov 2026): where the unit stands and what it waits on. */
   path?: Path | null;

@@ -2,6 +2,7 @@
  * `GET /orders/{order_id}/whereabouts`. Shapes mirror
  * `models/schemas/whereabouts.py`. */
 
+import type { components } from './generated/api';
 import type { Path } from './path';
 
 export interface ScanEvent {
@@ -38,6 +39,9 @@ export interface WhereaboutsUnit {
   scan_code: string;
   docket_number: string | null;
   business_entity: string;
+  /** Walk 5 (9 Dec 2026, Fable): the unit's entity as a reference (id, code,
+   * stored name); "Bills to" prints the name. Absent from an older backend. */
+  business_entity_ref?: components['schemas']['BusinessEntityRef'] | null;
   pushed_at: string | null;
   cancelled_at: string | null;
   line_item_ids: string[];
@@ -82,6 +86,9 @@ export interface OrderWhereabouts {
   channel: string;
   customer: string;
   business_entity: string;
+  /** Walk 5 (9 Dec 2026, Fable): the order's entity as a reference (id,
+   * code, stored name); "Bills to" prints the name. Absent from an older backend. */
+  business_entity_ref?: components['schemas']['BusinessEntityRef'] | null;
   placed_at: string;
   status: string;
   release_state: string | null;

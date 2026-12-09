@@ -24,6 +24,7 @@ import { isShadowReader } from '../../lib/roles';
 import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { approvalHref, proposeHref } from '../../components/production/ProposalsPanel';
 import PageSentence from '../../components/PageSentence';
+import { billsToName } from '../../lib/billsTo';
 
 /** Board 4: Held — the suggestion, one answer. Two lists: "Waiting for a
  * fact" (nobody decides; it clears when the thing arrives) and "Needs a
@@ -313,7 +314,7 @@ function ReadOnlyHeld({ entries, byReason }: { entries: HeldQueueEntry[]; byReas
               <tr key={e.unit_id} data-testid="queue-row">
                 <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.reference}</td>
                 <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.scan_code || '—'}</td>
-                <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.business_entity ?? '—'}</td>
+                <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{billsToName(e) || '—'}</td>
                 <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>
                   <div style={mono}>{e.order_number ?? '—'}</div>
                   {inDocketManagerWords(e) ? (

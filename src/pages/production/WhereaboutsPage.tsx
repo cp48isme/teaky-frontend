@@ -11,6 +11,7 @@ import { locationText, unitStateText } from '../../lib/whereaboutsCopy';
 import type { OrderWhereabouts } from '../../types/whereabouts';
 import PageSentence from '../../components/PageSentence';
 import { holdWords, orderStatusWords, releaseStateWords, unitKindWords } from '../../lib/orderWords';
+import { billsToName } from '../../lib/billsTo';
 
 /** Where did this order go (dispatch 17–18 Nov 2026, items 1 and 2): one
  * read — the order's lines, its units at both levels, where each stands on
@@ -96,7 +97,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
               <Fact label="Last scan" value={data.last_scan ? `${data.last_scan.scan} ${data.last_scan.position} ${data.last_scan.step} by ${data.last_scan.scanned_by}${data.last_scan.station ? ` at ${data.last_scan.station}` : ''} · ${when(data.last_scan.at)}` : 'none yet'} />
-              <Fact label="Bills to" value={data.business_entity} />
+              <Fact label="Bills to" value={billsToName(data)} />
               <Fact label="Tags" value={data.tags.join(', ')} />
               <Fact label="Order number" value={data.order_number} isMono />
             </div>
@@ -130,7 +131,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
                       <td style={{ ...td, ...mono }}>{when(u.location.since)}</td>
                       <td style={{ ...td, ...mono }}>{u.scan_code || '—'}</td>
                       <td style={{ ...td, ...mono }}>{u.docket_number ?? '—'}</td>
-                      <td style={td}>{u.business_entity || '—'}</td>
+                      <td style={td}>{billsToName(u) || '—'}</td>
                       <td style={td}>{u.holds.length ? u.holds.map((h) => `${holdWords(h.reason)}${h.cleared_at ? ' (cleared)' : ''}`).join(', ') : '—'}</td>
                     </tr>
                   ))}
