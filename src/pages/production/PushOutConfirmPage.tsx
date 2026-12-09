@@ -108,7 +108,10 @@ export default function PushOutConfirmPage() {
   };
 
   const alreadyPast = pastPushOutSentence(facts?.summary);
-  const canConfirm = Boolean(preview && preview.payload_xml && payloadRendered && !preview.existing_docket_number && !alreadyPast && !busy && !result);
+  // Backend #463 (Fable, 8 Dec 2026): what push-out would refuse now, in its own
+  // words, once; a Docket number already says it in its own line above.
+  const refusedNow = preview && !preview.existing_docket_number ? preview.push_out_refusal?.trim() || null : null;
+  const canConfirm = Boolean(preview && preview.payload_xml && payloadRendered && !preview.existing_docket_number && !alreadyPast && !refusedNow && !busy && !result);
   const batchHref = `/production/batches/${unitId}`;
 
   async function confirm() {
@@ -149,6 +152,8 @@ export default function PushOutConfirmPage() {
             ) : null}
             {alreadyPast ? (
               <div style={{ color: 'var(--sg-danger)' }} data-testid="past-push-out">{alreadyPast}</div>
+            ) : refusedNow ? (
+              <div style={{ color: 'var(--sg-danger)' }} data-testid="push-out-refused">{refusedNow}</div>
             ) : null}
           </div>
           <div
@@ -223,7 +228,7 @@ export default function PushOutConfirmPage() {
               <button type="button" onClick={() => navigate(batchHref)} style={{ ...btn, alignSelf: 'flex-start' }}>
                 Not now
               </button>
-              <span style={{ fontSize: 13, color: 'var(--sg-muted)', alignSelf: 'flex-start' }}>{canConfirm ? 'Nothing moves until you press the button.' : alreadyPast ? alreadyPast : 'The button stays off until the Docket order above has rendered.'}</span>
+              <span style={{ fontSize: 13, color: 'var(--sg-muted)', alignSelf: 'flex-start' }}>{canConfirm ? 'Nothing moves until you press the button.' : alreadyPast || refusedNow ? null : 'The button stays off until the Docket order above has rendered.'}</span>
             </div>
           )}
           {/* One home (overnight dispatch item 3; word 27 Nov 2026): proposals live on the batch page and the Batches page, not here. */}

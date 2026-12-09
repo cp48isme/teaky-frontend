@@ -6,7 +6,7 @@ import { colors } from './ProductionLayout';
 import { sortBatches, slotsText, stateText, type SortKey } from '../../lib/batchesList';
 import BatchTagEditor from './BatchTagEditor';
 import PathStrip from './PathStrip';
-import { batchWaitingOverride } from '../../lib/batchActions';
+import { batchRefusals, batchWaitingOverride } from '../../lib/batchActions';
 import HeldNotice from './HeldNotice';
 import { billsToNames } from '../../lib/batchState';
 import { closedLine } from './ClosedToPlacement';
@@ -129,6 +129,14 @@ export default function BatchesTable({
                 <tr data-testid="batch-row-held">
                   <td style={td} colSpan={HEADERS.length}>
                     <HeldNotice unitId={b.unit_id} name={b.batch_number != null ? `Batch ${b.batch_number}` : 'This unit'} holds={b.holds} canRelease={!readOnly} onReleased={onReleased ?? onTagsWritten} />
+                  </td>
+                </tr>
+              ) : null}
+              {/* Backend #463 (Fable, 9 Dec 2026): why push-out would refuse it, in the server's sentence, as the card says it. */}
+              {!readOnly && batchRefusals(b).push ? (
+                <tr data-testid="batch-row-push-refused">
+                  <td style={{ ...td, color: 'var(--sg-danger)' }} colSpan={HEADERS.length}>
+                    {batchRefusals(b).push}
                   </td>
                 </tr>
               ) : null}

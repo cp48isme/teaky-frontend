@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 1edc3159985106f9fece302db0337facb3ed902c95869d78ccbf95be44b0acfc · backend 21dee5ed602c845831dc727a5c810ea3cc3d9b37.
+// Document sha256 379ae363dabdeb71b657e2ca49c3c1e0fab7e3ce5d26028b57406b6f07a5f472 · backend 66ba3a8bf7403c1dab5c0107d957e05fe2150145.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -16525,6 +16525,8 @@ export interface components {
             /** Payload Xml */
             payload_xml?: string | null;
             placer?: components["schemas"]["PlacePoolResult"] | null;
+            /** Push Out Refusal */
+            push_out_refusal?: string | null;
             /**
              * Sheets Per Run
              * @default 250
