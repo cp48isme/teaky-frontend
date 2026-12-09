@@ -273,7 +273,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
                 aria-pressed={mode !== null}
                 data-mode={mode ?? 'off'}
                 title={mode === null ? `Only ${tag}` : mode === 'include' ? `Hide ${tag}` : 'Clear'}
-                style={{ padding: '4px 10px', border: '1px solid', borderRadius: 999, cursor: 'pointer', font: 'inherit', background: mode === 'include' ? colors.leaf : mode === 'exclude' ? 'var(--sg-danger-bg-2)' : 'var(--sg-surface)', color: mode === 'include' ? 'var(--sg-surface)' : mode === 'exclude' ? 'var(--sg-danger)' : 'var(--sg-ink)', borderColor: mode === 'exclude' ? 'var(--sg-danger-line)' : 'var(--sg-line-2)', textDecoration: mode === 'exclude' ? 'line-through' : 'none' }}
+                style={{ padding: '4px 10px', border: '1px solid', borderRadius: 999, cursor: 'pointer', font: 'inherit', background: mode === 'include' ? colors.vein : mode === 'exclude' ? 'var(--sg-danger-bg-2)' : 'var(--sg-surface)', color: mode === 'include' ? 'var(--sg-surface)' : mode === 'exclude' ? 'var(--sg-danger)' : 'var(--sg-ink)', borderColor: mode === 'exclude' ? 'var(--sg-danger-line)' : 'var(--sg-line-2)', textDecoration: mode === 'exclude' ? 'line-through' : 'none' }}
               >
                 {tag}
               </button>

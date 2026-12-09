@@ -193,9 +193,11 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
             Account · sign out
           </NavLink>
         </nav>
-        <main style={{ flex: '999 1 560px', minWidth: 0, padding: phone ? '20px 16px' : '28px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>{children}</main>
+        <main className="production-tokens" style={{ flex: '999 1 560px', minWidth: 0, padding: phone ? '20px 16px' : '28px 32px', display: 'flex', flexDirection: 'column', gap: 20 }}>{children}</main>
       </div>
-      <SiteFooter />
+      <div className="production-tokens">
+        <SiteFooter />
+      </div>
     </div>
   );
 }

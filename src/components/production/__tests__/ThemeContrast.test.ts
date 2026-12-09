@@ -122,13 +122,12 @@ const PAIRS: Pair[] = [
   { where: 'Cancelling finished: what was done', text: 'sg-ink', background: 'sg-shared-ok-panel', min: BODY, themes: BOTH },
   { where: "the path strip's current step", text: 'sg-surface', background: 'sg-stem', min: BODY, themes: BOTH },
   { where: "the held notice's link", text: 'sg-stem', background: 'sg-surface', min: BODY, themes: BOTH },
-  // The side menu: the dark view is fixed; the light view is as it was
-  // (ruling 8 Dec 2026) and its items and notes stay under 4.5:1 there.
+  // The side menu: white on teak in both themes (PR B; PR A fixed the dark view only).
   { where: 'the side menu: the shop name', text: 'sg-nav-title', background: 'sg-nav-bg', min: BODY, themes: BOTH },
   { where: 'the side menu: the current item', text: 'sg-nav-title', background: 'sg-nav-active-bg', min: BODY, themes: BOTH },
-  { where: 'the side menu: an item', text: 'sg-nav-item', background: 'sg-nav-bg', min: BODY, themes: ['dark'] },
-  { where: 'the side menu: a note', text: 'sg-nav-note', background: 'sg-nav-bg', min: BODY, themes: ['dark'] },
-  { where: 'the side menu: its own text', text: 'sg-nav-text', background: 'sg-nav-bg', min: BODY, themes: ['dark'] },
+  { where: 'the side menu: an item', text: 'sg-nav-item', background: 'sg-nav-bg', min: BODY, themes: BOTH },
+  { where: 'the side menu: a note', text: 'sg-nav-note', background: 'sg-nav-bg', min: BODY, themes: BOTH },
+  { where: 'the side menu: its own text', text: 'sg-nav-text', background: 'sg-nav-bg', min: BODY, themes: BOTH },
 ];
 
 /** The shared screens read `var(--sg-shared-x, var(--color-y))`: in the light
@@ -174,5 +173,149 @@ describe('the floor theme: contrast on the order page, the batch path and the me
     expect(contrast(fromHex('#000000'), fromHex('#ffffff'))).toBeCloseTo(21, 5);
     expect(contrast(fromHex('#ffffff'), fromHex('#767676'))).toBeCloseTo(4.54, 2);
     expect(contrast(colourOf('var(--color-white)', 'light'), fromHex('#ffffff'))).toBeCloseTo(1, 5);
+  });
+});
+
+// ---- PR B: the order page's palette classes, read through the class map ----
+
+const MAP_RULE = /^\.production-root \.production-tokens :is\(([^)]*)\)(:hover)?(?: > :not\(:last-child\))? \{ (color|background-color|border-color): var\(--(sg-[a-z0-9-]+)\); \}$/;
+
+const classToToken = new Map<string, { property: string; token: string }>();
+for (const line of css.split('\n')) {
+  if (!line.startsWith('.production-root .production-tokens')) continue;
+  const m = MAP_RULE.exec(line);
+  if (!m) throw new Error(`a production-tokens rule this test cannot read: ${line}`);
+  for (const raw of m[1].split(',')) {
+    const name = raw.trim().replace(/^\./, '').replace(/\\(.)/g, '$1');
+    if (m[2] && !name.startsWith('hover:')) throw new Error(`a :hover rule maps a non-hover class: ${name}`);
+    classToToken.set(name, { property: m[3], token: m[4] });
+  }
+}
+
+const sources = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/**/__tests__/**'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+const ENTRY_PAGES = [
+  '/src/pages/PrinterOrderDetailPage.tsx',
+  '/src/pages/production/BatchPage.tsx',
+  '/src/pages/production/BatchesPage.tsx',
+  '/src/pages/production/PushOutConfirmPage.tsx',
+  '/src/components/production/ProductionLayout.tsx',
+];
+
+/** The header's menus sit on the header's fixed brand ink in both themes and
+ * carry their own fixed light dropdown; they are not on the themed page. */
+const HEADER_FILES = new Set(['/src/components/layout/AccountMenu.tsx', '/src/components/layout/HelpLink.tsx']);
+
+function resolveImport(from: string, spec: string): string | null {
+  const parts = from.split('/').slice(0, -1);
+  for (const seg of spec.split('/')) {
+    if (seg === '..') parts.pop();
+    else if (seg !== '.') parts.push(seg);
+  }
+  const base = parts.join('/');
+  for (const candidate of [`${base}.tsx`, `${base}.ts`, `${base}/index.tsx`, `${base}/index.ts`, base]) {
+    if (candidate in sources) return candidate;
+  }
+  return null;
+}
+
+function pageFiles(): string[] {
+  const seen = new Set<string>();
+  const stack = [...ENTRY_PAGES];
+  while (stack.length) {
+    const file = stack.pop()!;
+    if (seen.has(file) || HEADER_FILES.has(file)) continue;
+    // Another page imported for a helper (BatchesPage reads channelLabel from
+    // AllChannelOrdersPage) is not rendered here; its screens are not read.
+    if (file.startsWith('/src/pages/') && !ENTRY_PAGES.includes(file)) continue;
+    seen.add(file);
+    for (const m of sources[file].matchAll(/(?:from|import)\s+['"](\.{1,2}\/[^'"]+)['"]/g)) {
+      const next = resolveImport(file, m[1]);
+      if (next) stack.push(next);
+    }
+  }
+  return [...seen].sort();
+}
+
+const files = pageFiles();
+
+const PALETTE = 'white|black|gray|slate|zinc|stone|neutral|red|green|amber|yellow|blue|sky|emerald|orange|indigo|purple|teal|lime|rose|pink|cyan|violet|fuchsia|brand-dark|brand-light|teak-dark|teak-light|teak|bark|wood|coral|gold';
+const PALETTE_CLASS = new RegExp(
+  `(?<![\\w-])((?:[a-z-]+:)*(?:text|bg|border|divide|ring|placeholder|from|to|fill|stroke|outline|accent|caret|decoration)-(?:${PALETTE})(?:-\\d{2,3})?(?:\\/\\d+)?)(?![\\w-])`,
+  'g',
+);
+
+/** Palette classes in these files that never render inside the floor's
+ * themed page: SiteFooter's dark tone (the landing page's), not the floor's. */
+const NEVER_ON_THE_FLOOR = new Set(['hover:text-white']);
+
+/** Text that sits on the page, a card, or a tinted panel. */
+const TEXT = ['sg-ink', 'sg-muted', 'sg-muted-2', 'sg-pill-ink', 'sg-warn', 'sg-danger', 'sg-ok', 'sg-ok-2', 'sg-info', 'sg-accent2', 'sg-stem', 'sg-brand-stem'];
+/** The page, cards and tinted panels that text sits on. */
+const BACKGROUNDS = ['sg-page', 'sg-surface', 'sg-surface-2', 'sg-surface-3', 'sg-warn-bg', 'sg-warn-bg-2', 'sg-danger-bg', 'sg-danger-bg-2', 'sg-danger-tint', 'sg-ok-bg', 'sg-info-bg', 'sg-accent2-bg', 'sg-pill', 'sg-paper-3'];
+/** Solid fills and the one text token each carries (a primary button, the
+ * current step on the path strip, a pressed toggle). */
+const SOLID_PAIRS: [text: string, background: string][] = [
+  ['sg-surface', 'sg-ok'],
+  ['sg-surface', 'sg-ok-2'],
+  ['sg-surface', 'sg-danger'],
+  ['sg-surface', 'sg-stem'],
+  ['sg-surface', 'sg-brand-stem'],
+];
+/** Tokens no text is drawn in or on: rules, borders, bars, the modal scrim, a font. */
+const NOT_TEXT = new Set(['sg-line', 'sg-line-2', 'sg-line-3', 'sg-ok-line', 'sg-warn-line', 'sg-danger-line', 'sg-warn-strong', 'sg-brand-leaf', 'sg-overlay', 'sg-shadow', 'sg-mono', 'sg-shared-ok-panel-line', 'sg-shared-warn-panel-line', 'sg-shared-button-line', 'sg-shared-input-line']);
+/** Named in these files, drawn on none of these pages: ProductionLayout's
+ * `colors` export, and NotePlacedLines' dark tone (the floor station's). */
+const NOT_DRAWN_HERE = new Set(['sg-brand-teak', 'sg-paper']);
+/** Checked pair by pair above (PAIRS). */
+const CHECKED_ABOVE = new Set(PAIRS.flatMap((p) => [p.text, p.background]));
+
+const classified = new Set([...TEXT, ...BACKGROUNDS, ...SOLID_PAIRS.flat(), ...NOT_TEXT, ...NOT_DRAWN_HERE, ...CHECKED_ABOVE]);
+
+describe('the floor theme: the order and batch pages through the class map (PR B)', () => {
+  it('reads the pages and the map (a guard on the guard)', () => {
+    expect(files).toEqual(expect.arrayContaining(ENTRY_PAGES));
+    expect(files).toContain('/src/components/orders/OrderLinesPanel.tsx');
+    expect(classToToken.size).toBeGreaterThan(50);
+  });
+
+  it('every palette class on these pages reads a floor token', () => {
+    const unmapped: string[] = [];
+    for (const file of files) {
+      for (const m of sources[file].matchAll(PALETTE_CLASS)) {
+        if (!classToToken.has(m[1]) && !NEVER_ON_THE_FLOOR.has(m[1])) unmapped.push(`${file}: ${m[1]}`);
+      }
+    }
+    expect([...new Set(unmapped)]).toEqual([]);
+  });
+
+  it('every token these pages name is defined, and has a role here', () => {
+    const named = new Set<string>();
+    for (const file of files) for (const m of sources[file].matchAll(/var\(--(sg-[a-z0-9-]+)/g)) named.add(m[1]);
+    for (const { token } of classToToken.values()) named.add(token);
+    expect([...named].filter((t) => t !== 'sg-mono' && !lightTokens.has(t))).toEqual([]);
+    expect([...named].filter((t) => !classified.has(t))).toEqual([]);
+  });
+
+  it.each(BOTH)('%s: every text token on every background reaches 4.5:1', (theme) => {
+    const failures: string[] = [];
+    for (const text of TEXT) {
+      for (const background of BACKGROUNDS) {
+        const r = ratio(text, background, theme);
+        if (r < BODY) failures.push(`${text} on ${background}: ${r.toFixed(2)}:1`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it.each(BOTH)('%s: the solid fills reach 4.5:1', (theme) => {
+    const failures = SOLID_PAIRS.map(([text, background]) => [text, background, ratio(text, background, theme)] as const)
+      .filter(([, , r]) => r < BODY)
+      .map(([text, background, r]) => `${text} on ${background}: ${r.toFixed(2)}:1`);
+    expect(failures).toEqual([]);
   });
 });
