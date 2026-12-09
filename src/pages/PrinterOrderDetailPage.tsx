@@ -58,6 +58,8 @@ export function isCancelledOrder(order: Pick<Order, "status">): boolean {
  * B's class map reads these classes in the floor's dark view. */
 const SECONDARY_BUTTON =
   "self-start rounded border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+/** The page's input (as the Details panel's), for their number and reason. */
+const FIELD = "block w-full rounded border border-gray-300 px-2 py-1.5 text-sm";
 
 export default function PrinterOrderDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
@@ -138,7 +140,7 @@ export default function PrinterOrderDetailPage() {
       {hasProductionRules() && !cancelled ? (
         <section className="rounded-md border p-4" aria-labelledby="docket-number-heading" data-testid="order-docket-number">
           <h2 id="docket-number-heading" className="text-base font-medium">DocketManager number</h2>
-          <RecordDocketNumber target="order" id={order.id} current={order.dm_order_id} onRecorded={() => void reload()} buttonClassName={SECONDARY_BUTTON} />
+          <RecordDocketNumber target="order" id={order.id} current={order.dm_order_id} onRecorded={() => void reload()} buttonClassName={SECONDARY_BUTTON} fieldClassName={FIELD} />
           {/* #406 (8 Dec 2026): a portal job not yet in a batch gets its own
               when its number is recorded on it; the mixed-order refusal
               names this control. */}
@@ -151,10 +153,10 @@ export default function PrinterOrderDetailPage() {
                 !u.cancelled_at,
             )
             .map((u) => (
-              <RecordDocketNumber key={u.id} target="portal_job" id={u.id} onRecorded={() => void reload()} buttonClassName={SECONDARY_BUTTON} />
+              <RecordDocketNumber key={u.id} target="portal_job" id={u.id} onRecorded={() => void reload()} buttonClassName={SECONDARY_BUTTON} fieldClassName={FIELD} />
             ))}
           {withdrawShownOnOrder(order) && order.dm_order_id ? (
-            <WithdrawDocketNumber target="order" id={order.id} current={order.dm_order_id} onWithdrawn={() => void reload()} buttonClassName={SECONDARY_BUTTON} />
+            <WithdrawDocketNumber target="order" id={order.id} current={order.dm_order_id} onWithdrawn={() => void reload()} buttonClassName={SECONDARY_BUTTON} fieldClassName={FIELD} />
           ) : null}
         </section>
       ) : null}

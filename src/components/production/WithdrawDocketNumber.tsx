@@ -13,6 +13,8 @@ export default function WithdrawDocketNumber({
   onWithdrawn,
   buttonStyle,
   buttonClassName,
+  fieldStyle,
+  fieldClassName,
 }: {
   target: DocketNumberTarget;
   id: string;
@@ -21,6 +23,10 @@ export default function WithdrawDocketNumber({
   buttonStyle?: React.CSSProperties;
   /** The page's own button classes, where the page styles with classes (the order page). */
   buttonClassName?: string;
+  /** The page's own input look, for the number and the reason (the batch page's style). */
+  fieldStyle?: React.CSSProperties;
+  /** The same, where the page styles with classes (the order page). */
+  fieldClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -55,7 +61,7 @@ export default function WithdrawDocketNumber({
           </div>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 }}>
             Why (required)
-            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} data-testid="withdraw-reason" />
+            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} style={fieldStyle} className={fieldClassName} data-testid="withdraw-reason" />
           </label>
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" onClick={() => void submit()} disabled={!ready} aria-disabled={!ready} style={buttonStyle} className={buttonClassName} data-testid="withdraw-submit">

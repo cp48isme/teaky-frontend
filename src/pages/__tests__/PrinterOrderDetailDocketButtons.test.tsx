@@ -99,4 +99,17 @@ describe("the order page's DocketManager number controls carry the page's button
       buttons.forEach(expectSecondary);
     }
   });
+
+  it("open: the number and the reason carry the Details panel's input border", async () => {
+    const user = userEvent.setup();
+    const section = await renderSection();
+    const control = within(section).getByTestId("record-docket-number-order");
+    await user.click(within(control).getByRole("button"));
+    for (const field of [within(control).getByTestId("docket-number-input"), within(control).getByTestId("docket-number-reason")]) {
+      for (const cls of ["rounded", "border", "border-gray-300"]) expect(field).toHaveClass(cls);
+    }
+    const withdraw = within(section).getByTestId("withdraw-docket-number-order");
+    await user.click(within(withdraw).getByRole("button"));
+    for (const cls of ["rounded", "border", "border-gray-300"]) expect(within(withdraw).getByTestId("withdraw-reason")).toHaveClass(cls);
+  });
 });
