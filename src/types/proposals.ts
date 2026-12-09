@@ -84,6 +84,8 @@ export interface ActionProposal {
   result: unknown | null;
   failure: string;
   decision_context_id: string | null;
+  /** Why this open proposal cannot be approved as it stands, in the server's words (a push-alone proposal whose stored plan refused, or one made before plans were stored); null or absent when it can be. */
+  approval_blocked_because?: string | null;
 }
 
 export interface ProposeActionRequest {

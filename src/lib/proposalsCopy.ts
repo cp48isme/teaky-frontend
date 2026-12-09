@@ -106,11 +106,6 @@ export function factsText(p: ActionProposal, names?: TargetNames): { label: stri
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** The backend's sentence for a push-alone proposal made before proposals
- * stored a plan (PUSH_ALONE_PROPOSED_BEFORE_PLANS; candidate wording awaiting
- * Clayton's word). */
-export const PROPOSED_BEFORE_PLANS = 'This proposal was made before plans were shown; propose again. Nothing was pushed.';
-
 /** One line per batch Push alone would make: the shipment, its lines, the
  * pack count, the stock when the lines agree, and the batch number as "the
  * next free one" — never promised. */
@@ -126,12 +121,4 @@ export function planBatchWords(plan: PushAlonePlan): { label: string; value: str
       'batch number: the next free one',
     ].join(' · '),
   }));
-}
-
-/** Why a push-alone proposal cannot be approved as it stands: the refusal
- * its plan gave, or the sentence for one made before plans were stored;
- * null when it holds a plan. */
-export function planBlocker(f: Pick<ActionProposalFacts, 'push_alone_plan' | 'push_alone_refusal'>): string | null {
-  if (f.push_alone_plan) return null;
-  return f.push_alone_refusal || PROPOSED_BEFORE_PLANS;
 }
