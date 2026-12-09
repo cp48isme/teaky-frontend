@@ -12,12 +12,15 @@ export default function WithdrawDocketNumber({
   current,
   onWithdrawn,
   buttonStyle,
+  buttonClassName,
 }: {
   target: DocketNumberTarget;
   id: string;
   current: string;
   onWithdrawn?: () => void;
   buttonStyle?: React.CSSProperties;
+  /** The page's own button classes, where the page styles with classes (the order page). */
+  buttonClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -55,16 +58,16 @@ export default function WithdrawDocketNumber({
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} data-testid="withdraw-reason" />
           </label>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" onClick={() => void submit()} disabled={!ready} aria-disabled={!ready} style={buttonStyle} data-testid="withdraw-submit">
+            <button type="button" onClick={() => void submit()} disabled={!ready} aria-disabled={!ready} style={buttonStyle} className={buttonClassName} data-testid="withdraw-submit">
               {busy ? 'Withdrawing…' : 'Withdraw'}
             </button>
-            <button type="button" onClick={() => setOpen(false)} style={buttonStyle}>
+            <button type="button" onClick={() => setOpen(false)} style={buttonStyle} className={buttonClassName}>
               Not now
             </button>
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => { setOpen(true); setDone(null); setRefused(null); }} style={buttonStyle} data-testid="withdraw-open">
+        <button type="button" onClick={() => { setOpen(true); setDone(null); setRefused(null); }} style={buttonStyle} className={buttonClassName} data-testid="withdraw-open">
           Withdraw Docket number…
         </button>
       )}

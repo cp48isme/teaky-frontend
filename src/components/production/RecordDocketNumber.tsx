@@ -38,12 +38,15 @@ export default function RecordDocketNumber({
   current,
   onRecorded,
   buttonStyle,
+  buttonClassName,
 }: {
   target: RecordOn;
   id: string;
   current?: string | null;
   onRecorded?: () => void;
   buttonStyle?: React.CSSProperties;
+  /** The page's own button classes, where the page styles with classes (the order page). */
+  buttonClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [number, setNumber] = useState('');
@@ -90,16 +93,16 @@ export default function RecordDocketNumber({
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} data-testid="docket-number-reason" />
           </label>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" onClick={() => void submit()} disabled={!ready} aria-disabled={!ready} style={buttonStyle} data-testid="docket-number-submit">
+            <button type="button" onClick={() => void submit()} disabled={!ready} aria-disabled={!ready} style={buttonStyle} className={buttonClassName} data-testid="docket-number-submit">
               {busy ? 'Recording…' : 'Record'}
             </button>
-            <button type="button" onClick={() => setOpen(false)} style={buttonStyle}>
+            <button type="button" onClick={() => setOpen(false)} style={buttonStyle} className={buttonClassName}>
               Not now
             </button>
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => { setOpen(true); setDone(null); setRefused(null); }} style={buttonStyle} data-testid="docket-number-open">
+        <button type="button" onClick={() => { setOpen(true); setDone(null); setRefused(null); }} style={buttonStyle} className={buttonClassName} data-testid="docket-number-open">
           {OPEN_LABEL[target]}
         </button>
       )}
