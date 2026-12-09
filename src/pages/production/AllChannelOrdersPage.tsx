@@ -321,13 +321,11 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
         setQueue(q);
       })
       .catch((e: unknown) => (isNoFloorRole(e) ? setNoRole(true) : setError(loadFailureText(e, 'Could not load the orders'))));
-    // Fable, word A (7 Dec 2026): staff-only tonight; a read-only sign-in shows no count.
-    if (!readOnly) {
-      Promise.resolve()
-        .then(() => getHeldCounts())
-        .then(setHeldCounts)
-        .catch(() => setHeldCounts(null));
-    }
+    // Clayton's word (8 Dec 2026): a read-only sign-in sees the held counts too.
+    Promise.resolve()
+      .then(() => getHeldCounts())
+      .then(setHeldCounts)
+      .catch(() => setHeldCounts(null));
     // A refusal or a failure reads as "not known": the header then claims nothing about pulls.
     Promise.resolve()
       .then(() => listTaylorPulls())
