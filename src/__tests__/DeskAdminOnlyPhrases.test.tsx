@@ -14,7 +14,7 @@ const DESK_ADMIN_ONLY_PHRASES = ['settling tax', 'reopening a batch', 'cancellin
 // The void's word is the one on Desk's void control (KIND_LABEL.void_order,
 // "Void this order"), read here so the line and the control cannot drift.
 const VOID_WORD = KIND_LABEL.void_order.split(' ')[0]!;
-const DESK_CAN_INSTEAD = `the desk can ${VOID_WORD} one instead`;
+const DESK_CAN_INSTEAD = `the desk can propose to ${VOID_WORD} one instead; a second person approves`;
 
 /** "A, B, C and D" -> [A, B, C, D]. */
 function listItems(list: string): string[] {

@@ -228,8 +228,8 @@ export function roleLabel(role: string | null | undefined): string {
  * spec's §2 permissions. */
 export const STAFF_ROLE_GETS: Record<string, string> = {
   floor_worker: 'Uses the floor page on a station phone: scans batches in and out of each step, holds a batch with a note, and releases a hold placed on the floor. No orders, prices or settings.',
-  // Clayton's words, 8 Dec 2026 (14:30; 21:36: "MIS settings", and Void named by its control's label "Void this order"); "DocketManager numbers" added now #406 is in.
-  order_desk: "Works the orders, batches and held work: answers and releases holds, pushes batches out, corrects orders, and keeps products and stock up to date. Settling tax, reopening a batch, cancelling an order (the desk can Void one instead), the team, MIS settings, settings, DocketManager numbers and QuickBooks stay with the shop's admin.",
+  // Clayton's words, 8 Dec 2026 (14:30; 21:36: "MIS settings"; Void named by its control's label "Void this order"); "DocketManager numbers" added now #406 is in; the Void clause in Fable's wording, Clayton's word 9 Dec 08:14.
+  order_desk: "Works the orders, batches and held work: answers and releases holds, pushes batches out, corrects orders, and keeps products and stock up to date. Settling tax, reopening a batch, cancelling an order (the desk can propose to Void one instead; a second person approves), the team, MIS settings, settings, DocketManager numbers and QuickBooks stay with the shop's admin.",
   // Clayton's words, 8 Dec 2026 (14:30; 21:36: "MIS settings"); "DocketManager numbers" added now #406 is in.
   printer_admin: 'Runs the shop: everything the desk does, plus settling tax, reopening a batch, cancelling an order, the team, settings, MIS settings, DocketManager numbers and QuickBooks.',
 };
