@@ -68,7 +68,7 @@ export default function OrderHeader({ order, release }: Omit<Props, "status">) {
       />
 
       <div className="flex items-center justify-between">
-        <h2 className="font-heading text-xl font-bold text-brand-dark">
+        <h2 className="font-heading text-xl font-bold text-[color:var(--sg-shared-heading,var(--color-brand-dark))]">
           {order.order_number}
         </h2>
         <div className="flex items-center gap-2">
