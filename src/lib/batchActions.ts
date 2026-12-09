@@ -40,8 +40,11 @@ export function pushable(b: BatchSummary): boolean {
   return !b.cancelled && !b.marked_done_at && !pastPushOut(b) && !holdBlocksPushOut(b) && !PUSH_OUT_BLOCKED_STATES.has(b.release_state ?? '') && b.used > 0;
 }
 
+/** Fable (9 Dec 2026, "40 of 24"): a batch Push alone made is its order's
+ * alone and runs as many sheets as it needs, so it is never offered as a half
+ * batch or a short run. */
 export function halfBatchOffered(batch: BatchSummary): boolean {
-  return !batch.half && !batch.full && !batch.cancelled && !batch.marked_done_at && !batch.docket_number && batch.release_state !== 'releasing' && batch.release_state !== 'released' && batch.release_state !== 'needs_human' && batch.used > 0 && batch.used <= HALF_CAPACITY;
+  return !batch.pushed_alone && !batch.half && !batch.full && !batch.cancelled && !batch.marked_done_at && !batch.docket_number && batch.release_state !== 'releasing' && batch.release_state !== 'released' && batch.release_state !== 'needs_human' && batch.used > 0 && batch.used <= HALF_CAPACITY;
 }
 
 export interface OfferedBatchActions {
@@ -90,7 +93,7 @@ export function offeredBatchActions(b: BatchSummary, facts: BatchRefusalFacts): 
     empty,
     pushOut: push,
     halfBatch: open && !refused.push && halfBatchOffered(b),
-    proposeShortRun: push && !b.half,
+    proposeShortRun: push && !b.half && !b.pushed_alone,
     markDone: open,
     deskHold: open && !b.holds?.length,
   };
