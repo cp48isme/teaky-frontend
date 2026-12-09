@@ -10,7 +10,7 @@ import type { HeldQueueEntry } from '../../types/releaseUnit';
 import BatchesTable from '../../components/production/BatchesTable';
 import PathStrip from '../../components/production/PathStrip';
 import HeldNotice from '../../components/production/HeldNotice';
-import { BATCH_FILTERS, DEFAULT_BATCH_FILTER, filterLabel, shownBy, stateTone, stateWords } from '../../lib/batchState';
+import { BATCH_FILTERS, DEFAULT_BATCH_FILTER, billsToNames, filterLabel, shownBy, stateTone, stateWords, takesLines } from '../../lib/batchState';
 import { getHeldCounts } from '../../api/releaseUnits';
 import { HALF_CAPACITY, HALF_SHEETS, batchWaitingOverride, halfBatchOffered, nextToPush, offeredBatchActions } from '../../lib/batchActions';
 import ProductionSearch from '../../components/production/ProductionSearch';
@@ -414,7 +414,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
         </div>
         <div>
           <span style={lbl}>Bills to</span>
-          <div style={{ fontSize: 16 }} data-testid="entity">{(batch.business_entities ?? []).join(', ') || '—'}</div>
+          <div style={{ fontSize: 16 }} data-testid="entity">{billsToNames(batch).join(', ') || '—'}</div>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {pushable ? (
@@ -441,7 +441,9 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
       <PathStrip path={batch.path} testId="batch-card-path" waitingOverride={batchWaitingOverride(batch)} />
       <ClosedToPlacement batch={batch} readOnly={readOnly} onReopened={onReleased ?? (() => undefined)} />
       {refusal ? <ActionResult kind="refused" testId="batch-refusal">Refused: {refusal}</ActionResult> : null}
-      <SlotStrip used={batch.used} fillable={batch.fillable_slots} capacity={batch.capacity} />
+      {/* Walk 5 (8 Dec 2026, Fable): the empty positions and their sentence
+          only while the server says the batch still takes lines. */}
+      {takesLines(batch) ? <SlotStrip used={batch.used} fillable={batch.fillable_slots} capacity={batch.capacity} /> : null}
       {batch.fill_candidates.length ? (
         <div style={{ background: 'var(--sg-warn-bg-2)', border: '1px solid var(--sg-warn-line)', borderRadius: 6, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ fontWeight: 500 }}>
@@ -457,7 +459,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
             </div>
           ))}
         </div>
-      ) : batch.blanks > 0 && !batch.docket_number ? (
+      ) : batch.blanks > 0 && !batch.docket_number && takesLines(batch) ? (
         <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>No waiting order of this stock fits the empty positions; they stay empty unless one arrives.</div>
       ) : null}
       {featured && !readOnly ? (

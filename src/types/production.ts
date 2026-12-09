@@ -41,6 +41,11 @@ export interface BatchSummary {
   scan_code?: string;
   /** Business entity codes present (13 Nov 2026 evening, C). */
   business_entities?: string[];
+  /** Walk 5 (8 Dec 2026, Fable; ruling 4 Nov): the same entities as the
+   * reference every read carries — id, code and the entity's own stored
+   * name — in the codes' order. "Bills to" prints the names. Absent from an
+   * older backend. */
+  business_entity_refs?: components['schemas']['BusinessEntityRef'][];
   /** The union of its orders' tags (a26, 18 Nov 2026). */
   tags?: string[];
   stock: string;

@@ -10,7 +10,7 @@ import BatchTagEditor from '../../components/production/BatchTagEditor';
 import MarkDoneDialog, { markedDoneText } from '../../components/production/MarkDoneDialog';
 import TagEditor from '../../components/production/TagEditor';
 import { stateText } from '../../lib/batchesList';
-import { stateTone } from '../../lib/batchState';
+import { billsToNames, stateTone } from '../../lib/batchState';
 import { PUSH_OUT_BLOCKED_STATES, batchRefusals, batchWaitingOverride, offeredBatchActions, pushable } from '../../lib/batchActions';
 import { ageText } from '../../lib/production';
 import { currentUserId, isShadowReader } from '../../lib/roles';
@@ -209,7 +209,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
               <Fact label="Positions" value={`${b.used} / ${b.capacity}${b.half ? ' · half' : ''}${b.blanks ? ` · ${b.blanks} empty` : ''}`} />
               <Fact label="Orders · lines" value={`${b.orders} · ${b.lines}`} />
               <Fact label="Oldest line" value={b.oldest_line_age_seconds != null ? `${ageText(b.oldest_line_age_seconds)} · ${b.oldest_line_ref ?? ''}` : '—'} />
-              <Fact label="Bills to" value={(b.business_entities ?? []).join(', ') || '—'} testId="entity" />
+              <Fact label="Bills to" value={billsToNames(b).join(', ') || '—'} testId="entity" />
               <div>
                 <span style={lbl}>Tags</span>
                 <div data-testid="batch-tags">{readOnly ? <TagEditor tags={b.tags ?? []} options={[]} readOnly compact onChange={() => undefined} /> : <BatchTagEditor batch={b} options={shopTags} onWritten={() => void load()} />}</div>

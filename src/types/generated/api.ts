@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 fb2881c60a3d3da49ec250743b4f45658df3027c9fa30a164441caf150761eaf · backend 5a05a9f8b5416e57f175525ca92f6cf328f66434.
+// Document sha256 6ad02d5d2a659169ed3c13b8accd0917c4a38ec9b13d2706b3f7c2f44b9a40ea · backend 0c4b06f5f5d5b7fd80e5774f4745331f5b30b8a8.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -8252,6 +8252,8 @@ export interface components {
             blanks: number;
             /** Business Entities */
             business_entities?: string[];
+            /** Business Entity Refs */
+            business_entity_refs?: components["schemas"]["BusinessEntityRef"][];
             /**
              * Cancelled
              * @default false
