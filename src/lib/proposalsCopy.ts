@@ -1,4 +1,4 @@
-import type { ActionProposal, ActionProposalFacts, ActionProposalKind, ActionProposalTarget } from '../types/proposals';
+import type { ActionProposal, ActionProposalFacts, ActionProposalKind, ActionProposalTarget, PushAlonePlan } from '../types/proposals';
 import { channelWords } from './plainWords';
 
 /** The words the proposals panel uses: the action's name and the facts a proposal carries, as label/value pairs. */
@@ -94,6 +94,11 @@ export function factsText(p: ActionProposal, names?: TargetNames): { label: stri
   else if (f.stock) out.push({ label: 'Stock', value: f.stock });
   if (f.open_holds.length) out.push({ label: 'Open holds', value: f.open_holds.join(', ') });
   if (f.units.length) out.push({ label: 'Units', value: f.units.map((u) => `${(isId(u.reference) || !u.reference) && names?.get(u.unit_id) ? names.get(u.unit_id) : unitWords(u)}${u.pushed_out ? (u.why ? ` (past push-out: ${u.why})` : ` (pushed out${u.docket_number ? `, Docket ${u.docket_number}` : ''})`) : ''}${u.cancelled ? ' (cancelled)' : ''}`).join('; ') });
+  // Push alone (Clayton, 8 Dec 2026, option 2): the plan the proposal stored, shown before Approve; approval re-checks it.
+  if (p.kind === 'push_alone') {
+    if (f.push_alone_plan) out.push(...planFacts(f.push_alone_plan));
+    else if (f.push_alone_refusal) out.push({ label: 'Plan', value: f.push_alone_refusal });
+  }
   // a27 item 2 (ruling 20 Nov 2026): a short run on a full batch — the oldest orders that fit stay; these lines go back to the pool on approval.
   if (p.kind === 'push_short_run' && f.lines_moving && f.lines_moving.length) {
     const slots = f.lines_moving.reduce((n, l) => n + l.slots, 0);
@@ -103,3 +108,22 @@ export function factsText(p: ActionProposal, names?: TargetNames): { label: stri
   return out;
 }
 
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** Push alone's plan as facts, one per batch it would make: the shipment, its
+ * lines, the pack count, the stock when the lines agree, and the number as
+ * "the next free number" — never promised. */
+export function planFacts(plan: PushAlonePlan): { label: string; value: string }[] {
+  const n = plan.batches.length;
+  return plan.batches.map((b, i) => ({
+    label: n === 1 ? 'Plan: one batch' : `Plan: batch ${i + 1} of ${n}`,
+    value: [
+      `Shipment ${b.shipment_reference}`,
+      b.lines.map((l) => `${l.product_name} × ${l.quantity}`).join('; '),
+      plural(b.packs, 'pack'),
+      ...(b.stock ? [b.stock] : []),
+      'number: the next free number',
+    ].join(' · '),
+  }));
+}
