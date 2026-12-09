@@ -64,10 +64,13 @@ describe('M1: an un-pushed press-run batch is in its batch, not "sent at placeme
 });
 
 describe('M3: an invitation never defaults to a role and says what the role gets', () => {
-  it('every staff role has a sentence, and only the printer admin is promised the floor', () => {
-    for (const role of ['printer_admin', 'store_creator', 'sales_rep', 'sales_team_lead', 'billing_contact', 'portal_admin', 'sub_portal_admin']) expect(ROLE_GETS[role]).toBeTruthy();
-    for (const role of Object.keys(ROLE_GETS).filter((r) => r !== 'printer_admin')) expect(ROLE_GETS[role]).not.toMatch(/floor|batches/);
-    expect(ROLE_GETS.printer_admin).toMatch(/the floor/);
+  // Clayton's words (8 Dec 2026, 14:30 and 21:36) for Desk and printer admin; the Floor line unchanged.
+  it("every role has a sentence; Floor, Desk and printer admin are their exact words; no other role is promised the floor or batches", () => {
+    for (const role of ['floor_worker', 'order_desk', 'printer_admin', 'store_creator', 'sales_rep', 'sales_team_lead', 'billing_contact', 'portal_admin', 'sub_portal_admin']) expect(ROLE_GETS[role]).toBeTruthy();
+    expect(ROLE_GETS.floor_worker).toBe('Uses the floor page on a station phone: scans batches in and out of each step, holds a batch with a note, and releases a hold placed on the floor. No orders, prices or settings.');
+    expect(ROLE_GETS.order_desk).toBe("Works the orders, batches and held work: answers and releases holds, pushes batches out, corrects orders, and keeps products and stock up to date. Settling tax, reopening a batch, cancelling an order (the desk can Void one instead), the team, MIS settings, settings, DocketManager numbers and QuickBooks stay with the shop's admin.");
+    expect(ROLE_GETS.printer_admin).toBe('Runs the shop: everything the desk does, plus settling tax, reopening a batch, cancelling an order, the team, settings, MIS settings, DocketManager numbers and QuickBooks.');
+    for (const role of Object.keys(ROLE_GETS).filter((r) => !['floor_worker', 'order_desk', 'printer_admin'].includes(r))) expect(ROLE_GETS[role]).not.toMatch(/floor|batches/);
   });
 });
 

@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearSession, setSession } from '../api/client';
 import BatchPage from '../pages/production/BatchPage';
 import ClosedToPlacement, { closedLine } from '../components/production/ClosedToPlacement';
 import type { BatchPage as BatchPageFacts } from '../types/batchPage';
@@ -70,7 +71,7 @@ describe('the closed line', () => {
 describe('Reopen to new lines', () => {
   it('is offered with a reason of three characters or more, calls the server, then reloads', async () => {
     const onReopened = vi.fn();
-    render(<ClosedToPlacement batch={{ ...summary, closed_to_placement: RECORDED, reopen_offered: true }} onReopened={onReopened} />);
+    render(<ClosedToPlacement canReopen batch={{ ...summary, closed_to_placement: RECORDED, reopen_offered: true }} onReopened={onReopened} />);
     expect(screen.getByTestId('closed-line')).toHaveTextContent(`Takes no new lines: ${RECORDED}`);
     await userEvent.click(screen.getByTestId('reopen-open'));
     await userEvent.type(screen.getByTestId('reopen-reason'), 'ab');
@@ -86,7 +87,7 @@ describe('Reopen to new lines', () => {
 
   it('a refusal reads the server sentence', async () => {
     reopenToPlacement.mockRejectedValueOnce(new Error('Batch 113 is in DocketManager as #86993; it cannot take new lines.'));
-    render(<ClosedToPlacement batch={{ ...summary, closed_to_placement: RECORDED, reopen_offered: true }} onReopened={vi.fn()} />);
+    render(<ClosedToPlacement canReopen batch={{ ...summary, closed_to_placement: RECORDED, reopen_offered: true }} onReopened={vi.fn()} />);
     await userEvent.click(screen.getByTestId('reopen-open'));
     await userEvent.type(screen.getByTestId('reopen-reason'), 'try again');
     await userEvent.click(screen.getByTestId('reopen-confirm'));
@@ -94,22 +95,32 @@ describe('Reopen to new lines', () => {
   });
 
   it('is not offered when the server would refuse it, or to a reader; the line still shows', () => {
-    const { unmount } = render(<ClosedToPlacement batch={{ ...summary, closed_to_placement: 'Marked done on 7 Dec.', reopen_offered: false }} onReopened={vi.fn()} />);
+    const { unmount } = render(<ClosedToPlacement canReopen batch={{ ...summary, closed_to_placement: 'Marked done on 7 Dec.', reopen_offered: false }} onReopened={vi.fn()} />);
     expect(screen.getByTestId('closed-line')).toHaveTextContent('Takes no new lines: Marked done on 7 Dec.');
     expect(screen.queryByTestId('reopen-open')).toBeNull();
     unmount();
-    render(<ClosedToPlacement batch={{ ...summary, closed_to_placement: RECORDED, reopen_offered: true }} readOnly onReopened={vi.fn()} />);
+    render(<ClosedToPlacement canReopen batch={{ ...summary, closed_to_placement: RECORDED, reopen_offered: true }} readOnly onReopened={vi.fn()} />);
     expect(screen.getByTestId('closed-line')).toBeInTheDocument();
     expect(screen.queryByTestId('reopen-open')).toBeNull();
   });
 
   it('renders nothing for an open batch or an older backend', () => {
-    const { container } = render(<ClosedToPlacement batch={summary} onReopened={vi.fn()} />);
+    const { container } = render(<ClosedToPlacement canReopen batch={summary} onReopened={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();
   });
 });
 
+function signInAs(roles: string[]) {
+  const b64 = (text: string) => btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  setSession({ access_token: `${b64('{"alg":"none"}')}.${b64(JSON.stringify({ roles }))}.sig`, token_type: 'bearer', expires_in: 900 });
+}
+
 describe('the batch page', () => {
+  // S2 (Clayton 8 Dec 2026): Reopen is production:reopen's, so the page is
+  // read signed in as the printer admin (setup only; confirmed by Fable).
+  beforeEach(() => signInAs(['printer_admin']));
+  afterEach(() => clearSession());
+
   it('shows the closed line and Reopen, and reloads after a reopen', async () => {
     facts = pageFacts({ closed_to_placement: 'Started at Prepress on 7 Dec.', reopen_offered: true });
     mountPage();
@@ -128,5 +139,18 @@ describe('the batch page', () => {
     mountPage();
     await screen.findByTestId('batch-facts');
     expect(screen.queryByTestId('closed-to-placement')).toBeNull();
+  });
+});
+
+describe('the batch page for the order desk (S2, Clayton 8 Dec 2026)', () => {
+  beforeEach(() => signInAs(['order_desk']));
+  afterEach(() => clearSession());
+
+  it('shows the closed line and no Reopen: production:reopen is the admin\'s', async () => {
+    facts = pageFacts({ closed_to_placement: 'Started at Prepress on 7 Dec.', reopen_offered: true });
+    mountPage();
+    expect(await screen.findByTestId('closed-line')).toHaveTextContent('Takes no new lines: Started at Prepress on 7 Dec.');
+    expect(screen.queryByTestId('reopen-open')).toBeNull();
+    expect(screen.queryByTestId('reopen-form')).toBeNull();
   });
 });

@@ -32,9 +32,15 @@ export function doneLine(task: Pick<OrderFollowUp, "done_at" | "done_reason">): 
 export default function OrderFollowUpsPanel({
   order,
   onChanged,
+  canClose,
 }: {
   order: Pick<Order, "id" | "follow_ups">;
   onChanged: () => void;
+  /** Whether the viewer holds order:cancel (S2, Fable's read 7 Dec 2026):
+   * the server refuses Mark done to anyone else, so it is not offered.
+   * Required, no default (fails closed): the order page passes
+   * canCancelOrders(). */
+  canClose: boolean;
 }) {
   const tasks = order.follow_ups ?? [];
   const [closing, setClosing] = useState<string | null>(null);
@@ -72,7 +78,7 @@ export default function OrderFollowUpsPanel({
               <div data-testid={`follow-up-done-${task.key}`} className="text-gray-700">
                 {doneLine(task)}
               </div>
-            ) : closing === task.key ? (
+            ) : !canClose ? null : closing === task.key ? (
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   aria-label="Why it is done"

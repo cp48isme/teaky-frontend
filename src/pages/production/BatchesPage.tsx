@@ -22,7 +22,7 @@ import ProductionLayout, { colors } from '../../components/production/Production
 import { ageText, slotStrip } from '../../lib/production';
 import PlaceWaitingNow from '../../components/production/PlaceWaitingNow';
 import { channelLabel } from './AllChannelOrdersPage';
-import { currentUserId, isShadowReader } from '../../lib/roles';
+import { canReopenBatches, currentUserId, isShadowReader } from '../../lib/roles';
 import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { type ProposalTarget } from '../../components/production/ProposalsPanel';
 import { useProposalsWaiting } from '../../components/production/ProductionLayout';
@@ -438,7 +438,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
       </div>
       {batch.holds?.length ? <HeldNotice unitId={batch.unit_id} name={`Batch ${batch.batch_number}`} holds={batch.holds} canRelease={!readOnly} onReleased={onReleased} /> : null}
       <PathStrip path={batch.path} testId="batch-card-path" waitingOverride={batchWaitingOverride(batch)} />
-      <ClosedToPlacement batch={batch} readOnly={readOnly} onReopened={onReleased ?? (() => undefined)} />
+      <ClosedToPlacement batch={batch} readOnly={readOnly} canReopen={canReopenBatches()} onReopened={onReleased ?? (() => undefined)} />
       {refusal ? <ActionResult kind="refused" testId="batch-refusal">Refused: {refusal}</ActionResult> : null}
       {/* Walk 5 (8 Dec 2026, Fable): the empty positions, the fill advice and
           the "stay empty" sentence only while the batch still takes lines. */}

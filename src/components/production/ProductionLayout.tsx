@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import AuthedImage from '../ui/AuthedImage';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { listProposals } from '../../api/proposals';
 import { PROPOSALS_CHANGED_EVENT } from '../../lib/proposalsEvents';
 import AccountMenu from '../layout/AccountMenu';
 import SiteFooter from '../layout/SiteFooter';
 import HelpLink from '../layout/HelpLink';
-import { isShadowReader } from '../../lib/roles';
+import { FLOOR_LANDING, isDeskOnly, isFloorOnly, isShadowReader } from '../../lib/roles';
 import { useProductionShell } from '../../hooks/useProductionShell';
 import { themeAttribute, useThemePreference } from '../../lib/theme';
 import { useMaxWidth } from '../../hooks/useMaxWidth';
@@ -47,9 +47,15 @@ const READ_ONLY_NAV = new Set(['/production/orders', '/production/batches', '/pr
 export const PHONE_MAX_WIDTH = 640;
 
 export default function ProductionLayout({ children, footnote, readOnly = isShadowReader() }: { children: ReactNode; footnote?: string; readOnly?: boolean }) {
-  const nav = readOnly ? NAV.filter((item) => READ_ONLY_NAV.has(item.to)) : NAV;
-  // The proposals waiting for a decision, on the nav item (staff only: the proposals routes are production:rules).
-  const waiting = useProposalsWaiting(!readOnly);
+  // S2 (role spec §3.7): Floor sees the floor only and is sent there from any
+  // other production page; Desk sees no Settings and no shop admin side.
+  const floorOnly = isFloorOnly();
+  const deskOnly = isDeskOnly();
+  const location = useLocation();
+  const nav = floorOnly ? NAV.filter((item) => item.to === FLOOR_LANDING) : readOnly ? NAV.filter((item) => READ_ONLY_NAV.has(item.to)) : NAV;
+  const staffSide = !readOnly && !floorOnly && !deskOnly;
+  // The proposals waiting for a decision, on the nav item (staff only: the proposals routes are production:act).
+  const waiting = useProposalsWaiting(!readOnly && !floorOnly);
   const shell = useProductionShell();
   // Dark mode (ruling 20 Nov 2026, rev 47): the floor follows the system setting with a per-user choice.
   const [theme] = useThemePreference();
@@ -70,6 +76,7 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [phone, menuOpen]);
+  if (floorOnly && !location.pathname.startsWith(FLOOR_LANDING)) return <Navigate to={FLOOR_LANDING} replace />;
   return (
     <div className="production-root" data-theme={themeAttribute(theme)} data-testid="production-root" style={{ minHeight: '100vh', background: 'var(--sg-page)', color: 'var(--sg-ink)', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
       <header
@@ -95,7 +102,7 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
           <div style={{ height: 44 }} data-testid="shell-loading" />
         ) : (
           // Walk t09 (20 Nov 2026): the mark is the way home — the dashboard for staff, Batches for a read-only reader.
-          <Link to={readOnly ? '/production/batches' : '/dashboard'} style={{ display: 'block' }} data-testid="shell-mark-link">
+          <Link to={floorOnly ? FLOOR_LANDING : readOnly || deskOnly ? '/production/batches' : '/dashboard'} style={{ display: 'block' }} data-testid="shell-mark-link">
             {teakysOwn ? (
               <img src={TEAKY_WORDMARK} alt="Teaky" style={{ height: 36, width: 'auto', display: 'block' }} data-testid="shell-mark" data-source="teaky" />
             ) : (
@@ -110,7 +117,7 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
             </div>
           ) : null}
           {/* Navigation (28 Nov 2026, kkqk 1a): the header link to the shop side, and the "?" to the manual. */}
-          {!readOnly && !phone ? (
+          {staffSide && !phone ? (
             <Link to="/dashboard" style={{ color: '#f5f0e8', fontSize: 14, fontWeight: 500, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 999, padding: '6px 12px' }} data-testid="to-admin-link">
               ← Shop admin
             </Link>
@@ -118,7 +125,7 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
           {phone ? null : <HelpLink onDark />}
           {/* The same account menu as the admin shell (dispatch 19 Nov 2026);
               Settings is staff's, a read-only reader gets Account and Sign out. */}
-          <AccountMenu showSettings={!readOnly} onDark shopInHeader={!phone} />
+          <AccountMenu showSettings={staffSide} onDark shopInHeader={!phone} />
         </div>
       </header>
       <div style={{ display: 'flex', flexWrap: 'wrap', minHeight: 'calc(100vh - 67px)' }}>
@@ -133,7 +140,7 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
           <div style={{ padding: '0 20px 20px', fontWeight: 600, color: 'var(--sg-nav-title)', fontSize: 15, minHeight: 38 }} data-testid="shell-name">
             {shell?.name ?? ''}
           </div>
-          {!readOnly ? (
+          {staffSide ? (
             <NavLink to="/dashboard" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-nav-item)', textDecoration: 'none', borderBottom: '1px solid rgba(255,255,255,0.12)', marginBottom: 6 }} data-testid="dashboard-link">
               ← Dashboard
             </NavLink>

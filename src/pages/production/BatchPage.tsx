@@ -14,7 +14,7 @@ import { stateText } from '../../lib/batchesList';
 import { billsToNames, stateTone } from '../../lib/batchState';
 import { PUSH_OUT_BLOCKED_STATES, batchRefusals, batchWaitingOverride, offeredBatchActions, pushable } from '../../lib/batchActions';
 import { ageText } from '../../lib/production';
-import { currentUserId, hasProductionRules, isShadowReader } from '../../lib/roles';
+import { canReopenBatches, currentUserId, hasProductionRules, isShadowReader } from '../../lib/roles';
 import RecordDocketNumber from '../../components/production/RecordDocketNumber';
 import WithdrawDocketNumber from '../../components/production/WithdrawDocketNumber';
 import { offersWithdrawOnBatch } from '../../lib/docketNumber';
@@ -227,7 +227,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
               </div>
             ) : null}
             {/* 1b (backend #415, 7 Dec 2026): why it takes no new lines, and the way back with a reason. */}
-            <ClosedToPlacement batch={b} readOnly={readOnly} onReopened={load} />
+            <ClosedToPlacement batch={b} readOnly={readOnly} canReopen={canReopenBatches()} onReopened={load} />
           </section>
 
           <section style={card} aria-labelledby="lines-heading">

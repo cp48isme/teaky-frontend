@@ -2,6 +2,7 @@ import { PRODUCT_CATEGORIES as CATEGORIES, DEFAULT_PRODUCT_CATEGORY } from '../.
 import AuthedImage from '../ui/AuthedImage';
 import { useState, useEffect, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { isDeskOnly } from '../../lib/roles';
 import { listProducts, createProduct, updateProduct, deleteProduct } from '../../api/products';
 import { KeepPriceButton, MarkupBadge, PriceOptionsEditor } from './ProductPricingCells';
 import { useAction } from '../../hooks/useAction';
@@ -344,12 +345,15 @@ export default function ProductManagementGrid({ portalId, onProductsChange }: Pr
             />
           </label>
 
+          {/* S2 F2: bulk reprice is Admin's, hidden for Desk. */}
+          {!isDeskOnly() && (
           <Link
             to={`/portals/${portalId}/products/reprice`}
             className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
             Bulk reprice
           </Link>
+          )}
 
           <label className="flex items-center gap-2 text-sm text-gray-600">
             <input

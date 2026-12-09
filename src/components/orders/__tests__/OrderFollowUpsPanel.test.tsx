@@ -26,14 +26,14 @@ const docket = {
 
 describe('OrderFollowUpsPanel', () => {
   it('shows nothing when the order has no tasks, or a backend that sends none', () => {
-    const { container } = render(<OrderFollowUpsPanel order={{ id: 'o-1', follow_ups: [] }} onChanged={() => {}} />);
+    const { container } = render(<OrderFollowUpsPanel order={{ id: 'o-1', follow_ups: [] }} onChanged={() => {}} canClose />);
     expect(container).toBeEmptyDOMElement();
-    const older = render(<OrderFollowUpsPanel order={{ id: 'o-1' }} onChanged={() => {}} />);
+    const older = render(<OrderFollowUpsPanel order={{ id: 'o-1' }} onChanged={() => {}} canClose />);
     expect(older.container).toBeEmptyDOMElement();
   });
 
   it('shows payment to settle and the DocketManager reminder in words', () => {
-    render(<OrderFollowUpsPanel order={{ id: 'o-1', follow_ups: [settle, docket] }} onChanged={() => {}} />);
+    render(<OrderFollowUpsPanel order={{ id: 'o-1', follow_ups: [settle, docket] }} onChanged={() => {}} canClose />);
     expect(screen.getByTestId('follow-up-settle_payment')).toHaveTextContent(
       'Payment to settle. Payment to settle: this order was paid ($30.00) and is cancelled. Nothing was refunded; settle it by hand.',
     );
@@ -45,7 +45,7 @@ describe('OrderFollowUpsPanel', () => {
   it('closes a task only with a reason of 3 characters or more, then reloads', async () => {
     const onChanged = vi.fn();
     const user = userEvent.setup();
-    render(<OrderFollowUpsPanel order={{ id: 'o-1', follow_ups: [settle] }} onChanged={onChanged} />);
+    render(<OrderFollowUpsPanel order={{ id: 'o-1', follow_ups: [settle] }} onChanged={onChanged} canClose />);
     await user.click(screen.getByTestId('follow-up-open-settle_payment'));
     const close = screen.getByTestId('follow-up-close-settle_payment');
     expect(close).toBeDisabled();
@@ -65,6 +65,7 @@ describe('OrderFollowUpsPanel', () => {
           follow_ups: [{ ...settle, done: true, done_at: '2026-12-07T21:00:00Z', done_reason: 'refunded by hand in Stripe' }],
         }}
         onChanged={() => {}}
+        canClose
       />,
     );
     expect(screen.getByTestId('follow-up-done-settle_payment')).toHaveTextContent('refunded by hand in Stripe');

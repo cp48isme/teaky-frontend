@@ -11,14 +11,13 @@ import {
 } from '../../api/team';
 import type { TeamMember, Invitation } from '../../types/team';
 import { useAction } from '../../hooks/useAction';
-import { roleLabel } from '../../lib/roles';
+import { roleLabel, STAFF_ROLE_GETS } from '../../lib/roles';
 import Spinner from '../../components/ui/Spinner';
 
 // Role words come from the one shared map (walk C5, 26 Nov 2026).
 /** M3 (usability read #6, 5 Dec 2026): what each role actually gets, the
  * same words its invitation email uses; there is no default role. */
 export const ROLE_GETS: Record<string, string> = {
-  printer_admin: "Runs the shop's production — orders, batches, the floor and what is on hold — and its settings and team.",
   store_creator: "Builds the shop's hotel ordering portals and their products, and sees the orders placed on them.",
   sales_rep: "Looks after the hotel customers: their orders and proofs, and orders placed for them.",
   sales_team_lead: "Leads the sales team: the hotel customers' orders and proofs, the team and the shop's reports.",
@@ -27,7 +26,9 @@ export const ROLE_GETS: Record<string, string> = {
   sub_portal_admin: 'Orders for one part of a hotel on its portal.',
 };
 
-const ROLE_OPTIONS = ['printer_admin', 'store_creator', 'sales_rep', 'sales_team_lead', 'billing_contact', 'portal_admin', 'sub_portal_admin'].map((value) => ({ value, label: roleLabel(value) }));
+// S2 (Clayton, 6 Dec 2026): Floor, Desk and Admin first, each with its line.
+Object.assign(ROLE_GETS, STAFF_ROLE_GETS);
+const ROLE_OPTIONS = ['floor_worker', 'order_desk', 'printer_admin', 'store_creator', 'sales_rep', 'sales_team_lead', 'billing_contact', 'portal_admin', 'sub_portal_admin'].map((value) => ({ value, label: roleLabel(value) }));
 
 export default function TeamPage() {
   const [members, setMembers] = useState<TeamMember[]>([]);
