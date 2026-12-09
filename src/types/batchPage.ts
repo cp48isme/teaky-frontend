@@ -63,3 +63,54 @@ export interface BatchPage {
   note_placed?: NotePlacedLine[];
   audit: BatchPageAuditEntry[];
 }
+
+/** The batch page for a read-only sign-in (Clayton, 8 Dec 2026: "Read-only
+ * opens a batch page, yes, with no actions shown there"): mirrors
+ * `ReadOnlyBatchLine` / `ReadOnlyBatchPage` in `models/schemas/batch_page.py`.
+ * No audit trail, notes, files, art, money, customer or ship-to. */
+export interface ReadOnlyBatchLine {
+  product: string;
+  quantity: number;
+  pack_size: number;
+  order_ref: string;
+  held: boolean;
+  /** The open holds' reasons in words, nothing more. */
+  hold_reasons: string[];
+}
+
+/** One of the batch's own open holds, as words only (Fable, 8 Dec 2026). */
+export interface ReadOnlyHold {
+  words: string;
+}
+
+/** Only the batch facts the read-only view prints (Fable, 8 Dec 2026). */
+export interface ReadOnlyBatchSummary {
+  unit_id: string;
+  batch_number: number | null;
+  scan_code: string;
+  stock: string;
+  used: number;
+  capacity: number;
+  half: boolean;
+  blanks: number;
+  orders: number;
+  lines: number;
+  oldest_line_ref: string | null;
+  oldest_line_age_seconds: number | null;
+  business_entities: string[];
+  tags: string[];
+  state_words: string;
+  needs_attention: boolean;
+  path: BatchSummary['path'];
+  empty: boolean;
+  cancelled: boolean;
+  marked_done_at: string | null;
+  holds: ReadOnlyHold[];
+}
+
+export interface ReadOnlyBatchPage {
+  summary: ReadOnlyBatchSummary;
+  changes_refused: string | null;
+  push_refused: string | null;
+  lines: ReadOnlyBatchLine[];
+}

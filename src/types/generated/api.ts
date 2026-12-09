@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 68568d005e7e6db0c4a3361e4db93601d19b9ea54bef0086520107251937e029 · backend ae79c60027b2ec32915dc00e876e4662e77ca82c.
+// Document sha256 3ebb48f6a195eb4f1269542534d8497ea9b6cb522e1ade3a25ab4a64e2d0b389 · backend d7895a67a40ff4febb415b7be6e8b19cef52eee5.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -6123,6 +6123,30 @@ export interface paths {
          *     exact Docket payload, the switch's state. Nothing is sent here.
          */
         get: operations["push_out_preview_release_units__unit_id__push_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/release-units/{unit_id}/read-only-page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Only Batch Page
+         * @description The batch page a read-only sign-in opens (Clayton, 8 Dec 2026: "with
+         *     no actions shown there"): the batch's row, the two refusals, and each
+         *     line's product, quantity, pack size, order number and hold reason in
+         *     words. Never the audit trail, notes, files, art or DocketManager
+         *     configuration; those stay on ``/page`` under order:release.
+         */
+        get: operations["read_only_batch_page_release_units__unit_id__read_only_page_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17018,6 +17042,129 @@ export interface components {
             from_address: components["schemas"]["EasyPostAddress"];
             parcel?: components["schemas"]["EasyPostParcel"] | null;
             to_address: components["schemas"]["EasyPostAddress"];
+        };
+        /**
+         * ReadOnlyBatchLine
+         * @description One line as a read-only sign-in sees it (Clayton, 8 Dec 2026: "Read-only
+         *     opens a batch page, yes, with no actions shown there"; Fable's design):
+         *     the product, the quantity and pack size, the order's number, and whether
+         *     it is held with the hold's reason in words. Never the hold's detail or a
+         *     person's note, never money, a customer, a ship-to, art or a file.
+         */
+        ReadOnlyBatchLine: {
+            /**
+             * Held
+             * @default false
+             */
+            held: boolean;
+            /** Hold Reasons */
+            hold_reasons?: string[];
+            /** Order Ref */
+            order_ref: string;
+            /** Pack Size */
+            pack_size: number;
+            /** Product */
+            product: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * ReadOnlyBatchPage
+         * @description The batch page for a read-only sign-in (GET
+         *     /release-units/{unit_id}/read-only-page). Only the batch's row as
+         *     ``ReadOnlyBatchSummary``, the two refusals, and the lines above. No
+         *     audit trail, no note-placed lines, no DocketManager host or switch, no
+         *     job ticket or sheet, no art. A field added here widens what
+         *     a read-only sign-in reads; the field-set test fails until it is meant.
+         */
+        ReadOnlyBatchPage: {
+            /** Changes Refused */
+            changes_refused?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["ReadOnlyBatchLine"][];
+            /** Push Refused */
+            push_refused?: string | null;
+            summary: components["schemas"]["ReadOnlyBatchSummary"];
+        };
+        /**
+         * ReadOnlyBatchSummary
+         * @description The batch's row for a read-only sign-in (Fable, 8 Dec 2026): only the
+         *     ``BatchSummary`` facts the read-only view prints. ``holds`` is the
+         *     batch's own open holds as words; a line's holds are on its line. No
+         *     ``tags`` (Fable on #480, 12 Dec 2026): an order's tags are text a person
+         *     types (PATCH /orders/{id}), not the system's words.
+         */
+        ReadOnlyBatchSummary: {
+            /** Batch Number */
+            batch_number: number | null;
+            /** Blanks */
+            blanks: number;
+            /** Business Entities */
+            business_entities?: string[];
+            /**
+             * Cancelled
+             * @default false
+             */
+            cancelled: boolean;
+            /** Capacity */
+            capacity: number;
+            /**
+             * Empty
+             * @default false
+             */
+            empty: boolean;
+            /**
+             * Half
+             * @default false
+             */
+            half: boolean;
+            /** Holds */
+            holds?: components["schemas"]["ReadOnlyHold"][];
+            /** Lines */
+            lines: number;
+            /** Marked Done At */
+            marked_done_at?: string | null;
+            /**
+             * Needs Attention
+             * @default false
+             */
+            needs_attention: boolean;
+            /** Oldest Line Age Seconds */
+            oldest_line_age_seconds?: number | null;
+            /** Oldest Line Ref */
+            oldest_line_ref?: string | null;
+            /** Orders */
+            orders: number;
+            path?: components["schemas"]["Path"] | null;
+            /**
+             * Scan Code
+             * @default
+             */
+            scan_code: string;
+            /**
+             * State Words
+             * @default
+             */
+            state_words: string;
+            /** Stock */
+            stock: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Used */
+            used: number;
+        };
+        /**
+         * ReadOnlyHold
+         * @description One of the batch's own open holds, as a read-only sign-in reads it
+         *     (Fable, 8 Dec 2026): the reason in words, and nothing else. No why, no
+         *     who, no when, no detail.
+         */
+        ReadOnlyHold: {
+            /** Words */
+            words: string;
         };
         /**
          * Recipient
@@ -30658,6 +30805,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushOutPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_only_batch_page_release_units__unit_id__read_only_page_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadOnlyBatchPage"];
                 };
             };
             /** @description Validation Error */

@@ -1,6 +1,6 @@
 import { apiRequest, authenticatedFetch } from './client';
 import { fetchFailureWords } from '../lib/fetchWords';
-import type { BatchPage } from '../types/batchPage';
+import type { BatchPage, ReadOnlyBatchPage } from '../types/batchPage';
 import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, ScanUndoResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine, TaylorPull, PlacePoolResult, ReturnToPoolResult,
   MarkPickedResult,
   StockedGoodsUnit,
@@ -15,6 +15,11 @@ export async function listBatches(): Promise<BatchSummary[]> {
 /** The batch page's one read (overnight dispatch, 26 Nov 2026, item 1). */
 export async function getBatchPage(unitId: string): Promise<BatchPage> {
   return apiRequest<BatchPage>(`/release-units/${unitId}/page`);
+}
+
+/** The batch page for a read-only sign-in (8 Dec 2026): no actions, no trail. */
+export async function getReadOnlyBatchPage(unitId: string): Promise<ReadOnlyBatchPage> {
+  return apiRequest<ReadOnlyBatchPage>(`/release-units/${unitId}/read-only-page`);
 }
 
 export async function getPushOutPreview(unitId: string): Promise<PushOutPreview> {

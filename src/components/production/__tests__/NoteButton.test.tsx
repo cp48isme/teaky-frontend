@@ -36,7 +36,19 @@ const getBatchPage = vi.fn();
 const addUnitNote = vi.fn();
 const addOrderNote = vi.fn();
 const getOrderTrail = vi.fn();
-vi.mock('../../../api/production', () => ({ getBatchPage: () => getBatchPage(), openJobTicket: vi.fn(), markBatchDone: vi.fn() }));
+vi.mock('../../../api/production', () => ({
+  getBatchPage: () => getBatchPage(),
+  getReadOnlyBatchPage: vi.fn(() =>
+    Promise.resolve({
+      summary: { unit_id: 'u-7', batch_number: 7, scan_code: 'TK-7', stock: '120#', used: 1, capacity: 24, half: false, blanks: 23, orders: 1, lines: 1, oldest_line_ref: null, oldest_line_age_seconds: null, business_entities: [], tags: [], state_words: '', needs_attention: false, path: null, empty: false, cancelled: false, marked_done_at: null, holds: [] },
+      changes_refused: null,
+      push_refused: null,
+      lines: [],
+    }),
+  ),
+  openJobTicket: vi.fn(),
+  markBatchDone: vi.fn(),
+}));
 vi.mock('../../../api/notes', () => ({
   addUnitNote: (...args: unknown[]) => addUnitNote(...args),
   addOrderNote: (...args: unknown[]) => addOrderNote(...args),
@@ -117,8 +129,11 @@ describe('Note… on the batch page', () => {
   it('a reader sees no Note… button', async () => {
     getBatchPage.mockResolvedValue(facts());
     mountBatch(true);
-    await screen.findByTestId('batch-audit');
+    await screen.findByTestId('batch-title');
     expect(screen.queryByTestId('note')).toBeNull();
+    // 8 Dec 2026 (Clayton; Fable): the read-only page carries no audit trail.
+    expect(screen.queryByTestId('batch-audit')).toBeNull();
+    expect(screen.queryByTestId('audit-entry')).toBeNull();
   });
 });
 

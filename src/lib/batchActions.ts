@@ -78,7 +78,7 @@ export function nextToPush(shown: BatchSummary[]): BatchSummary | undefined {
 
 /** What the path strip says the batch waits on, when the batch's own
  * state says it better than its path (an empty open batch); else undefined. */
-export function batchWaitingOverride(b: BatchSummary): string | undefined {
+export function batchWaitingOverride(b: Pick<BatchSummary, 'empty' | 'cancelled' | 'marked_done_at'>): string | undefined {
   return b.empty && !b.cancelled && !b.marked_done_at ? EMPTY_BATCH_WAIT : undefined;
 }
 

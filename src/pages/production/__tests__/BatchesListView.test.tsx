@@ -1,8 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchesPage from '../BatchesPage';
+import BatchPage from '../BatchPage';
 import type { BatchSummary } from '../../../types/production';
 import { serverMarkedDone, serverOpen } from '../../../__tests__/fixtures/batchState';
 import { listBatches } from '../../../api/production';
@@ -21,8 +22,19 @@ const batch = (over: Partial<BatchSummary>): BatchSummary => ({
 const batches = [batch({}), batch({ unit_id: 'u-102', batch_number: 102, scan_code: '44RJBPZS', used: 23, full: false, blanks: 1, tags: [], oldest_line_ref: 'W680797', oldest_line_age_seconds: 10 * 86400 })];
 let shopView: 'cards' | 'list' = 'cards';
 const getProductionSettings = vi.fn(() => Promise.resolve({ split_when_unplaceable: true, gang_whole_orders: true, hold_age_days: 3, shop_name: 'S', timezone: 'UTC', production_view: shopView }));
+const getBatchPage = vi.fn();
+const getReadOnlyBatchPage = vi.fn(() =>
+  Promise.resolve({
+    summary: { unit_id: 'u-101', batch_number: 101, scan_code: 'K7M2Q9XA', stock: '120#', used: 24, capacity: 24, half: false, blanks: 0, orders: 8, lines: 8, oldest_line_ref: 'W678797', oldest_line_age_seconds: 13 * 86400, business_entities: [], tags: ['Express'], state_words: '', needs_attention: false, path: null, empty: false, cancelled: false, marked_done_at: null, holds: [] },
+    changes_refused: null,
+    push_refused: null,
+    lines: [],
+  }),
+);
 vi.mock('../../../api/production', () => ({
   listBatches: vi.fn(() => Promise.resolve(batches)),
+  getBatchPage: () => getBatchPage(),
+  getReadOnlyBatchPage: () => getReadOnlyBatchPage(),
   markHalfBatch: vi.fn(),
   getProductionSettings: () => getProductionSettings(),
 }));
@@ -42,6 +54,8 @@ beforeEach(() => {
   localStorage.clear();
   shopView = 'cards';
   getProductionSettings.mockClear();
+  getBatchPage.mockClear();
+  getReadOnlyBatchPage.mockClear();
 });
 
 describe('the batches list view', () => {
@@ -62,7 +76,7 @@ describe('the batches list view', () => {
     expect(localStorage.getItem('teaky.production.view')).toBe('list');
   });
 
-  it("opens on the list when the shop's setting says so, and a read-only reader gets rows without links", async () => {
+  it("opens on the list when the shop's setting says so, and a read-only reader's rows link to the read-only batch page", async () => {
     shopView = 'list';
     const staff = mount();
     expect(await screen.findByTestId('batches-table')).toBeTruthy();
@@ -70,10 +84,23 @@ describe('the batches list view', () => {
     expect(screen.getByRole('link', { name: '101' })).toBeTruthy();
     staff.unmount();
     localStorage.setItem('teaky.production.view', 'list');
-    mount(true);
+    // 8 Dec 2026 (Clayton): read-only opens a batch page too — its read-only form.
+    render(
+      <MemoryRouter initialEntries={['/production/batches']}>
+        <Routes>
+          <Route path="/production/batches" element={<BatchesPage readOnly />} />
+          <Route path="/production/batches/:unitId" element={<BatchPage readOnly />} />
+        </Routes>
+      </MemoryRouter>,
+    );
     expect(await screen.findByTestId('batches-table')).toBeTruthy();
     expect(getProductionSettings).toHaveBeenCalledTimes(1); // the reader never asks for the setting
-    expect(screen.queryAllByRole('link', { name: '101' })).toEqual([]);
+    const link = screen.getByRole('link', { name: '101' });
+    expect(link).toHaveAttribute('href', '/production/batches/u-101');
+    await userEvent.setup().click(link);
+    expect(await screen.findByTestId('read-only-batch')).toBeTruthy();
+    expect(getReadOnlyBatchPage).toHaveBeenCalledTimes(1);
+    expect(getBatchPage).not.toHaveBeenCalled();
   });
 
   it('the tag chips keep or drop batches by their orders tags; exclude wins', async () => {
