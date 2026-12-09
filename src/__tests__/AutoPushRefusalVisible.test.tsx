@@ -18,6 +18,7 @@ import { serverHeld, serverOpen } from './fixtures/batchState';
 
 const IN_DOCKET = 'Batch 120 holds lines of an order already in DocketManager: ORD-AAA111 (#55501). Nothing was pushed out. Open each order and record its Docket number again: that takes its lines out of this batch.';
 const NO_ART = "Batch 120 holds 1 line(s) placed on a note with no art file (ORD-AAA111): a job with no art can't be printed. Supply the line's art first (a Taylor line: fetch now on Held). Or return the line to the pool from the batch page, with a reason: it leaves the batch and is held for its art again. Nothing was sent.";
+const PAST = 'Batch 120 is already in production, so it is not pushed out again.';
 const HELD_HOLD: OpenHold = { hold_id: 'h1', reason: 'person_hold', why: 'held by a person: plate cracked', opened_by: 'CP', opened_at: '2026-12-08T10:00:00Z', step: null, line_item_id: null, order_id: null, order_ref: null };
 
 function batch(over: Partial<BatchSummary> = {}): BatchSummary {
@@ -31,10 +32,11 @@ function batch(over: Partial<BatchSummary> = {}): BatchSummary {
 }
 
 let rows: BatchSummary[] = [];
+let view: 'cards' | 'list' = 'cards';
 let pageFacts: BatchPageFacts;
 let preview: PushOutPreview;
 vi.mock('../api/production', () => ({
-  getProductionSettings: vi.fn(() => Promise.resolve({ production_view: 'cards' })),
+  getProductionSettings: vi.fn(() => Promise.resolve({ production_view: view })),
   listBatches: vi.fn(() => Promise.resolve(rows)),
   getBatchPage: vi.fn(() => Promise.resolve(pageFacts)),
   getPushOutPreview: vi.fn(() => Promise.resolve(preview)),
@@ -149,5 +151,32 @@ describe('the push-out confirm page', () => {
     expect(times(IN_DOCKET)).toBe(1);
     expect(screen.getByRole('button', { name: 'Push out 120' })).toBeDisabled();
     expect(screen.queryByText('The button stays off until the Docket order above has rendered.')).toBeNull();
+  });
+});
+
+describe('every refusal shows once in the cards view and once in the table view', () => {
+  for (const sentence of [IN_DOCKET, NO_ART, PAST]) {
+    for (const shown of ['cards', 'list'] as const) {
+      it(`${shown}: ${sentence.slice(0, 40)}…`, async () => {
+        view = shown;
+        rows = [batch({ push_refused: sentence })];
+        mountList();
+        const where = await screen.findByTestId(shown === 'cards' ? 'card-push-refused' : 'batch-row-push-refused');
+        expect(where).toHaveTextContent(sentence);
+        expect(times(sentence)).toBe(1);
+        view = 'cards';
+      });
+    }
+  }
+
+  it('list: a held batch shows its holds, once, with Release, and no refusal row', async () => {
+    view = 'list';
+    rows = [batch({ ...serverHeld(), holds: [HELD_HOLD], push_refused: null })];
+    mountList();
+    expect(await screen.findByTestId('batch-row-held')).toBeInTheDocument();
+    expect(screen.queryByTestId('batch-row-push-refused')).toBeNull();
+    expect(times('plate cracked')).toBe(1);
+    expect(screen.getByTestId('held-release')).toBeInTheDocument();
+    view = 'cards';
   });
 });
