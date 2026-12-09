@@ -34,7 +34,7 @@ describe('the landing copy, generalised (rev 48.1 walk, item 7)', () => {
       "Orders from every source — your portals, your customers' procurement systems and email — land in one place, where the people who run the floor check, batch and push them to the press and to your MIS (DocketManager today) with one confirmed decision each.",
     );
     expect(text).toContain("Orders from your customers' procurement systems and email arrive on their own and are read into one record, ready for the floor.");
-    expect(text).toContain('A batch goes to your MIS (DocketManager today) as one job with its ticket and its files, and its Docket number is kept on the batch.');
+    expect(text).toContain('A batch goes to your MIS (DocketManager today) as one job with its ticket and its files, and its DocketManager number is kept on the batch.');
     expect(screen.getByRole('heading', { name: 'DocketManager push' })).toBeInTheDocument();
   });
 });

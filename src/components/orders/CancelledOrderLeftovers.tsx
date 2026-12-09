@@ -105,10 +105,10 @@ export function SettlePushOnCancelled({
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <input
-          aria-label="Docket number"
+          aria-label="DocketManager number"
           value={number}
           onChange={(e) => setNumber(e.target.value)}
-          placeholder="Docket number"
+          placeholder="DocketManager number"
           className="rounded border border-gray-300 px-2 py-1"
           data-testid="settle-number"
         />

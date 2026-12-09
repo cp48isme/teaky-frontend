@@ -44,7 +44,7 @@ describe('the landing page while sign-up is closed', () => {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     }
     expect(text).toContain("Orders from your customers' procurement systems and email arrive on their own and are read into one record, ready for the floor.");
-    expect(text).toContain('and its Docket number is kept on the batch.');
+    expect(text).toContain('and its DocketManager number is kept on the batch.');
     expect(text).toContain('Working with a shop that runs on Teaky?');
     expect(text).toContain('Access is by invitation while we work with our first shops.');
     for (const absent of [/free trial/i, /free account/i, /Printavo/, /shopVOX/, /QuickBooks/, /AI agents?/, /dashboards?/, /Single Source/, /daily use/, /weekly pull/, /comes back onto/, /Human · Agent/]) {

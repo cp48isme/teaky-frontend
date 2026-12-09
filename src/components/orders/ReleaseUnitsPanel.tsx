@@ -309,7 +309,7 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
             >
               It is there — record the number
             </button>
-            <RequiredHint when={!busy && !(linkNumbers[job.id] ?? "").trim()} testId="unit-link-number-hint">Type the Docket number first.</RequiredHint>
+            <RequiredHint when={!busy && !(linkNumbers[job.id] ?? "").trim()} testId="unit-link-number-hint">Type the DocketManager number first.</RequiredHint>
             <button
               onClick={async () => {
                 if (
