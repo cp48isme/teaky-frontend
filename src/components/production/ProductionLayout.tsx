@@ -23,8 +23,6 @@ const TEAKY_WORDMARK = '/production/teaky-wordmark-white.png';
 
 const INK = '#1c1917'; // the header and nav stay brand-dark on both themes
 const LEAF = '#7cb342';
-const TEAK = '#a0693c';
-const STEM = '#5d4037';
 
 const NAV: { to: string; label: string; built: boolean }[] = [
   { to: '/production/orders', label: 'All Channel Orders', built: true },
@@ -130,13 +128,13 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
           hidden={navHidden}
           // On a phone a chosen link closes the menu (the page underneath changes).
           onClick={phone ? (event) => { if ((event.target as HTMLElement).closest('a')) setMenuOpen(false); } : undefined}
-          style={{ flex: phone ? '1 1 100%' : '0 0 200px', display: navHidden ? 'none' : 'flex', background: TEAK, color: 'var(--sg-paper-2)', padding: '24px 0', flexDirection: 'column', gap: 2 }}
+          style={{ flex: phone ? '1 1 100%' : '0 0 200px', display: navHidden ? 'none' : 'flex', background: 'var(--sg-nav-bg)', color: 'var(--sg-nav-text)', padding: '24px 0', flexDirection: 'column', gap: 2 }}
         >
-          <div style={{ padding: '0 20px 20px', fontWeight: 600, color: 'var(--sg-surface)', fontSize: 15, minHeight: 38 }} data-testid="shell-name">
+          <div style={{ padding: '0 20px 20px', fontWeight: 600, color: 'var(--sg-nav-title)', fontSize: 15, minHeight: 38 }} data-testid="shell-name">
             {shell?.name ?? ''}
           </div>
           {!readOnly ? (
-            <NavLink to="/dashboard" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-line-2)', textDecoration: 'none', borderBottom: '1px solid rgba(255,255,255,0.12)', marginBottom: 6 }} data-testid="dashboard-link">
+            <NavLink to="/dashboard" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-nav-item)', textDecoration: 'none', borderBottom: '1px solid rgba(255,255,255,0.12)', marginBottom: 6 }} data-testid="dashboard-link">
               ← Dashboard
             </NavLink>
           ) : null}
@@ -148,8 +146,8 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
                 style={({ isActive }) => ({
                   display: 'block',
                   padding: '10px 20px',
-                  color: isActive ? 'var(--sg-surface)' : 'var(--sg-line-2)',
-                  background: isActive ? STEM : 'transparent',
+                  color: isActive ? 'var(--sg-nav-title)' : 'var(--sg-nav-item)',
+                  background: isActive ? 'var(--sg-nav-active-bg)' : 'transparent',
                   fontWeight: isActive ? 500 : 400,
                   textDecoration: 'none',
                 })}
@@ -162,13 +160,13 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
                 ) : null}
               </NavLink>
             ) : (
-              <span key={item.to} aria-disabled="true" title="Not built yet" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-paper-line)', opacity: 0.7 }}>
+              <span key={item.to} aria-disabled="true" title="Not built yet" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-nav-note)', opacity: 0.7 }}>
                 {item.label}
               </span>
             ),
           )}
           {readOnly ? (
-            <div data-testid="read-only-note" style={{ padding: '10px 20px', color: 'var(--sg-paper-line)', fontSize: 13 }}>
+            <div data-testid="read-only-note" style={{ padding: '10px 20px', color: 'var(--sg-nav-note)', fontSize: 13 }}>
               Read-only view
             </div>
           ) : null}
@@ -176,22 +174,22 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
             // W8: what left the phone header lives here.
             <div data-testid="menu-extras" style={{ display: 'flex', flexDirection: 'column', gap: 2, borderTop: '1px solid rgba(255,255,255,0.12)', marginTop: 6, paddingTop: 6 }}>
               {!readOnly ? (
-                <NavLink to="/dashboard" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-line-2)', textDecoration: 'none' }} data-testid="menu-shop-admin">
+                <NavLink to="/dashboard" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-nav-item)', textDecoration: 'none' }} data-testid="menu-shop-admin">
                   Shop admin
                 </NavLink>
               ) : null}
-              <NavLink to="/help" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-line-2)', textDecoration: 'none' }} data-testid="menu-help">
+              <NavLink to="/help" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-nav-item)', textDecoration: 'none' }} data-testid="menu-help">
                 Help
               </NavLink>
               {shell !== null && !teakysOwn ? (
-                <div style={{ padding: '10px 20px', fontSize: 13, color: 'var(--sg-paper-line)' }} data-testid="menu-powered-by">
+                <div style={{ padding: '10px 20px', fontSize: 13, color: 'var(--sg-nav-note)' }} data-testid="menu-powered-by">
                   Powered by Teaky
                 </div>
               ) : null}
             </div>
           ) : null}
-          {footnote ? <div style={{ padding: '10px 20px', color: 'var(--sg-paper-line)', fontSize: 13, marginTop: 'auto' }}>{footnote}</div> : null}
-          <NavLink to="/account" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-line-2)', textDecoration: 'none', marginTop: footnote ? 0 : 'auto' }} data-testid="account-link">
+          {footnote ? <div style={{ padding: '10px 20px', color: 'var(--sg-nav-note)', fontSize: 13, marginTop: 'auto' }}>{footnote}</div> : null}
+          <NavLink to="/account" style={{ display: 'block', padding: '10px 20px', color: 'var(--sg-nav-item)', textDecoration: 'none', marginTop: footnote ? 0 : 'auto' }} data-testid="account-link">
             Account · sign out
           </NavLink>
         </nav>

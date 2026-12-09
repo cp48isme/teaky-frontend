@@ -72,6 +72,38 @@
   --sg-chip-skipped: #3a3530;
   --sg-chip-skipped-ink: #bdb5ab;
   --sg-chip-danger: #5a1f14;
+  /* The stem green the batch path strip and the held notice's links read
+     (8 Dec 2026): they named it with a fallback and it was never defined,
+     so the fallback showed in both themes. */
+  --sg-stem: #2f6f4e;
+  /* The admin screens the floor shows (the printer's order page: its order
+     number, the breadcrumb's last item, Finish cancelling), 8 Dec 2026,
+     Clayton's Deploy 5 walk. They are written in Tailwind's light palette;
+     in the light theme these are that palette, unchanged, and the dark
+     theme below gives each its dark value. The screens read them with the
+     same palette colour as the fallback, so the admin shell is unchanged. */
+  --sg-shared-heading: var(--color-brand-dark);
+  --sg-shared-strong: var(--color-gray-900);
+  --sg-shared-muted: var(--color-gray-600);
+  --sg-shared-muted-2: var(--color-gray-700);
+  --sg-shared-danger: var(--color-red-700);
+  --sg-shared-ok-ink: var(--color-green-800);
+  --sg-shared-ok-panel: var(--color-green-50);
+  --sg-shared-ok-panel-line: var(--color-green-300);
+  --sg-shared-warn-panel: var(--color-amber-50);
+  --sg-shared-warn-panel-line: var(--color-amber-300);
+  --sg-shared-button: var(--color-white);
+  --sg-shared-button-line: var(--color-gray-400);
+  --sg-shared-input-line: var(--color-gray-300);
+  /* The side menu is teak in both themes. Its words read the light theme's
+     tokens and went dark-on-teak in the dark view; in the light theme they
+     are what they were (8 Dec 2026), and the dark theme makes them white. */
+  --sg-nav-bg: #a0693c;
+  --sg-nav-active-bg: #5d4037;
+  --sg-nav-text: var(--sg-paper-2);
+  --sg-nav-title: var(--sg-surface);
+  --sg-nav-item: var(--sg-line-2);
+  --sg-nav-note: var(--sg-paper-line);
 }
 .production-root[data-theme="dark"] {
   color-scheme: dark;
@@ -122,6 +154,24 @@
   --sg-chip-skipped: #4a443f;
   --sg-chip-skipped-ink: #d8d1c8;
   --sg-chip-danger: #7a2a1c;
+  --sg-stem: #9ccc65;
+  --sg-shared-heading: var(--sg-ink);
+  --sg-shared-strong: var(--sg-ink);
+  --sg-shared-muted: var(--sg-muted);
+  --sg-shared-muted-2: var(--sg-muted-2);
+  --sg-shared-danger: var(--sg-danger);
+  --sg-shared-ok-ink: var(--sg-ok-2);
+  --sg-shared-ok-panel: var(--sg-ok-bg);
+  --sg-shared-ok-panel-line: var(--sg-ok-line);
+  --sg-shared-warn-panel: var(--sg-warn-bg-2);
+  --sg-shared-warn-panel-line: var(--sg-warn-line);
+  --sg-shared-button: var(--sg-surface);
+  --sg-shared-button-line: var(--sg-line-2);
+  --sg-shared-input-line: var(--sg-line-2);
+  --sg-nav-text: #ffffff;
+  --sg-nav-title: #ffffff;
+  --sg-nav-item: #ffffff;
+  --sg-nav-note: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   .production-root:not([data-theme="light"]) {
@@ -173,5 +223,23 @@
     --sg-chip-skipped: #4a443f;
     --sg-chip-skipped-ink: #d8d1c8;
     --sg-chip-danger: #7a2a1c;
+    --sg-stem: #9ccc65;
+    --sg-shared-heading: var(--sg-ink);
+    --sg-shared-strong: var(--sg-ink);
+    --sg-shared-muted: var(--sg-muted);
+    --sg-shared-muted-2: var(--sg-muted-2);
+    --sg-shared-danger: var(--sg-danger);
+    --sg-shared-ok-ink: var(--sg-ok-2);
+    --sg-shared-ok-panel: var(--sg-ok-bg);
+    --sg-shared-ok-panel-line: var(--sg-ok-line);
+    --sg-shared-warn-panel: var(--sg-warn-bg-2);
+    --sg-shared-warn-panel-line: var(--sg-warn-line);
+    --sg-shared-button: var(--sg-surface);
+    --sg-shared-button-line: var(--sg-line-2);
+    --sg-shared-input-line: var(--sg-line-2);
+    --sg-nav-text: #ffffff;
+    --sg-nav-title: #ffffff;
+    --sg-nav-item: #ffffff;
+    --sg-nav-note: #ffffff;
   }
 }

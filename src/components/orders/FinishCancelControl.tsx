@@ -128,11 +128,11 @@ export default function FinishCancelControl({
   if (answer) {
     return (
       <section
-        className="space-y-2 rounded-md border border-green-300 bg-green-50 p-3 text-sm"
+        className="space-y-2 rounded-md border border-[color:var(--sg-shared-ok-panel-line,var(--color-green-300))] bg-[color:var(--sg-shared-ok-panel,var(--color-green-50))] p-3 text-sm"
         aria-label="Finish cancelling"
         data-testid="finish-cancel-answer"
       >
-        <p role="status" className="font-medium text-green-800">
+        <p role="status" className="font-medium text-[color:var(--sg-shared-ok-ink,var(--color-green-800))]">
           {answer.applied ? "Cancelling finished." : "Nothing was applied."}
         </p>
         <ul className="list-disc space-y-1 pl-5">
@@ -149,7 +149,7 @@ export default function FinishCancelControl({
       type="button"
       disabled={reading}
       onClick={() => void readPlan()}
-      className="rounded border border-gray-400 bg-white px-3 py-1 text-sm disabled:opacity-50"
+      className="rounded border border-[color:var(--sg-shared-button-line,var(--color-gray-400))] bg-[color:var(--sg-shared-button,var(--color-white))] px-3 py-1 text-sm disabled:opacity-50"
       data-testid="finish-cancel-ask"
     >
       What is left of this cancel?
@@ -161,7 +161,7 @@ export default function FinishCancelControl({
       <section className="space-y-2 text-sm" aria-label="Finish cancelling" data-testid="finish-cancel-ask-section">
         {ask}
         {loadError ? (
-          <p role="status" className="text-red-700" data-testid="finish-cancel-load-error">
+          <p role="status" className="text-[color:var(--sg-shared-danger,var(--color-red-700))]" data-testid="finish-cancel-load-error">
             {loadError}
           </p>
         ) : null}
@@ -171,7 +171,7 @@ export default function FinishCancelControl({
 
   if (plan.nothing_left) {
     return (
-      <section className="space-y-1 text-sm text-gray-700" aria-label="Kept on a closed batch" data-testid="finish-cancel-kept">
+      <section className="space-y-1 text-sm text-[color:var(--sg-shared-muted-2,var(--color-gray-700))]" aria-label="Kept on a closed batch" data-testid="finish-cancel-kept">
         <p data-testid="finish-cancel-nothing-left">Nothing is left to cancel on this order.</p>
         {plan.plan.recorded_against_pushed.map((b) => (
           <p key={b.unit_id}>{keptBatchSentence(b)}</p>
@@ -199,7 +199,7 @@ export default function FinishCancelControl({
 
   return (
     <section
-      className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm"
+      className="space-y-2 rounded-md border border-[color:var(--sg-shared-warn-panel-line,var(--color-amber-300))] bg-[color:var(--sg-shared-warn-panel,var(--color-amber-50))] p-3 text-sm"
       aria-label="Finish cancelling"
       data-testid="finish-cancel"
     >
@@ -212,30 +212,30 @@ export default function FinishCancelControl({
         ))}
       </ul>
       <label className="block">
-        <span className="text-gray-600">Reason (shows with your name)</span>
+        <span className="text-[color:var(--sg-shared-muted,var(--color-gray-600))]">Reason (shows with your name)</span>
         <input
           aria-label="Reason"
           value={reason}
           maxLength={FINISH_REASON_MAX}
           onChange={(e) => setReason(e.target.value)}
-          className="mt-1 block w-full rounded border border-gray-300 px-2 py-1"
+          className="mt-1 block w-full rounded border border-[color:var(--sg-shared-input-line,var(--color-gray-300))] px-2 py-1"
           data-testid="finish-cancel-reason"
         />
       </label>
       {!reasonOk ? (
-        <p className="text-gray-600">Add a reason ({FINISH_REASON_MIN} characters or more).</p>
+        <p className="text-[color:var(--sg-shared-muted,var(--color-gray-600))]">Add a reason ({FINISH_REASON_MIN} characters or more).</p>
       ) : null}
       <button
         type="button"
         disabled={busy || !reasonOk}
         onClick={() => void finish()}
-        className="rounded border border-gray-400 bg-white px-3 py-1 disabled:opacity-50"
+        className="rounded border border-[color:var(--sg-shared-button-line,var(--color-gray-400))] bg-[color:var(--sg-shared-button,var(--color-white))] px-3 py-1 disabled:opacity-50"
         data-testid="finish-cancel-confirm"
       >
         Finish cancelling
       </button>
       {refused ? (
-        <p role="status" className="text-red-700" data-testid="finish-cancel-refused">
+        <p role="status" className="text-[color:var(--sg-shared-danger,var(--color-red-700))]" data-testid="finish-cancel-refused">
           {refused}
         </p>
       ) : null}

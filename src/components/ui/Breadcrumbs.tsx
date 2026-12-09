@@ -21,7 +21,7 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
                 {item.label}
               </Link>
             ) : (
-              <span className="font-medium text-gray-900">{item.label}</span>
+              <span className="font-medium text-[color:var(--sg-shared-strong,var(--color-gray-900))]">{item.label}</span>
             )}
           </li>
         ))}
