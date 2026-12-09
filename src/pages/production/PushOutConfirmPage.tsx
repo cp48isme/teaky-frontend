@@ -228,7 +228,7 @@ export default function PushOutConfirmPage() {
               <button type="button" onClick={() => navigate(batchHref)} style={{ ...btn, alignSelf: 'flex-start' }}>
                 Not now
               </button>
-              <span style={{ fontSize: 13, color: 'var(--sg-muted)', alignSelf: 'flex-start' }}>{canConfirm ? 'Nothing moves until you press the button.' : alreadyPast ? alreadyPast : refusedNow ? null : 'The button stays off until the Docket order above has rendered.'}</span>
+              <span style={{ fontSize: 13, color: 'var(--sg-muted)', alignSelf: 'flex-start' }}>{canConfirm ? 'Nothing moves until you press the button.' : alreadyPast || refusedNow ? null : 'The button stays off until the Docket order above has rendered.'}</span>
             </div>
           )}
           {/* One home (overnight dispatch item 3; word 27 Nov 2026): proposals live on the batch page and the Batches page, not here. */}

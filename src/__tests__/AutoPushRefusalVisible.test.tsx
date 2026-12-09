@@ -180,3 +180,23 @@ describe('every refusal shows once in the cards view and once in the table view'
     view = 'cards';
   });
 });
+
+describe('the push-out confirm page, a batch already past push-out', () => {
+  it('says it once, in red; no grey repeat beside Not now', async () => {
+    preview = {
+      unit_id: 'u-120', batch_number: 120, stock: '80#', used: 24, capacity: 24, blanks: 0, orders: 1, lines: 1, docket_send_enabled: false, docket_host: null, existing_docket_number: null,
+      payload: null, payload_xml: null, payload_sha256: null, payload_problem: null, files: [], push_out_refusal: PAST,
+    };
+    pageFacts = page(batch({ path: { step: 'in_production', since: null, waiting_on: [] } } as Partial<BatchSummary>));
+    render(
+      <MemoryRouter initialEntries={['/production/batches/u-120/push-out']}>
+        <Routes>
+          <Route path="/production/batches/:unitId/push-out" element={<PushOutConfirmPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByTestId('past-push-out')).toHaveTextContent(PAST);
+    expect(times(PAST)).toBe(1);
+    expect(screen.getByRole('button', { name: 'Push out 120' })).toBeDisabled();
+  });
+});
