@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ProposalsPanel from '../ProposalsPanel';
-import { factsText } from '../../../lib/proposalsCopy';
+import { PROPOSED_BEFORE_PLANS, planBatchWords } from '../../../lib/proposalsCopy';
 import type { ActionProposal, PushAlonePlan } from '../../../types/proposals';
 
 /** Push alone, PR 2 (Clayton, 8 Dec 2026, option 2): the plan the proposal
@@ -52,36 +52,58 @@ vi.mock('../../../api/team', () => ({ listMembers: () => Promise.resolve([]) }))
 vi.mock('../../../lib/roles', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../lib/roles')>()), currentUserId: () => 'u-me' }));
 
 beforeEach(() => {
-  listProposals.mockClear();
-  approveProposal.mockClear();
+  listProposals.mockReset();
+  approveProposal.mockReset();
 });
 
 describe("Push alone's plan on a proposal", () => {
-  it('lists one fact per batch, the number never promised', () => {
-    const plans = factsText(proposal()).filter((f) => f.label.startsWith('Plan'));
-    expect(plans).toEqual([
-      { label: 'Plan: batch 1 of 2', value: 'Shipment W7001234-1 · Business Cards × 1 · 1 pack · 80# · number: the next free number' },
-      { label: 'Plan: batch 2 of 2', value: 'Shipment W7001234-2 · Parking Passes × 1000; Door Hangers × 500 · 1500 packs · number: the next free number' },
+  it('lists one row per batch, the batch number never promised', () => {
+    expect(planBatchWords(plan)).toEqual([
+      { label: 'Batch 1 of 2', value: 'Shipment W7001234-1 · Business Cards × 1 · 1 pack · 80# · batch number: the next free one' },
+      { label: 'Batch 2 of 2', value: 'Shipment W7001234-2 · Parking Passes × 1000; Door Hangers × 500 · 1500 packs · batch number: the next free one' },
     ]);
   });
 
-  it("shows the plan's refusal when it refused, and nothing for a proposal made before plans", () => {
-    const refusal = 'Order W7001234 has nothing in the pool to push alone. Nothing was pushed.';
-    expect(factsText(proposal({ push_alone_plan: null, push_alone_refusal: refusal })).filter((f) => f.label.startsWith('Plan'))).toEqual([{ label: 'Plan', value: refusal }]);
-    expect(factsText(proposal({ push_alone_plan: undefined, push_alone_refusal: undefined })).filter((f) => f.label.startsWith('Plan'))).toEqual([]);
-  });
-
-  it('is on the card above Approve, and Approve sends the decision', async () => {
+  it('is on the card before Approve, and Approve sends the decision', async () => {
     render(
       <MemoryRouter>
         <ProposalsPanel targets={[{ target_kind: 'order', target_id: 'o1', label: 'Order W7001234' }]} />
       </MemoryRouter>,
     );
     const card = await screen.findByTestId('proposal-push_alone');
-    const facts = within(card).getByTestId('proposal-facts');
-    expect(facts).toHaveTextContent('Plan: batch 1 of 2');
-    expect(facts).toHaveTextContent('Shipment W7001234-2 · Parking Passes × 1000; Door Hangers × 500 · 1500 packs · number: the next free number');
+    const shown = within(card).getByTestId('push-alone-plan');
+    expect(within(shown).getAllByTestId('push-alone-plan-batch').map((b) => b.textContent)).toEqual([
+      'Batch 1 of 2Shipment W7001234-1 · Business Cards × 1 · 1 pack · 80# · batch number: the next free one',
+      'Batch 2 of 2Shipment W7001234-2 · Parking Passes × 1000; Door Hangers × 500 · 1500 packs · batch number: the next free one',
+    ]);
     await userEvent.click(within(card).getByTestId('approve'));
     expect(approveProposal).toHaveBeenCalledWith('p1', '');
+  });
+
+  it("a refused plan's Plan row carries the sentence beside it, and Approve cannot be pressed", async () => {
+    const refusal = 'Order W7001234 has nothing in the pool to push alone. Nothing was pushed.';
+    listProposals.mockResolvedValueOnce([proposal({ push_alone_plan: null, push_alone_refusal: refusal })]);
+    render(
+      <MemoryRouter>
+        <ProposalsPanel targets={[{ target_kind: 'order', target_id: 'o1', label: 'Order W7001234' }]} />
+      </MemoryRouter>,
+    );
+    const card = await screen.findByTestId('proposal-push_alone');
+    expect(within(card).getByTestId('push-alone-plan')).toHaveTextContent(`Plan ${refusal}`);
+    expect(within(card).getByTestId('approve')).toBeDisabled();
+    await userEvent.click(within(card).getByTestId('approve'));
+    expect(approveProposal).not.toHaveBeenCalled();
+  });
+
+  it('a proposal made before plans were stored says so', async () => {
+    listProposals.mockResolvedValueOnce([proposal({ push_alone_plan: undefined, push_alone_refusal: undefined })]);
+    render(
+      <MemoryRouter>
+        <ProposalsPanel targets={[{ target_kind: 'order', target_id: 'o1', label: 'Order W7001234' }]} />
+      </MemoryRouter>,
+    );
+    const card = await screen.findByTestId('proposal-push_alone');
+    expect(within(card).getByTestId('push-alone-plan-refusal')).toHaveTextContent(PROPOSED_BEFORE_PLANS);
+    expect(within(card).getByTestId('approve')).toBeDisabled();
   });
 });
