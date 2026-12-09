@@ -19,10 +19,17 @@ export const NUMBER_HELP: Record<RecordOn, string> = {
     'For the portal job of an order keyed into DocketManager by hand. It gets its own batch when you record its number; nothing is sent.',
 };
 
+/** The portal-job button's label. Backend #406's refusal quotes this label
+ * by name ("use Record the portal job's number on this order's page"); the
+ * backend carries the value in its OpenAPI document as
+ * DocketNumberButtonLabel, and RecordDocketNumberLabel.test.ts types this
+ * constant against the generated copy, so tsc fails if the two differ. */
+export const RECORD_PORTAL_JOB_LABEL = "Record the portal job's number" as const;
+
 const OPEN_LABEL: Record<RecordOn, string> = {
   order: 'Record Docket number',
   batch: 'Record Docket number',
-  portal_job: "Record the portal job's number",
+  portal_job: RECORD_PORTAL_JOB_LABEL,
 };
 
 export default function RecordDocketNumber({
