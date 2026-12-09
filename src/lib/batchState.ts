@@ -33,6 +33,21 @@ export function stateWords(b: Pick<BatchSummary, 'state_words'>): string {
   return b.state_words ?? '';
 }
 
+/** "Bills to" (walk 5, 8 Dec 2026; ruling 4 Nov): each entity's own stored
+ * name, as the server carries it. An older backend sends only the codes,
+ * shown as they were until it does. */
+export function billsToNames(b: Pick<BatchSummary, 'business_entities' | 'business_entity_refs'>): string[] {
+  return b.business_entity_refs ? b.business_entity_refs.map((e) => e.name) : (b.business_entities ?? []);
+}
+
+/** Whether the batch still takes lines, so its empty positions and fill
+ * advice mean something (walk 5, 8 Dec 2026, Fable): the server lists it
+ * under "open" (held, empty or open) and Push alone did not make it — the
+ * placer never draws into a Push-alone batch (backend #455). */
+export function takesLines(b: Pick<BatchSummary, 'filters' | 'pushed_alone'>): boolean {
+  return shownBy(b, 'open') && !b.pushed_alone;
+}
+
 /** The colour of the state's words: the danger colour when the server says
  * the batch needs a person's attention (Fable, 8 Dec 2026), else the page's
  * own. No state rule here. */

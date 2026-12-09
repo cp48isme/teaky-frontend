@@ -8,6 +8,7 @@ import BatchTagEditor from './BatchTagEditor';
 import PathStrip from './PathStrip';
 import { batchWaitingOverride } from '../../lib/batchActions';
 import HeldNotice from './HeldNotice';
+import { billsToNames } from '../../lib/batchState';
 import { closedLine } from './ClosedToPlacement';
 
 /** The list form of the batches (a26, 18 Nov 2026; design
@@ -111,7 +112,7 @@ export default function BatchesTable({
                   {b.oldest_line_age_seconds != null ? ageText(b.oldest_line_age_seconds) : '—'}
                   {b.oldest_line_ref ? <span style={{ ...mono, marginLeft: 6, color: 'var(--sg-danger)' }}>{b.oldest_line_ref}</span> : null}
                 </td>
-                <td style={td}>{(b.business_entities ?? []).join(', ')}</td>
+                <td style={td}>{billsToNames(b).join(', ')}</td>
                 <td style={td}>{readOnly ? (b.tags ?? []).join(', ') : <BatchTagEditor batch={b} options={shopTags} onWritten={onTagsWritten} />}</td>
                 <td style={td}>
                   <div>{stateText(b)}</div>
