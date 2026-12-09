@@ -441,10 +441,10 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
       <PathStrip path={batch.path} testId="batch-card-path" waitingOverride={batchWaitingOverride(batch)} />
       <ClosedToPlacement batch={batch} readOnly={readOnly} onReopened={onReleased ?? (() => undefined)} />
       {refusal ? <ActionResult kind="refused" testId="batch-refusal">Refused: {refusal}</ActionResult> : null}
-      {/* Walk 5 (8 Dec 2026, Fable): the empty positions and their sentence
-          only while the server says the batch still takes lines. */}
+      {/* Walk 5 (8 Dec 2026, Fable): the empty positions, the fill advice and
+          the "stay empty" sentence only while the batch still takes lines. */}
       {takesLines(batch) ? <SlotStrip used={batch.used} fillable={batch.fillable_slots} capacity={batch.capacity} /> : null}
-      {batch.fill_candidates.length ? (
+      {!takesLines(batch) ? null : batch.fill_candidates.length ? (
         <div style={{ background: 'var(--sg-warn-bg-2)', border: '1px solid var(--sg-warn-line)', borderRadius: 6, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ fontWeight: 500 }}>
             Fill advice — {batch.fillable_slots} of the {batch.blanks} empty position{batch.blanks === 1 ? '' : 's'} can be filled now, by orders already received
@@ -459,7 +459,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
             </div>
           ))}
         </div>
-      ) : batch.blanks > 0 && !batch.docket_number && takesLines(batch) ? (
+      ) : batch.blanks > 0 && !batch.docket_number ? (
         <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>No waiting order of this stock fits the empty positions; they stay empty unless one arrives.</div>
       ) : null}
       {featured && !readOnly ? (

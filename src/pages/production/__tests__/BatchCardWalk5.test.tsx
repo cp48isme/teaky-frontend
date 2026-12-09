@@ -5,13 +5,17 @@ import { describe, expect, it, vi } from 'vitest';
 import BatchesPage from '../BatchesPage';
 import type { BatchSummary } from '../../../types/production';
 import { serverCancelled, serverOpen, serverRecorded } from '../../../__tests__/fixtures/batchState';
-import { billsToNames } from '../../../lib/batchState';
+import { billsToNames, takesLines } from '../../../lib/batchState';
 
 /** Walk 5 (8 Dec 2026, Fable): "Bills to" prints each entity's own stored
- * name from the server, never its code; the empty-position bar and its
- * sentence show only while the server lists the batch under "open". */
+ * name from the server, never its code; the empty-position bar, the fill
+ * advice and the "stay empty" sentence show only while the server lists the
+ * batch under "open" and Push alone did not make it (the placer never draws
+ * into a Push-alone batch, backend #455). */
 
 const EMPTY_SENTENCE = 'No waiting order of this stock fits the empty positions; they stay empty unless one arrives.';
+const FILL_ADVICE = /^Fill advice/;
+const candidate = { order_ref: 'W690001', channel: 'taylor', stock: '120#', slots: 2, age_seconds: 3600, line_item_ids: ['w1'] };
 
 const batch = (over: Partial<BatchSummary>): BatchSummary => ({
   ...serverOpen(20, 24),
@@ -25,15 +29,22 @@ const batch = (over: Partial<BatchSummary>): BatchSummary => ({
   release_state: null, docket_number: null, released_at: null, released_by_id: null, cancelled: false, fill_candidates: [], fillable_slots: 0, line_item_ids: ['l1'], tags: [], ...over,
 });
 
+const withAdvice = { fill_candidates: [candidate], fillable_slots: 2 };
 const listed = [
   batch({}),
   batch({ unit_id: 'u-202', batch_number: 202, cancelled: true, ...serverCancelled() }),
   batch({ unit_id: 'u-203', batch_number: 203, ...serverRecorded() }),
+  batch({ unit_id: 'u-204', batch_number: 204, ...withAdvice }),
+  batch({ unit_id: 'u-205', batch_number: 205, cancelled: true, ...serverCancelled(), ...withAdvice }),
+  batch({ unit_id: 'u-206', batch_number: 206, ...serverRecorded(), ...withAdvice }),
+  batch({ unit_id: 'u-207', batch_number: 207, pushed_alone: true, pushed_alone_at: '2026-12-08T10:00:00Z' }),
+  batch({ unit_id: 'u-208', batch_number: 208, pushed_alone: true, pushed_alone_at: '2026-12-08T10:00:00Z', ...withAdvice }),
 ];
 
 vi.mock('../../../api/production', () => ({
   listBatches: vi.fn(() => Promise.resolve(listed)),
   markHalfBatch: vi.fn(),
+  placeWaitingLines: vi.fn(),
   getProductionSettings: () => Promise.resolve({ split_when_unplaceable: true, gang_whole_orders: true, hold_age_days: 3, shop_name: 'S', timezone: 'UTC', production_view: 'cards' }),
 }));
 vi.mock('../../../api/proposals', () => ({ listProposals: vi.fn(() => Promise.resolve([])), proposeAction: vi.fn(), approveProposal: vi.fn(), declineProposal: vi.fn() }));
@@ -49,7 +60,7 @@ async function cardsOnAll(): Promise<Record<string, HTMLElement>> {
   );
   await waitFor(() => expect(screen.getAllByTestId('batch-card').length).toBeGreaterThan(0));
   await userEvent.selectOptions(screen.getByDisplayValue('Working set'), 'all');
-  await waitFor(() => expect(screen.getAllByTestId('batch-card').length).toBe(3));
+  await waitFor(() => expect(screen.getAllByTestId('batch-card').length).toBe(listed.length));
   const byNumber: Record<string, HTMLElement> = {};
   for (const card of screen.getAllByTestId('batch-card')) {
     byNumber[within(card).getByTestId('batch-number-link').textContent ?? ''] = card;
@@ -78,6 +89,36 @@ describe('the batch card (walk 5)', () => {
       expect(within(cards[number]!).queryByTestId('slot-strip')).toBeNull();
       expect(within(cards[number]!).queryByText(EMPTY_SENTENCE)).toBeNull();
     }
+  });
+
+  it('fill advice shows on an open batch that has candidates, and not on a cancelled or recorded one that has them', async () => {
+    const cards = await cardsOnAll();
+    expect(within(cards['204']!).getByText(FILL_ADVICE)).toBeInTheDocument();
+    expect(within(cards['204']!).getByText('W690001')).toBeInTheDocument();
+    for (const number of ['205', '206']) {
+      expect(within(cards[number]!).queryByText(FILL_ADVICE)).toBeNull();
+      expect(within(cards[number]!).queryByText('W690001')).toBeNull();
+      expect(within(cards[number]!).queryByTestId('slot-strip')).toBeNull();
+    }
+  });
+
+  it('an open Push-alone batch shows none of the three: no bar, no "stay empty" sentence, no fill advice', async () => {
+    const cards = await cardsOnAll();
+    for (const number of ['207', '208']) {
+      expect(within(cards[number]!).queryByTestId('slot-strip')).toBeNull();
+      expect(within(cards[number]!).queryByText(EMPTY_SENTENCE)).toBeNull();
+      expect(within(cards[number]!).queryByText(FILL_ADVICE)).toBeNull();
+      expect(within(cards[number]!).queryByText('W690001')).toBeNull();
+    }
+  });
+});
+
+describe('takesLines', () => {
+  it('is the server\'s "open" listing, and false for a Push-alone batch', () => {
+    expect(takesLines(batch({}))).toBe(true);
+    expect(takesLines(batch({ pushed_alone: true }))).toBe(false);
+    expect(takesLines(batch({ ...serverCancelled() }))).toBe(false);
+    expect(takesLines(batch({ ...serverRecorded() }))).toBe(false);
   });
 });
 
