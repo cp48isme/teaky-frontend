@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 379ae363dabdeb71b657e2ca49c3c1e0fab7e3ce5d26028b57406b6f07a5f472 · backend c137e1837a72e7e0edaedfd3e24910f61aa966e2.
+// Document sha256 379ae363dabdeb71b657e2ca49c3c1e0fab7e3ce5d26028b57406b6f07a5f472 · backend 1a5b90e394fe9d767224e45f00f19808c4db78e4.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
