@@ -1,7 +1,8 @@
 import type { Order } from "../../types/order";
 import RequiredHint from '../ui/RequiredHint';
+import { hasProductionRules } from "../../lib/roles";
 import type { ReleaseDescription } from "../../lib/releaseCopy";
-import type { OrderReleaseActions } from "../../hooks/orders/useOrderRelease";
+import { LINK_REASON_MIN, type OrderReleaseActions } from "../../hooks/orders/useOrderRelease";
 import ReleaseUnitsPanel from "./ReleaseUnitsPanel";
 
 interface Props {
@@ -9,6 +10,9 @@ interface Props {
   release: ReleaseDescription | null;
   actions: OrderReleaseActions;
   reload: () => Promise<void>;
+  /** #406 (Fable, 8 Dec 2026): linking a found DocketManager number is
+   * production:rules on the server; the control shows only to those roles. */
+  canLink?: boolean;
 }
 
 /** Release to production (the split, review 19 Nov 2026, item 12): the
@@ -19,12 +23,15 @@ export default function OrderReleasePanel({
   release,
   actions,
   reload,
+  canLink = hasProductionRules(),
 }: Props) {
   const {
     afterRelease,
     releasing,
     linkNumber,
     setLinkNumber,
+    linkReason,
+    setLinkReason,
     handleRelease,
     handleLinkRelease,
     handleReleaseNotFound,
@@ -78,6 +85,8 @@ export default function OrderReleasePanel({
           )}
           {release.needsHuman && (
             <div className="flex flex-wrap items-end gap-2">
+              {canLink ? (
+              <>
               <div>
                 <label className="block text-xs font-medium">
                   DocketManager order number
@@ -90,14 +99,40 @@ export default function OrderReleasePanel({
                   className="rounded border border-gray-300 px-2 py-1 text-sm"
                 />
               </div>
+              <div>
+                <label className="block text-xs font-medium" htmlFor="link-reason">
+                  Why (required)
+                </label>
+                <input
+                  id="link-reason"
+                  type="text"
+                  value={linkReason}
+                  onChange={(e) => setLinkReason(e.target.value)}
+                  placeholder="e.g. found it in DocketManager"
+                  className="rounded border border-gray-300 px-2 py-1 text-sm"
+                  data-testid="link-reason"
+                />
+              </div>
               <button
                 onClick={handleLinkRelease}
-                disabled={releasing || !linkNumber.trim()}
+                disabled={
+                  releasing ||
+                  !linkNumber.trim() ||
+                  linkReason.trim().length < LINK_REASON_MIN
+                }
                 className="rounded bg-teak-dark px-3 py-1.5 text-xs font-medium text-white hover:bg-teak disabled:opacity-50"
               >
                 It is there — record the number
               </button>
               <RequiredHint when={!releasing && !linkNumber.trim()} testId="link-number-hint">Type the Docket number first.</RequiredHint>
+              <RequiredHint
+                when={!releasing && !!linkNumber.trim() && linkReason.trim().length < LINK_REASON_MIN}
+                testId="link-reason-hint"
+              >
+                Type why (3 characters or more).
+              </RequiredHint>
+              </>
+              ) : null}
               <button
                 onClick={handleReleaseNotFound}
                 disabled={releasing}

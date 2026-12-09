@@ -65,6 +65,9 @@ export interface BatchSummary {
   /** D4 #9: the newest push-out recorded while sending was off. */
   recorded_not_sent_at?: string | null;
   docket_number: string | null;
+  /** #406 (8 Dec 2026): a person recorded this batch's number (its live
+   * recording), so it can be withdrawn here. Absent on older backends. */
+  docket_number_recorded_by_person?: boolean;
   released_at: string | null;
   released_by_id: string | null;
   cancelled: boolean;

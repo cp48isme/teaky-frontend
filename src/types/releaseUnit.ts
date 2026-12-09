@@ -127,6 +127,14 @@ export interface HeldQueueEntry {
   open_holds: QueueHold[];
   /** C1 (step-in report, 28 Nov 2026): where the unit stands and what it waits on. */
   path?: Path | null;
+  /** qm56 (Fable, 8 Dec 2026): a DocketManager number a person recorded on
+   * this unit's order or batch, and who; null when none. */
+  in_docketmanager?: DocketManagerRecorded | null;
+}
+
+export interface DocketManagerRecorded {
+  docket_order_number: string;
+  recorded_by: string;
 }
 
 /** E.3 for every reason: who approved and how; the answer where the reason

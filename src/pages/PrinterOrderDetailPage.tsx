@@ -4,6 +4,10 @@ import Spinner from "../components/ui/Spinner";
 import OrderFilesSection from "../components/orders/OrderFilesSection";
 import OrderTrailPanel from "../components/orders/OrderTrailPanel";
 import OrderCostsPanel from "../components/orders/OrderCostsPanel";
+import RecordDocketNumber from "../components/production/RecordDocketNumber";
+import WithdrawDocketNumber from "../components/production/WithdrawDocketNumber";
+import { withdrawShownOnOrder } from "../lib/docketNumber";
+import { hasProductionRules } from "../lib/roles";
 import OrderHeader, { OrderStatusActions } from "../components/orders/OrderHeader";
 import OrderReleasePanel from "../components/orders/OrderReleasePanel";
 import OrderDocketPanel from "../components/orders/OrderDocketPanel";
@@ -125,6 +129,29 @@ export default function PrinterOrderDetailPage() {
         />
       )}
       <OrderStatusActions order={order} status={status} onShipped={setOrder} />
+      {hasProductionRules() && !cancelled ? (
+        <section className="rounded-md border p-4" aria-labelledby="docket-number-heading" data-testid="order-docket-number">
+          <h2 id="docket-number-heading" className="text-base font-medium">DocketManager number</h2>
+          <RecordDocketNumber target="order" id={order.id} current={order.dm_order_id} onRecorded={() => void reload()} />
+          {/* #406 (8 Dec 2026): a portal job not yet in a batch gets its own
+              when its number is recorded on it; the mixed-order refusal
+              names this control. */}
+          {(order.release_units ?? [])
+            .filter(
+              (u) =>
+                u.kind === "shipment" &&
+                u.channel === "hotel_portal" &&
+                !u.frozen_at &&
+                !u.cancelled_at,
+            )
+            .map((u) => (
+              <RecordDocketNumber key={u.id} target="portal_job" id={u.id} onRecorded={() => void reload()} />
+            ))}
+          {withdrawShownOnOrder(order) && order.dm_order_id ? (
+            <WithdrawDocketNumber target="order" id={order.id} current={order.dm_order_id} onWithdrawn={() => void reload()} />
+          ) : null}
+        </section>
+      ) : null}
 
       {/* Costs and gross profit (plan §5.3): printer-side only */}
       {cancelled ? null : (

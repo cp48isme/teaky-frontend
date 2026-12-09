@@ -13,7 +13,10 @@ import { stateText } from '../../lib/batchesList';
 import { billsToNames, stateTone } from '../../lib/batchState';
 import { PUSH_OUT_BLOCKED_STATES, batchRefusals, batchWaitingOverride, offeredBatchActions, pushable } from '../../lib/batchActions';
 import { ageText } from '../../lib/production';
-import { currentUserId, isShadowReader } from '../../lib/roles';
+import { currentUserId, hasProductionRules, isShadowReader } from '../../lib/roles';
+import RecordDocketNumber from '../../components/production/RecordDocketNumber';
+import WithdrawDocketNumber from '../../components/production/WithdrawDocketNumber';
+import { offersWithdrawOnBatch } from '../../lib/docketNumber';
 import HeldNotice from '../../components/production/HeldNotice';
 import { holdReasonWords } from '../../lib/holds';
 import { isNoFloorRole, isNotInThisShop, loadFailureText } from '../../lib/productionAccess';
@@ -305,6 +308,16 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                     <button type="button" onClick={() => setMarkingDone(true)} style={btn} data-testid="mark-done">
                       Mark done…
                     </button>
+                  </Action>
+                ) : null}
+                {hasProductionRules() && !b.cancelled && !refused.changes ? (
+                  <Action leads="An admin types the number and why" testId="record-docket-number-leads">
+                    <RecordDocketNumber target="batch" id={unitId} current={b.docket_number} onRecorded={() => void load()} buttonStyle={btn} />
+                  </Action>
+                ) : null}
+                {hasProductionRules() && offersWithdrawOnBatch(b) && b.docket_number ? (
+                  <Action leads="An admin says why; the old record is kept" testId="withdraw-docket-number-leads">
+                    <WithdrawDocketNumber target="batch" id={unitId} current={b.docket_number} onWithdrawn={() => void load()} buttonStyle={btn} />
                   </Action>
                 ) : null}
                 {offered?.proposeShortRun ? (

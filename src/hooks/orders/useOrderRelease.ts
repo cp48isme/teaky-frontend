@@ -11,6 +11,9 @@ import type { Order } from "../../types/order";
 import type { OrderSyncStatus } from "../../types/mis";
 import { useAction } from "../useAction";
 
+/** The server's minimum for a link's reason (#406). */
+export const LINK_REASON_MIN = 3;
+
 interface Deps {
   order: Order | null;
   syncStatus: OrderSyncStatus | null;
@@ -28,6 +31,8 @@ export function useOrderRelease(orderId: string | undefined, deps: Deps) {
     deps;
   const sync: SyncDescription = describeSync(syncStatus);
   const [linkNumber, setLinkNumber] = useState("");
+  // #406 (8 Dec 2026): a reason is required on every link.
+  const [linkReason, setLinkReason] = useState("");
 
   // A price_needed hold stands until every product on the order has a cost per
   // pack; the log entry alone cannot tell us that, so the products are read.
@@ -89,8 +94,8 @@ export function useOrderRelease(orderId: string | undefined, deps: Deps) {
   });
   const linkRelease = useAction(
     "DocketManager order number",
-    (id: string, number: string) =>
-      linkReleasedOrder(id, { dm_order_number: number }),
+    (id: string, number: string, reason: string) =>
+      linkReleasedOrder(id, { dm_order_number: number, reason }),
     { success: "DocketManager order number recorded" },
   );
   const releaseNotFound = useAction(
@@ -115,11 +120,22 @@ export function useOrderRelease(orderId: string | undefined, deps: Deps) {
   };
 
   const handleLinkRelease = async () => {
-    if (!orderId || !linkNumber.trim() || releasing) return;
-    const updated = await linkRelease.run(orderId, linkNumber.trim());
+    if (
+      !orderId ||
+      !linkNumber.trim() ||
+      linkReason.trim().length < LINK_REASON_MIN ||
+      releasing
+    )
+      return;
+    const updated = await linkRelease.run(
+      orderId,
+      linkNumber.trim(),
+      linkReason.trim(),
+    );
     if (!updated) return;
     await afterRelease(updated);
     setLinkNumber("");
+    setLinkReason("");
   };
 
   const handleReleaseNotFound = async () => {
@@ -143,6 +159,8 @@ export function useOrderRelease(orderId: string | undefined, deps: Deps) {
     releasing,
     linkNumber,
     setLinkNumber,
+    linkReason,
+    setLinkReason,
     handleRelease,
     handleLinkRelease,
     handleReleaseNotFound,

@@ -15,7 +15,7 @@ import PathStrip from '../../components/production/PathStrip';
 import ActionResult from '../../components/production/ActionResult';
 import { ageText } from '../../lib/production';
 import { releaseStateWords } from '../../lib/orderWords';
-import { onePressResolution, reasonMeta, splitHeld, stockChoices, taylorStoppedLine, type HeldRow } from '../../lib/held';
+import { inDocketManagerWords, onePressResolution, reasonMeta, splitHeld, stockChoices, taylorStoppedLine, type HeldRow } from '../../lib/held';
 import type { Order } from '../../types/order';
 import type { HeldCounts, OpenHold, ProductionSettings, SpecSuggestion, StockEvidence, TaylorPoolLine, TaylorPull } from '../../types/production';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
@@ -59,6 +59,7 @@ function FactRow({ row, onFetchNow, fetching, readOnly = false, onAnswered }: { 
       <div>
         <div style={{ fontWeight: 500 }} data-testid="held-title">{row.title}</div>
         <div style={{ fontSize: 13 }} data-testid="held-next-step">{row.nextStep}</div>
+        {row.inDocketManager ? <div style={{ fontSize: 13, color: 'var(--sg-muted)' }} data-testid="held-in-docketmanager">{row.inDocketManager}</div> : null}
         <div style={{ display: 'flex', gap: 12, alignItems: 'baseline' }}>
           <span style={mono}>{row.order}</span>
           {readOnly ? null : <ProposeLink row={row} />}
@@ -171,6 +172,7 @@ function DecisionCard({
         </span>
       </div>
       <div style={{ fontSize: 14 }} data-testid="held-next-step">{row.nextStep}</div>
+      {row.inDocketManager ? <div style={{ fontSize: 13, color: 'var(--sg-muted)' }} data-testid="held-in-docketmanager">{row.inDocketManager}</div> : null}
       <PathStrip path={row.path} compact testId="held-decision-path" />
       {row.reason === 'stock_unknown' ? (
         <>
@@ -312,7 +314,14 @@ function ReadOnlyHeld({ entries, byReason }: { entries: HeldQueueEntry[]; byReas
                 <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.reference}</td>
                 <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.scan_code || '—'}</td>
                 <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.business_entity ?? '—'}</td>
-                <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{e.order_number ?? '—'}</td>
+                <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>
+                  <div style={mono}>{e.order_number ?? '—'}</div>
+                  {inDocketManagerWords(e) ? (
+                    <div style={{ fontSize: 13, color: 'var(--sg-muted)' }} data-testid="queue-row-in-docketmanager">
+                      {inDocketManagerWords(e)}
+                    </div>
+                  ) : null}
+                </td>
                 <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>
                   <div>{releaseStateWords(e.release_state) || 'Held'}</div>
                   <PathStrip path={e.path} compact testId="queue-row-path" />

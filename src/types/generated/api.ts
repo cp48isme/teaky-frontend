@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 6ad02d5d2a659169ed3c13b8accd0917c4a38ec9b13d2706b3f7c2f44b9a40ea · backend e9a1d188ddbf29af17506b9a9ddf5c2c6ec83561.
+// Document sha256 0958562a499fa1841d65dd9be31561ac23f9b47f6888e5276043eead09783312 · backend 7ef795f2dc831229339a430354db3ea537dd13fb.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -3320,6 +3320,51 @@ export interface paths {
         patch: operations["update_order_costs_orders__order_id__costs_patch"];
         trace?: never;
     };
+    "/orders/{order_id}/docket-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Order Docket Number
+         * @description qm56 (Clayton's ruling 6 Dec 2026): record the DocketManager number of
+         *     an order keyed by hand outside Teaky. Admin only; a reason is required;
+         *     the order's lines leave batching into its own unit; Teaky never sends it
+         *     again. A correction is a superseding record.
+         */
+        post: operations["record_order_docket_number_orders__order_id__docket_number_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{order_id}/docket-number/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Order Docket Number
+         * @description Fable (8 Dec 2026): withdraw a DocketManager number recorded on an order
+         *     by mistake, with a reason. The recording is kept, superseded, never
+         *     deleted; one audit row. DocketManager's own answer is never withdrawn.
+         */
+        post: operations["withdraw_order_docket_number_orders__order_id__docket_number_withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{order_id}/files": {
         parameters: {
             query?: never;
@@ -3656,8 +3701,8 @@ export interface paths {
         put?: never;
         /**
          * Link Release To Docketmanager Order
-         * @description A person checked DocketManager and found the job: record its number and
-         *     mark the order released. Never resends.
+         * @description A person checked DocketManager and found the job: record its number,
+         *     with a reason, and mark the order released. Never resends.
          */
         post: operations["link_release_to_docketmanager_order_orders__order_id__release_link_post"];
         delete?: never;
@@ -5672,6 +5717,53 @@ export interface paths {
         get: operations["batch_detail_release_units__unit_id__detail_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/release-units/{unit_id}/docket-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Batch Docket Number
+         * @description qm56 (Clayton's ruling 6 Dec 2026): record the DocketManager number of a
+         *     batch put into DocketManager outside Teaky (one Docket order per batch).
+         *     Admin only; a reason is required; Teaky never pushes it out again. A
+         *     correction is a superseding record. Given a portal job (its shipment unit)
+         *     not yet in a batch, it forms the job's own batch first, with nothing sent
+         *     (Clayton, 8 Dec 2026).
+         */
+        post: operations["record_batch_docket_number_release_units__unit_id__docket_number_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/release-units/{unit_id}/docket-number/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Unit Docket Number
+         * @description Fable (8 Dec 2026): withdraw a DocketManager number recorded on a batch
+         *     by mistake, with a reason. The recording is kept, superseded, never
+         *     deleted; one audit row. DocketManager's own answer is never withdrawn.
+         */
+        post: operations["withdraw_unit_docket_number_release_units__unit_id__docket_number_withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8272,6 +8364,11 @@ export interface components {
             /** Docket Number */
             docket_number?: string | null;
             /**
+             * Docket Number Recorded By Person
+             * @default false
+             */
+            docket_number_recorded_by_person: boolean;
+            /**
              * Empty
              * @default false
              */
@@ -10571,6 +10668,71 @@ export interface components {
             name: string;
         };
         /**
+         * DocketManagerRecorded
+         * @description qm56 (Fable, 8 Dec 2026): a DocketManager number a person recorded on
+         *     this unit's order or on the batch itself, so nobody chases it on Held.
+         *     Staff only (the Held queue is ORDER_RELEASE / PRODUCTION_SHADOW_READ).
+         */
+        DocketManagerRecorded: {
+            /** Docket Order Number */
+            docket_order_number: string;
+            /** Recorded By */
+            recorded_by: string;
+        };
+        /**
+         * DocketNumberButtonLabel
+         * @description A button the DocketManager-number refusals quote by its label (Clayton,
+         *     8 Dec 2026: "the quoted label equals the button's label"). The value is
+         *     in the OpenAPI document (``RecordDocketNumberResult.portal_job_button``),
+         *     so the frontend's generated types carry it and fe #188's button constant
+         *     is checked against it by the type checker.
+         * @enum {string}
+         */
+        DocketNumberButtonLabel: "Record the portal job's number";
+        /**
+         * DocketNumberRecordView
+         * @description One recording, as kept: who, when, why, and what it replaced.
+         */
+        DocketNumberRecordView: {
+            /** Docket Order Number */
+            docket_order_number: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Recorded By Id
+             * Format: uuid
+             */
+            recorded_by_id: string;
+            /** Superseded At */
+            superseded_at?: string | null;
+            /** Supersedes Id */
+            supersedes_id?: string | null;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            target_kind: components["schemas"]["DocketNumberTarget"];
+        };
+        /**
+         * DocketNumberTarget
+         * @description What a person recorded a DocketManager number on (qm56, 6 Dec 2026):
+         *     a hand-keyed order (one Docket order per order), or a batch (one Docket
+         *     order per batch).
+         * @enum {string}
+         */
+        DocketNumberTarget: "order" | "batch";
+        /**
          * DocketPayload
          * @description Part E: Andrew's ImportOrderRequest for one pushed batch, field for
          *     field (TaylorProcureInterface Docket.cs:86-131, Settings.cs:29-43), built
@@ -11516,6 +11678,7 @@ export interface components {
             age_seconds: number;
             /** Business Entity */
             business_entity?: string | null;
+            in_docketmanager?: components["schemas"]["DocketManagerRecorded"] | null;
             /** Kind */
             kind: string;
             /** Open Holds */
@@ -12301,14 +12464,47 @@ export interface components {
             unit_price?: number | null;
         };
         /**
+         * LinesTakenOutOfBatching
+         * @description What recording on an order did to its lines: they left the pool and the
+         *     not-yet-pushed batches, into the order's own unit.
+         */
+        LinesTakenOutOfBatching: {
+            /**
+             * From The Pool
+             * @default 0
+             */
+            from_the_pool: number;
+            /** Left Batches */
+            left_batches?: number[];
+            /**
+             * Lines Moved
+             * @default 0
+             */
+            lines_moved: number;
+            /**
+             * Lines Not Moved
+             * @default 0
+             */
+            lines_not_moved: number;
+            /** Own Batch Number */
+            own_batch_number?: number | null;
+            /** Own Unit Id */
+            own_unit_id?: string | null;
+        };
+        /**
          * LinkDocketManagerOrderRequest
-         * @description A person found the job in DocketManager after an indefinite release outcome.
+         * @description A person found the job in DocketManager after an indefinite release
+         *     outcome. A reason is required on every link (Fable, 8 Dec 2026); a
+         *     missing one and a short one get the same sentence.
          */
         LinkDocketManagerOrderRequest: {
             /** Dm Order Number */
             dm_order_number: string;
-            /** Reason */
-            reason?: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
         };
         /** LinkUnitRequest */
         LinkUnitRequest: {
@@ -13129,6 +13325,11 @@ export interface components {
             delivered_at?: string | null;
             /** Dm Order Id */
             dm_order_id?: string | null;
+            /**
+             * Docket Number Recorded By Person
+             * @default false
+             */
+            docket_number_recorded_by_person: boolean;
             /** Follow Ups */
             follow_ups?: components["schemas"]["ChannelFollowUp"][];
             for_whom?: components["schemas"]["OrderContact"] | null;
@@ -16688,6 +16889,24 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** RecordDocketNumberRequest */
+        RecordDocketNumberRequest: {
+            /** Docket Order Number */
+            docket_order_number: string;
+            /** Reason */
+            reason: string;
+        };
+        /** RecordDocketNumberResult */
+        RecordDocketNumberResult: {
+            moved?: components["schemas"]["LinesTakenOutOfBatching"] | null;
+            /** @default Record the portal job's number */
+            portal_job_button: components["schemas"]["DocketNumberButtonLabel"];
+            record?: components["schemas"]["DocketNumberRecordView"] | null;
+            /** Replaced Number */
+            replaced_number?: string | null;
+            /** Sentence */
+            sentence: string;
+        };
         /**
          * RefreshBody
          * @description POST /auth/refresh and /auth/logout: the refresh token is the cookie;
@@ -19793,6 +20012,26 @@ export interface components {
             supported_materials?: string[];
             /** Typical Products */
             typical_products: string[];
+        };
+        /**
+         * WithdrawDocketNumberRequest
+         * @description A person withdraws a DocketManager number recorded by mistake, on an
+         *     order or a batch (Fable, 8 Dec 2026). The reason is required.
+         */
+        WithdrawDocketNumberRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * WithdrawDocketNumberResult
+         * @description What the withdrawal did, as one sentence; the recording is kept,
+         *     superseded, never deleted.
+         */
+        WithdrawDocketNumberResult: {
+            /** Sentence */
+            sentence: string;
+            /** Withdrawn Number */
+            withdrawn_number: string;
         };
         /**
          * WithdrawnFile
@@ -24860,6 +25099,76 @@ export interface operations {
             };
         };
     };
+    record_order_docket_number_orders__order_id__docket_number_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordDocketNumberRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordDocketNumberResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_order_docket_number_orders__order_id__docket_number_withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawDocketNumberRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawDocketNumberResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_order_files_orders__order_id__files_get: {
         parameters: {
             query?: never;
@@ -29479,6 +29788,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_batch_docket_number_release_units__unit_id__docket_number_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordDocketNumberRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordDocketNumberResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_unit_docket_number_release_units__unit_id__docket_number_withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawDocketNumberRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawDocketNumberResult"];
                 };
             };
             /** @description Validation Error */

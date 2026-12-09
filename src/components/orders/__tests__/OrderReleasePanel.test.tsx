@@ -16,6 +16,9 @@ function actions(overrides = {}) {
     releasing: false,
     linkNumber: "",
     setLinkNumber: vi.fn(),
+    // #406 (8 Dec 2026): the link's required reason, as a person typed it.
+    linkReason: "found it in DocketManager",
+    setLinkReason: vi.fn(),
     handleRelease: vi.fn(),
     handleLinkRelease: vi.fn(),
     handleReleaseNotFound: vi.fn(),
@@ -46,6 +49,7 @@ describe("OrderReleasePanel", () => {
         release={{ headline: "Needs a person", next: "Check DocketManager", canRelease: true, needsHuman: true, state: "needs_human", tone: "human" } as never}
         actions={a}
         reload={vi.fn()}
+        canLink
       />,
     );
     expect(screen.getByText("Needs a person")).toBeInTheDocument();

@@ -70,6 +70,18 @@ export interface HeldRow {
   description: string;
   /** C1: where the unit stands (a Taylor pool line has no unit yet). */
   path: Path | null;
+  /** qm56 (Fable, 8 Dec 2026): "In DocketManager as #N, recorded by <person>"
+   * when a person recorded its order's (or batch's) DocketManager number, so
+   * nobody chases it; null otherwise. Text only, for every sign-in. */
+  inDocketManager: string | null;
+}
+
+/** The words for a Held row whose order or batch a person recorded as
+ * already in DocketManager; null when nobody did. */
+export function inDocketManagerWords(entry: Pick<HeldQueueEntry, 'in_docketmanager'>): string | null {
+  const recorded = entry.in_docketmanager;
+  if (!recorded) return null;
+  return `In DocketManager as #${recorded.docket_order_number}, recorded by ${recorded.recorded_by}`;
 }
 
 export interface HeldLists {
@@ -148,6 +160,7 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
         portalId: order?.portal_id ?? null,
         description: line?.product_name ?? '',
         path: entry.path ?? null,
+        inDocketManager: inDocketManagerWords(entry),
       });
     }
   }
@@ -181,6 +194,7 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
       portalId: null,
       description: line.product,
       path: null,
+      inDocketManager: null,
     });
   }
   rows.sort((a, b) => b.ageSeconds - a.ageSeconds);

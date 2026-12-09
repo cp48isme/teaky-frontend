@@ -123,6 +123,9 @@ export interface Order {
   follow_ups?: OrderFollowUp[];
   tracking_number: string | null;
   dm_order_id: string | null;
+  /** #406 (8 Dec 2026): a person recorded the order's number (its live
+   * recording), so it can be withdrawn here. Staff read only. */
+  docket_number_recorded_by_person?: boolean;
   /** RGI's own order number for this job (ruling 2026-10-20); set by printer staff. */
   rgi_order_number?: string | null;
   /**
@@ -221,6 +224,8 @@ export interface CreateOrderOnBehalfRequest {
 export interface LinkDocketManagerOrderRequest {
   /** The DocketManager order number a person found after an unknown release outcome. */
   dm_order_number: string;
+  /** Why (8 Dec 2026, #406): required, 3+ characters; the server refuses without it. */
+  reason: string;
 }
 
 export interface CancelOrderRequest {
