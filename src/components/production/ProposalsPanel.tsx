@@ -7,7 +7,7 @@ import { colors } from './ProductionLayout';
 import { ageText, ageSeconds } from '../../lib/production';
 import { currentUserId } from '../../lib/roles';
 import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
-import { KIND_LABEL, factsText, nameOf, planBlocker, refusalWords, type TargetNames } from '../../lib/proposalsCopy';
+import { KIND_LABEL, factsText, nameOf, refusalWords, type TargetNames } from '../../lib/proposalsCopy';
 import PushAlonePlanView from './PushAlonePlanView';
 import type { ActionProposal, ActionProposalKind, ActionProposalTarget, PushAloneReason } from '../../types/proposals';
 import ActionResult from './ActionResult';
@@ -113,8 +113,8 @@ function ProposalCard({
   const mine = Boolean(me && proposal.proposed_by === me);
   const status = STATUS_PILL[proposal.status];
   const name = nameOf(proposal.facts, names);
-  // Push alone (Fable, 8 Dec 2026): no working Approve without a stored plan; the plan row says why.
-  const blocked = proposal.kind === 'push_alone' ? planBlocker(proposal.facts) : null;
+  // Push alone (Fable, 8 Dec 2026): no working Approve when the server says it is blocked; the plan row says why, in the server's words.
+  const blocked = proposal.kind === 'push_alone' ? (proposal.approval_blocked_because ?? null) : null;
   return (
     <div style={card} data-testid={`proposal-${proposal.kind}`} data-status={proposal.status}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline' }}>
@@ -139,7 +139,7 @@ function ProposalCard({
         ))}
         <Fact label="Facts as of" value={new Date(proposal.facts.captured_at).toLocaleString('en-US')} />
       </div>
-      {proposal.kind === 'push_alone' ? <PushAlonePlanView facts={proposal.facts} /> : null}
+      {proposal.kind === 'push_alone' ? <PushAlonePlanView facts={proposal.facts} blockedBecause={proposal.approval_blocked_because} /> : null}
       {!open ? (
         <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
           {proposal.status === 'withdrawn' ? 'Withdrawn' : 'Decided'} by {who(proposal.decided_by)}

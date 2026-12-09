@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ProposalsPanel from '../ProposalsPanel';
-import { PROPOSED_BEFORE_PLANS, planBatchWords } from '../../../lib/proposalsCopy';
+import { planBatchWords } from '../../../lib/proposalsCopy';
+
+// The server's sentence (approval_blocked_because), as the read returns it.
+const PROPOSED_BEFORE_PLANS = 'This proposal was made before plans were shown; propose again. Nothing was pushed.';
 import type { ActionProposal, PushAlonePlan } from '../../../types/proposals';
 
 /** Push alone, PR 2 (Clayton, 8 Dec 2026, option 2): the plan the proposal
@@ -30,13 +33,13 @@ const plan: PushAlonePlan = {
   ],
 };
 
-const proposal = (over: Partial<ActionProposal['facts']> = {}): ActionProposal => ({
+const proposal = (over: Partial<ActionProposal['facts']> = {}, blocked: string | null = null): ActionProposal => ({
   id: 'p1', organization_id: 'org', kind: 'push_alone', target_kind: 'order', target_id: 'o1', reason: 'customer needs it Friday', category: 'rush', note: '',
   facts: {
     captured_at: '2026-12-08T01:00:00Z', target_kind: 'order', target_id: 'o1', reference: 'W7001234', channel: 'hotel_portal', customer: 'Sprouts', portal_id: null, business_entity_id: null,
     order_status: 'submitted', lines: 3, cards: 1600, units: [], stock: '', slots_used: null, capacity: null, half: false, open_holds: [], push_alone_plan: plan, push_alone_refusal: null, ...over,
   },
-  status: 'proposed', proposed_by: 'u-dana', proposed_at: '2026-12-08T01:00:00Z', decided_by: null, decided_at: null, decision_note: '', result: null, failure: '', decision_context_id: null,
+  status: 'proposed', proposed_by: 'u-dana', proposed_at: '2026-12-08T01:00:00Z', decided_by: null, decided_at: null, decision_note: '', result: null, failure: '', decision_context_id: null, approval_blocked_because: blocked,
 });
 
 const listProposals = vi.fn(() => Promise.resolve([proposal()]));
@@ -82,7 +85,7 @@ describe("Push alone's plan on a proposal", () => {
 
   it("a refused plan's Plan row carries the sentence beside it, and Approve cannot be pressed", async () => {
     const refusal = 'Order W7001234 has nothing in the pool to push alone. Nothing was pushed.';
-    listProposals.mockResolvedValueOnce([proposal({ push_alone_plan: null, push_alone_refusal: refusal })]);
+    listProposals.mockResolvedValueOnce([proposal({ push_alone_plan: null, push_alone_refusal: refusal }, refusal)]);
     render(
       <MemoryRouter>
         <ProposalsPanel targets={[{ target_kind: 'order', target_id: 'o1', label: 'Order W7001234' }]} />
@@ -96,7 +99,7 @@ describe("Push alone's plan on a proposal", () => {
   });
 
   it('a proposal made before plans were stored says so', async () => {
-    listProposals.mockResolvedValueOnce([proposal({ push_alone_plan: undefined, push_alone_refusal: undefined })]);
+    listProposals.mockResolvedValueOnce([proposal({ push_alone_plan: undefined, push_alone_refusal: undefined }, PROPOSED_BEFORE_PLANS)]);
     render(
       <MemoryRouter>
         <ProposalsPanel targets={[{ target_kind: 'order', target_id: 'o1', label: 'Order W7001234' }]} />
