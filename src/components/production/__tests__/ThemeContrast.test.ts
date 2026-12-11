@@ -254,9 +254,9 @@ const PALETTE_CLASS = new RegExp(
 const NEVER_ON_THE_FLOOR = new Set(['hover:text-white']);
 
 /** Text that sits on the page, a card, or a tinted panel. */
-const TEXT = ['sg-ink', 'sg-muted', 'sg-muted-2', 'sg-pill-ink', 'sg-warn', 'sg-danger', 'sg-ok', 'sg-ok-2', 'sg-info', 'sg-accent2', 'sg-stem', 'sg-brand-stem'];
+const TEXT = ['sg-ink', 'sg-muted', 'sg-muted-2', 'sg-pill-ink', 'sg-warn', 'sg-danger', 'sg-ok', 'sg-ok-2', 'sg-info', 'sg-accent2', 'sg-orange', 'sg-teal', 'sg-cyan', 'sg-stem', 'sg-brand-stem'];
 /** The page, cards and tinted panels that text sits on. */
-const BACKGROUNDS = ['sg-page', 'sg-surface', 'sg-surface-2', 'sg-surface-3', 'sg-warn-bg', 'sg-warn-bg-2', 'sg-danger-bg', 'sg-danger-bg-2', 'sg-danger-tint', 'sg-ok-bg', 'sg-info-bg', 'sg-accent2-bg', 'sg-pill', 'sg-paper-3'];
+const BACKGROUNDS = ['sg-page', 'sg-surface', 'sg-surface-2', 'sg-surface-3', 'sg-warn-bg', 'sg-warn-bg-2', 'sg-danger-bg', 'sg-danger-bg-2', 'sg-danger-tint', 'sg-ok-bg', 'sg-info-bg', 'sg-accent2-bg', 'sg-orange-bg', 'sg-teal-bg', 'sg-cyan-bg', 'sg-pill', 'sg-paper-3'];
 /** Solid fills and the one text token each carries (a primary button, the
  * current step on the path strip, a pressed toggle). */
 const SOLID_PAIRS: [text: string, background: string][] = [
@@ -316,6 +316,99 @@ describe('the floor theme: the order and batch pages through the class map (PR B
     const failures = SOLID_PAIRS.map(([text, background]) => [text, background, ratio(text, background, theme)] as const)
       .filter(([, , r]) => r < BODY)
       .map(([text, background, r]) => `${text} on ${background}: ${r.toFixed(2)}:1`);
+    expect(failures).toEqual([]);
+  });
+});
+
+// ---- The order page's status pills (Clayton, 11 Dec 2026): each pill's
+// text on its own background at 4.5:1, and the ten statuses whose pills
+// shared a colour through the map now each read their own. ----
+
+/** The pill maps as OrderHeader writes them: status -> "bg-… text-…". */
+function pillClasses(mapName: string): Map<string, { bg: string; text: string }> {
+  const source = sources['/src/components/orders/OrderHeader.tsx'];
+  const start = source.indexOf(`const ${mapName}`);
+  const body = source.slice(start, source.indexOf('};', start));
+  const pills = new Map<string, { bg: string; text: string }>();
+  for (const m of body.matchAll(/(\w+): "(bg-[^\s"]+) (text-[^\s"]+)"/g)) pills.set(m[1], { bg: m[2], text: m[3] });
+  return pills;
+}
+
+const ORDER_STATUS = pillClasses('STATUS_COLORS');
+const PRODUCTION_STATUS = pillClasses('PRODUCTION_STATUS_COLORS');
+
+function pillTokens(pill: { bg: string; text: string }): { background: string; text: string } {
+  const background = classToToken.get(pill.bg)?.token;
+  const text = classToToken.get(pill.text)?.token;
+  if (!background || !text) throw new Error(`a pill class the map does not read: ${pill.bg} ${pill.text}`);
+  return { background, text };
+}
+
+function pillKey(pill: { bg: string; text: string }, theme: Theme): string {
+  const { background, text } = pillTokens(pill);
+  return `${colourOf(`var(--${text})`, theme).join()}|${colourOf(`var(--${background})`, theme).join()}`;
+}
+
+/** Within one set, every status resolves to its own colour pair. Statuses the
+ * source gives the very same pill (shipped and delivered: Clayton's
+ * "shipped-delivered") count as one. */
+function sharedWithinSet(map: Map<string, { bg: string; text: string }>, theme: Theme): string[] {
+  const byKey = new Map<string, { classes: string; status: string }>();
+  const clashes: string[] = [];
+  for (const [status, pill] of map) {
+    const classes = `${pill.bg} ${pill.text}`;
+    const key = pillKey(pill, theme);
+    const first = byKey.get(key);
+    if (first && first.classes !== classes) clashes.push(`${status} = ${first.status}`);
+    else if (!first) byKey.set(key, { classes, status });
+  }
+  return clashes;
+}
+
+/** Clayton (11 Dec 2026 15:32): "give the five status-pill pairs distinct colours". */
+const CLAYTONS_PAIRS: [label: string, map: Map<string, { bg: string; text: string }>, a: string, b: string][] = [
+  ['pending approval / quality check', ORDER_STATUS, 'pending_approval', 'quality_check'],
+  ['approved / shipped-delivered', ORDER_STATUS, 'approved', 'shipped'],
+  ['received / quality check', PRODUCTION_STATUS, 'received', 'quality_check'],
+  ['in prepress / finishing', PRODUCTION_STATUS, 'in_prepress', 'finishing'],
+  ['ready to ship / picked up', PRODUCTION_STATUS, 'ready_to_ship', 'picked_up'],
+];
+
+function pill(map: Map<string, { bg: string; text: string }>, status: string): { bg: string; text: string } {
+  const found = map.get(status);
+  if (!found) throw new Error(`no pill for ${status}`);
+  return found;
+}
+
+describe("the floor theme: the order page's status pills", () => {
+  it('reads both pill maps', () => {
+    expect(ORDER_STATUS.size).toBeGreaterThanOrEqual(9);
+    expect(PRODUCTION_STATUS.size).toBeGreaterThanOrEqual(8);
+  });
+
+  it.each(BOTH)('%s: within the order statuses, every status has its own colour pair', (theme) => {
+    expect(sharedWithinSet(ORDER_STATUS, theme)).toEqual([]);
+  });
+
+  it.each(BOTH)('%s: within the production statuses, every status has its own colour pair', (theme) => {
+    expect(sharedWithinSet(PRODUCTION_STATUS, theme)).toEqual([]);
+  });
+
+  it.each(BOTH)("%s: Clayton's five pairs are each distinct", (theme) => {
+    for (const [label, map, a, b] of CLAYTONS_PAIRS) {
+      expect(pillKey(pill(map, a), theme), label).not.toBe(pillKey(pill(map, b), theme));
+    }
+  });
+
+  it.each(BOTH)('%s: every pill reaches 4.5:1 for its text', (theme) => {
+    const failures: string[] = [];
+    for (const [name, map] of [['status', ORDER_STATUS], ['production', PRODUCTION_STATUS]] as const) {
+      for (const [status, p] of map) {
+        const { background, text } = pillTokens(p);
+        const r = ratio(text, background, theme);
+        if (r < BODY) failures.push(`${name} ${status}: ${text} on ${background} ${r.toFixed(2)}:1`);
+      }
+    }
     expect(failures).toEqual([]);
   });
 });
