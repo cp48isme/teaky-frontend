@@ -204,6 +204,9 @@ export interface PushOutPreview {
   /** Backend #463 (Fable, 8 Dec 2026): the sentence push-out would refuse
    * this batch with now, in push-out's own words; null when it would go on. */
   push_out_refusal?: string | null;
+  /** Clayton, 11 Dec 2026: one sentence per line printing its earlier file
+   * while its Taylor art is undecided; computed by the server when read. */
+  art_warnings?: string[];
 }
 
 export interface PushOutResult {

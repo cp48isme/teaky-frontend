@@ -257,6 +257,11 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                         <Link to={`${orderHref(line.order_id, b)}#order-files`} style={{ color: line.art_files ? colors.stem : 'var(--sg-danger)', textDecoration: 'underline', textUnderlineOffset: 3 }} title={line.art_files ? `Open the files of order ${line.order_ref}` : `No art on this line yet — open the files of order ${line.order_ref}, where art is added`} data-testid="line-art-link">
                           {line.art_files ? `${line.art_files} file${line.art_files === 1 ? '' : 's'}` : 'none — add art'}
                         </Link>
+                        {!readOnly && line.art_warning ? (
+                          <div role="alert" style={{ color: 'var(--sg-warn)', fontSize: 13, marginTop: 4 }} data-testid="line-art-warning">
+                            {line.art_warning}
+                          </div>
+                        ) : null}
                       </td>
                     </tr>
                   ))}
