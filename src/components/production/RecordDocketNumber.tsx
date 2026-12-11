@@ -27,8 +27,8 @@ export const NUMBER_HELP: Record<RecordOn, string> = {
 export const RECORD_PORTAL_JOB_LABEL = "Record the portal job's number" as const;
 
 const OPEN_LABEL: Record<RecordOn, string> = {
-  order: 'Record Docket number',
-  batch: 'Record Docket number',
+  order: 'Record DocketManager number',
+  batch: 'Record DocketManager number',
   portal_job: RECORD_PORTAL_JOB_LABEL,
 };
 

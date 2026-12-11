@@ -124,7 +124,7 @@ export default function OrderReleasePanel({
               >
                 It is there — record the number
               </button>
-              <RequiredHint when={!releasing && !linkNumber.trim()} testId="link-number-hint">Type the Docket number first.</RequiredHint>
+              <RequiredHint when={!releasing && !linkNumber.trim()} testId="link-number-hint">Type the DocketManager number first.</RequiredHint>
               <RequiredHint
                 when={!releasing && !!linkNumber.trim() && linkReason.trim().length < LINK_REASON_MIN}
                 testId="link-reason-hint"

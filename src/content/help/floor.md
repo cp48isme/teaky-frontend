@@ -33,7 +33,7 @@ For the person at a press, a cutter or the bench, and for whoever runs the Batch
 9. **Open batch** (or pressing anywhere on the card) opens the batch's page.
 10. In the **List** view the columns are **Batch**, **Scan code**, **Stock**, **Slots**, **Orders · lines**, **Oldest line**, **Entity**, **Tags**, **State**. Press a column heading to sort. Press a row to open the batch. **State** reads "open", "full", "releasing", "released", "pushed out · Docket …", "marked done · date" or "cancelled".
 11. An empty list says "No batches to show." or, after a search, "No results for …".
-12. At the foot of the page, **Pushed out** lists every batch pushed out to DocketManager with its Docket number, then every batch **Recorded, not sent** (sending off), and a count of each; a batch already in production with no Docket number counts once, as "in production, not sent". Before the first one: "None yet."
+12. At the foot of the page, **Pushed out** lists every batch pushed out to DocketManager with its DocketManager number, then every batch **Recorded, not sent** (sending off), and a count of each; a batch already in production with no DocketManager number counts once, as "in production, not sent". Before the first one: "None yet."
 
 ## Pushing a batch out
 

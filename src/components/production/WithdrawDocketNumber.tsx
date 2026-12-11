@@ -74,7 +74,7 @@ export default function WithdrawDocketNumber({
         </div>
       ) : (
         <button type="button" onClick={() => { setOpen(true); setDone(null); setRefused(null); }} style={buttonStyle} className={buttonClassName} data-testid="withdraw-open">
-          Withdraw Docket number…
+          Withdraw DocketManager number…
         </button>
       )}
       {done ? <ActionResult kind="done" testId="withdraw-result">{done}</ActionResult> : null}
