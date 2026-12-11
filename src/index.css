@@ -37,7 +37,9 @@
   --sg-line-3: #d9dde3;
   --sg-pill: #e9ebef;
   --sg-pill-ink: #3f4854;
-  --sg-ok: #558b2f;
+  /* #558b2f until 8 Dec 2026: 4.10:1 on --sg-surface, 3.60:1 on --sg-ok-bg
+     (under WCAG AA); #437524 is 5.51:1 and 4.84:1. */
+  --sg-ok: #437524;
   --sg-ok-2: #2e5c1f;
   --sg-ok-bg: #e6f3ee;
   --sg-ok-line: #cfe9b8;
@@ -95,15 +97,15 @@
   --sg-shared-button: var(--color-white);
   --sg-shared-button-line: var(--color-gray-400);
   --sg-shared-input-line: var(--color-gray-300);
-  /* The side menu is teak in both themes. Its words read the light theme's
-     tokens and went dark-on-teak in the dark view; in the light theme they
-     are what they were (8 Dec 2026), and the dark theme makes them white. */
+  /* The side menu is teak in both themes and its words are white in both
+     (PR B, 8 Dec 2026; before, the light theme's items were 2.92:1 and its
+     notes 3.06:1 on the teak). */
   --sg-nav-bg: #a0693c;
   --sg-nav-active-bg: #5d4037;
-  --sg-nav-text: var(--sg-paper-2);
-  --sg-nav-title: var(--sg-surface);
-  --sg-nav-item: var(--sg-line-2);
-  --sg-nav-note: var(--sg-paper-line);
+  --sg-nav-text: #ffffff;
+  --sg-nav-title: #ffffff;
+  --sg-nav-item: #ffffff;
+  --sg-nav-note: #ffffff;
 }
 .production-root[data-theme="dark"] {
   color-scheme: dark;
@@ -243,3 +245,55 @@
     --sg-nav-note: #ffffff;
   }
 }
+
+/* ---- The shared order screens inside the floor (8 Dec 2026, Clayton's
+   Deploy 5 walk). The printer's order page and its panels are the admin
+   shell's, written in Tailwind's fixed light palette; inside the floor's
+   theme that put light backgrounds under the floor's ink (near-white in the
+   dark view) and dark palette text on the floor's dark page. Inside the
+   floor's main column and footer (`production-tokens`, set by
+   ProductionLayout) each palette class those screens use reads the floor's
+   token for its role instead, in both themes. The admin shell is untouched:
+   these rules match only under `.production-root`. ThemeContrast.test.ts
+   parses this block: every palette class on the order and batch pages must
+   appear here, and each text token is checked against each background. */
+.production-root .production-tokens :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-brand-dark) { color: var(--sg-ink); }
+.production-root .production-tokens :is(.text-gray-600, .text-gray-500, .text-gray-400, .text-wood) { color: var(--sg-muted); }
+.production-root .production-tokens :is(.text-gray-300) { color: var(--sg-line-2); }
+.production-root .production-tokens :is(.text-amber-900, .text-amber-800, .text-amber-700, .text-yellow-800, .text-yellow-700, .text-yellow-600, .text-orange-800, .text-orange-700) { color: var(--sg-warn); }
+.production-root .production-tokens :is(.text-red-900, .text-red-800, .text-red-700, .text-red-600) { color: var(--sg-danger); }
+.production-root .production-tokens :is(.text-green-900, .text-green-800, .text-green-700, .text-green-600, .text-teal-800, .text-teal-700) { color: var(--sg-ok-2); }
+.production-root .production-tokens :is(.text-teak-dark) { color: var(--sg-ok); }
+.production-root .production-tokens :is(.text-blue-800, .text-blue-700, .text-cyan-700) { color: var(--sg-info); }
+.production-root .production-tokens :is(.text-purple-800, .text-purple-700) { color: var(--sg-accent2); }
+.production-root .production-tokens :is(.text-white) { color: var(--sg-surface); }
+.production-root .production-tokens :is(.hover\:text-gray-900):hover { color: var(--sg-ink); }
+.production-root .production-tokens :is(.hover\:text-teak-dark):hover { color: var(--sg-ok); }
+.production-root .production-tokens :is(.hover\:text-teak):hover { color: var(--sg-ok-2); }
+.production-root .production-tokens :is(.bg-white) { background-color: var(--sg-surface); }
+.production-root .production-tokens :is(.bg-gray-100) { background-color: var(--sg-surface-3); }
+.production-root .production-tokens :is(.bg-amber-50, .bg-yellow-50, .bg-orange-50) { background-color: var(--sg-warn-bg-2); }
+.production-root .production-tokens :is(.bg-amber-100, .bg-yellow-100, .bg-orange-100) { background-color: var(--sg-warn-bg); }
+.production-root .production-tokens :is(.bg-red-50) { background-color: var(--sg-danger-bg); }
+.production-root .production-tokens :is(.bg-red-100) { background-color: var(--sg-danger-bg-2); }
+.production-root .production-tokens :is(.bg-green-50, .bg-green-100, .bg-teal-50, .bg-teal-100, .bg-teak\/10) { background-color: var(--sg-ok-bg); }
+.production-root .production-tokens :is(.bg-blue-50, .bg-blue-100, .bg-sky-50, .bg-cyan-50) { background-color: var(--sg-info-bg); }
+.production-root .production-tokens :is(.bg-purple-50, .bg-purple-100) { background-color: var(--sg-accent2-bg); }
+.production-root .production-tokens :is(.bg-teak-dark, .bg-green-600) { background-color: var(--sg-ok); }
+.production-root .production-tokens :is(.bg-red-600) { background-color: var(--sg-danger); }
+.production-root .production-tokens :is(.bg-black\/40) { background-color: var(--sg-overlay); }
+.production-root .production-tokens :is(.hover\:bg-gray-50):hover { background-color: var(--sg-surface-2); }
+.production-root .production-tokens :is(.hover\:bg-gray-100):hover { background-color: var(--sg-surface-3); }
+.production-root .production-tokens :is(.hover\:bg-red-50):hover { background-color: var(--sg-danger-bg); }
+.production-root .production-tokens :is(.hover\:bg-teak, .hover\:bg-green-700):hover { background-color: var(--sg-ok-2); }
+.production-root .production-tokens :is(.hover\:bg-red-700):hover { background-color: var(--sg-danger); }
+.production-root .production-tokens :is(.border-gray-200) { border-color: var(--sg-line); }
+.production-root .production-tokens :is(.border-gray-300, .border-gray-400, .border-sky-300, .border-purple-300) { border-color: var(--sg-line-2); }
+.production-root .production-tokens :is(.border-amber-200, .border-amber-300) { border-color: var(--sg-warn-line); }
+.production-root .production-tokens :is(.border-amber-700) { border-color: var(--sg-warn); }
+.production-root .production-tokens :is(.border-red-200, .border-red-300) { border-color: var(--sg-danger-line); }
+.production-root .production-tokens :is(.border-red-700) { border-color: var(--sg-danger); }
+.production-root .production-tokens :is(.border-green-200, .border-green-300) { border-color: var(--sg-ok-line); }
+.production-root .production-tokens :is(.border-teak) { border-color: var(--sg-ok); }
+.production-root .production-tokens :is(.hover\:border-gray-400):hover { border-color: var(--sg-line-2); }
+.production-root .production-tokens :is(.divide-gray-100) > :not(:last-child) { border-color: var(--sg-line); }
