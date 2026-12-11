@@ -6,7 +6,8 @@ import ProposalsPanel from '../ProposalsPanel';
 import { planBatchWords } from '../../../lib/proposalsCopy';
 
 // The server's sentence (approval_blocked_because), as the read returns it.
-const PROPOSED_BEFORE_PLANS = 'This proposal was made before plans were shown; propose again. Nothing was pushed.';
+// Clayton's words (11 Dec 2026, 15:32), sent by the server.
+const PROPOSED_BEFORE_PLANS = 'This proposal was made before Push alone showed a plan. Propose it again to see the plan. Nothing was pushed.';
 import type { ActionProposal, PushAlonePlan } from '../../../types/proposals';
 
 /** Push alone, PR 2 (Clayton, 8 Dec 2026, option 2): the plan the proposal
