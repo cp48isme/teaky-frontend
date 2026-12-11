@@ -57,6 +57,14 @@
   --sg-info-bg: #e3eefb;
   --sg-accent2: #5b3aa6;
   --sg-accent2-bg: #efe9fb;
+  /* Three status families of their own (Clayton, 11 Dec 2026): the order
+     page's status pills that shared warn, ok and info get distinct colours. */
+  --sg-orange: #9a3412;
+  --sg-orange-bg: #ffedd5;
+  --sg-teal: #115e59;
+  --sg-teal-bg: #d5f5ef;
+  --sg-cyan: #155e75;
+  --sg-cyan-bg: #dcf3fa;
   --sg-paper: #f5f0ea;
   --sg-paper-2: #f6ede0;
   --sg-paper-3: #f3efe5;
@@ -139,6 +147,12 @@
   --sg-info-bg: #1b2a40;
   --sg-accent2: #b9a3ec;
   --sg-accent2-bg: #2b2340;
+  --sg-orange: #fdba74;
+  --sg-orange-bg: #3b2414;
+  --sg-teal: #5eead4;
+  --sg-teal-bg: #12302c;
+  --sg-cyan: #67d4ee;
+  --sg-cyan-bg: #10293a;
   --sg-paper: #2a2522;
   --sg-paper-2: #2f2926;
   --sg-paper-3: #2c2724;
@@ -208,6 +222,12 @@
     --sg-info-bg: #1b2a40;
     --sg-accent2: #b9a3ec;
     --sg-accent2-bg: #2b2340;
+    --sg-orange: #fdba74;
+    --sg-orange-bg: #3b2414;
+    --sg-teal: #5eead4;
+    --sg-teal-bg: #12302c;
+    --sg-cyan: #67d4ee;
+    --sg-cyan-bg: #10293a;
     --sg-paper: #2a2522;
     --sg-paper-2: #2f2926;
     --sg-paper-3: #2c2724;
@@ -260,11 +280,14 @@
 .production-root .production-tokens :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-brand-dark) { color: var(--sg-ink); }
 .production-root .production-tokens :is(.text-gray-600, .text-gray-500, .text-gray-400, .text-wood) { color: var(--sg-muted); }
 .production-root .production-tokens :is(.text-gray-300) { color: var(--sg-line-2); }
-.production-root .production-tokens :is(.text-amber-900, .text-amber-800, .text-amber-700, .text-yellow-800, .text-yellow-700, .text-yellow-600, .text-orange-800, .text-orange-700) { color: var(--sg-warn); }
+.production-root .production-tokens :is(.text-amber-900, .text-amber-800, .text-amber-700, .text-yellow-800, .text-yellow-700, .text-yellow-600) { color: var(--sg-warn); }
 .production-root .production-tokens :is(.text-red-900, .text-red-800, .text-red-700, .text-red-600) { color: var(--sg-danger); }
-.production-root .production-tokens :is(.text-green-900, .text-green-800, .text-green-700, .text-green-600, .text-teal-800, .text-teal-700) { color: var(--sg-ok-2); }
+.production-root .production-tokens :is(.text-green-900, .text-green-800, .text-green-700, .text-green-600) { color: var(--sg-ok-2); }
 .production-root .production-tokens :is(.text-teak-dark) { color: var(--sg-ok); }
-.production-root .production-tokens :is(.text-blue-800, .text-blue-700, .text-cyan-700) { color: var(--sg-info); }
+.production-root .production-tokens :is(.text-blue-800, .text-blue-700) { color: var(--sg-info); }
+.production-root .production-tokens :is(.text-orange-800, .text-orange-700) { color: var(--sg-orange); }
+.production-root .production-tokens :is(.text-teal-800, .text-teal-700) { color: var(--sg-teal); }
+.production-root .production-tokens :is(.text-cyan-700) { color: var(--sg-cyan); }
 .production-root .production-tokens :is(.text-purple-800, .text-purple-700) { color: var(--sg-accent2); }
 .production-root .production-tokens :is(.text-white) { color: var(--sg-surface); }
 .production-root .production-tokens :is(.hover\:text-gray-900):hover { color: var(--sg-ink); }
@@ -272,12 +295,15 @@
 .production-root .production-tokens :is(.hover\:text-teak):hover { color: var(--sg-ok-2); }
 .production-root .production-tokens :is(.bg-white) { background-color: var(--sg-surface); }
 .production-root .production-tokens :is(.bg-gray-100) { background-color: var(--sg-surface-3); }
-.production-root .production-tokens :is(.bg-amber-50, .bg-yellow-50, .bg-orange-50) { background-color: var(--sg-warn-bg-2); }
-.production-root .production-tokens :is(.bg-amber-100, .bg-yellow-100, .bg-orange-100) { background-color: var(--sg-warn-bg); }
+.production-root .production-tokens :is(.bg-amber-50, .bg-yellow-50) { background-color: var(--sg-warn-bg-2); }
+.production-root .production-tokens :is(.bg-amber-100, .bg-yellow-100) { background-color: var(--sg-warn-bg); }
 .production-root .production-tokens :is(.bg-red-50) { background-color: var(--sg-danger-bg); }
 .production-root .production-tokens :is(.bg-red-100) { background-color: var(--sg-danger-bg-2); }
-.production-root .production-tokens :is(.bg-green-50, .bg-green-100, .bg-teal-50, .bg-teal-100, .bg-teak\/10) { background-color: var(--sg-ok-bg); }
-.production-root .production-tokens :is(.bg-blue-50, .bg-blue-100, .bg-sky-50, .bg-cyan-50) { background-color: var(--sg-info-bg); }
+.production-root .production-tokens :is(.bg-green-50, .bg-green-100, .bg-teak\/10) { background-color: var(--sg-ok-bg); }
+.production-root .production-tokens :is(.bg-blue-50, .bg-blue-100, .bg-sky-50) { background-color: var(--sg-info-bg); }
+.production-root .production-tokens :is(.bg-orange-50, .bg-orange-100) { background-color: var(--sg-orange-bg); }
+.production-root .production-tokens :is(.bg-teal-50, .bg-teal-100) { background-color: var(--sg-teal-bg); }
+.production-root .production-tokens :is(.bg-cyan-50) { background-color: var(--sg-cyan-bg); }
 .production-root .production-tokens :is(.bg-purple-50, .bg-purple-100) { background-color: var(--sg-accent2-bg); }
 .production-root .production-tokens :is(.bg-teak-dark, .bg-green-600) { background-color: var(--sg-ok); }
 .production-root .production-tokens :is(.bg-red-600) { background-color: var(--sg-danger); }
