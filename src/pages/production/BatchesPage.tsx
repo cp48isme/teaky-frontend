@@ -133,8 +133,7 @@ export default function BatchesPage({ readOnly = isShadowReader() }: { readOnly?
     listBatches()
       .then(setBatches)
       .catch((e: unknown) => (isNoFloorRole(e) ? setNoRole(true) : setError(loadFailureText(e, 'Could not load the batches'))));
-    // Fable, word A (7 Dec 2026): the counts are staff-only tonight; a read-only sign-in shows none.
-    if (readOnly) return;
+    // Clayton's word (8 Dec 2026): a read-only sign-in sees the held counts too.
     Promise.resolve()
       .then(() => getHeldCounts())
       .then(setHeldCounts)

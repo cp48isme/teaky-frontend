@@ -207,32 +207,33 @@ describe('the held counts, one answer', () => {
   });
 });
 
-describe('a read-only sign-in sees no held count (Fable, word A: staff-only tonight)', () => {
+describe('a read-only sign-in sees the held counts (Clayton, 8 Dec 13:45)', () => {
   beforeEach(() => {
+    setSession({ access_token: token(['shadow_reader']), token_type: 'bearer', expires_in: 900 });
     vi.mocked(getHeldCounts).mockClear();
   });
 
-  it('Held keeps its heading and shows no orders-held count', async () => {
+  it('Held keeps its heading and shows the orders-held count', async () => {
     renderAt('/production/held', '/production/held', <HeldPage readOnly />);
     const line = await screen.findByTestId('held-counts');
     expect(screen.getByRole('heading', { name: 'Held' })).toBeInTheDocument();
-    expect(line).not.toHaveTextContent(/held/);
+    await waitFor(() => expect(line).toHaveTextContent('4 orders held'));
     expect(line).not.toHaveTextContent(/not known/);
-    expect(getHeldCounts).not.toHaveBeenCalled();
+    expect(getHeldCounts).toHaveBeenCalled();
   });
 
-  it('All Channel Orders keeps the "Lines held" tile with no number', async () => {
+  it('All Channel Orders shows the "Lines held" tile with its number', async () => {
     renderAt('/production/orders', '/production/orders', <AllChannelOrdersPage readOnly />);
     const label = await screen.findByText('Lines held');
-    expect(label.parentElement?.textContent).toBe('Lines held');
-    expect(getHeldCounts).not.toHaveBeenCalled();
+    await waitFor(() => expect(label.parentElement?.textContent).toBe('Lines held7lines with an open hold'));
+    expect(getHeldCounts).toHaveBeenCalled();
   });
 
-  it('Batches shows no "batches held" chip', async () => {
+  it('Batches shows the "batches held" chip', async () => {
     vi.mocked(listBatches).mockResolvedValue([openBatch, held]);
     renderAt('/production/batches', '/production/batches', <BatchesPage readOnly />);
     await screen.findAllByTestId('batch-card');
-    expect(screen.queryByTestId('held-count')).toBeNull();
-    expect(getHeldCounts).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('held-count')).toHaveTextContent('2 batches held');
+    expect(getHeldCounts).toHaveBeenCalled();
   });
 });

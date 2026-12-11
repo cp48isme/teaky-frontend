@@ -374,13 +374,11 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
     setTaylor(t);
     setBatch(b);
     setBatchMissing(Boolean(batchParam) && b === null);
-    // Fable, word A (7 Dec 2026): staff-only tonight; a read-only sign-in shows no count.
+    // Clayton's word (8 Dec 2026): a read-only sign-in sees the held counts too.
     setHeldCounts(
-      readOnly
-        ? null
-        : await Promise.resolve()
-            .then(() => getHeldCounts())
-            .catch(() => null),
+      await Promise.resolve()
+        .then(() => getHeldCounts())
+        .catch(() => null),
     );
   }, [readOnly, batchParam]);
 
