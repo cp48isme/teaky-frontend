@@ -127,10 +127,12 @@ describe('the proposals panel', () => {
   });
 
   it('a push-alone proposal with no stored plan says why, and its Approve cannot be pressed (Fable, 8 Dec 2026)', async () => {
-    listProposals.mockResolvedValue([base({ id: 'p9', approval_blocked_because: 'This proposal was made before plans were shown; propose again. Nothing was pushed.' })]);
+    // Clayton's words (11 Dec 2026, 15:32), sent by the server.
+    const sentence = 'This proposal was made before Push alone showed a plan. Propose it again to see the plan. Nothing was pushed.';
+    listProposals.mockResolvedValue([base({ id: 'p9', approval_blocked_because: sentence })]);
     mount();
     const card = await screen.findByTestId('proposal-push_alone');
-    expect(within(card).getByTestId('push-alone-plan-refusal')).toHaveTextContent('This proposal was made before plans were shown; propose again. Nothing was pushed.');
+    expect(within(card).getByTestId('push-alone-plan-refusal')).toHaveTextContent(sentence);
     const approve = within(card).getByTestId('approve');
     expect(approve).toBeDisabled();
     await userEvent.click(approve);
