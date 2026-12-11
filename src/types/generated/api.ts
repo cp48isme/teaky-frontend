@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 72b3e28f0d13e54203435b88a0441758b2de155465cddd4e96e4be12fc820b26 · backend b0a021d509646ed2c23a776413d81f501e719d10.
+// Document sha256 645fef42c22731ec33ebbc1b9cfceafa9ca3dd87c706d40841fed9bb121c6e9d · backend 4cd7558c0e151dc3e0ff781a01203b8f60491e3e.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -10714,7 +10714,7 @@ export interface components {
             /** Docket Order Number */
             docket_order_number: string;
             /** Recorded By */
-            recorded_by: string;
+            recorded_by?: string | null;
         };
         /**
          * DocketNumberButtonLabel
@@ -14570,6 +14570,8 @@ export interface components {
             line_item_id?: string | null;
             /** Line No */
             line_no: number;
+            /** Order Id */
+            order_id?: string | null;
             /** Order Number */
             order_number?: string | null;
             /** Pack */
@@ -14611,6 +14613,11 @@ export interface components {
              * @default
              */
             taylor_updated: string;
+            /**
+             * Upload Offered
+             * @default false
+             */
+            upload_offered: boolean;
         };
         /**
          * PoolWrittenDifference

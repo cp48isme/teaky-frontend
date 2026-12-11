@@ -4,6 +4,10 @@
  * — never in the browser's. With no zone known, every function here answers
  * '' and the screen shows only the server's finished words. */
 
+/** The month names the server prints (Python's %b): one spelling everywhere,
+ * never a locale's ("Sept" in en-GB) — Fable, 11 Dec 2026. */
+export const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
 function parts(iso: string, tz: string | null): Record<string, string> | null {
   if (!tz) return null;
   const at = new Date(iso);
@@ -13,7 +17,7 @@ function parts(iso: string, tz: string | null): Record<string, string> | null {
     for (const p of new Intl.DateTimeFormat('en-GB', {
       timeZone: tz,
       year: 'numeric',
-      month: 'short',
+      month: 'numeric',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
@@ -21,6 +25,12 @@ function parts(iso: string, tz: string | null): Record<string, string> | null {
     }).formatToParts(at)) {
       out[p.type] = p.value;
     }
+    // The month by number, named from the fixed list; the day unpadded
+    // ("8 Dec", as the server says it), whatever the format pads it to.
+    const month = MONTH_NAMES[Number(out.month) - 1];
+    if (!month) return null;
+    out.month = month;
+    out.day = String(Number(out.day));
     return out;
   } catch {
     // An unknown zone name: say nothing rather than guess a zone.

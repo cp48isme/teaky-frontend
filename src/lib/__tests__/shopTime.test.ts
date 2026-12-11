@@ -29,6 +29,16 @@ describe('shopTime', () => {
     expect(shopDay('2026-03-08T05:59:00Z', CHICAGO)).toBe('7 Mar');
   });
 
+  it('spells every month as the server does: "Sep", never "Sept"', () => {
+    expect(shopDay('2026-09-15T12:00:00Z', CHICAGO)).toBe('15 Sep');
+    expect(shopDayLong('2026-09-15T12:00:00Z', CHICAGO)).toBe('15 Sep 2026');
+    expect(shopDateTime('2026-09-15T12:00:00Z', CHICAGO)).toBe('15 Sep 07:00');
+    expect(shopMonthDayTime('2026-09-15T12:00:00Z', CHICAGO)).toBe('Sep 15 07:00');
+    expect(shopDay('2026-09-15T12:00:00Z', CHICAGO)).not.toContain('Sept');
+    const all = Array.from({ length: 12 }, (_, m) => shopDay(new Date(Date.UTC(2026, m, 15, 12)).toISOString(), 'UTC'));
+    expect(all).toEqual(['15 Jan', '15 Feb', '15 Mar', '15 Apr', '15 May', '15 Jun', '15 Jul', '15 Aug', '15 Sep', '15 Oct', '15 Nov', '15 Dec']);
+  });
+
   it('says nothing with no zone, an unknown zone or a bad instant: never the browser\'s zone', () => {
     expect(shopDay(AT, null)).toBe('');
     expect(shopDateTime(AT, null)).toBe('');
