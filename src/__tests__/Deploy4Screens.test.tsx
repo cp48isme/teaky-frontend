@@ -9,6 +9,11 @@ import { holdBlocksPushOut } from '../lib/holds';
 import type { BatchSummary, OpenHold, TaylorPull } from '../types/production';
 import { serverHeld, serverOpen } from './fixtures/batchState';
 
+// Shop-local dates (9 Dec 2026): these expectations were written on the test
+// runner's clock; the zone is passed so they read exactly as before.
+const RUNNER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+
 /** Deploy 4 (7 Dec 2026), from Fable's re-walk of the Deploy 3 heads:
  * zj3d the All Channel Orders tile says what the header says; y9p5 Push out is
  * not offered on a batch the server refuses as held; onlk "Today on the floor"
@@ -30,19 +35,19 @@ const pull = (over: Partial<TaylorPull>): TaylorPull =>
 describe('zj3d: the tile says what the header says', () => {
   it('never claims "minutes" or the old weekly pull', () => {
     for (const p of [undefined, null, pull({})]) {
-      expect(lastPullTileValue(p)).not.toMatch(/minutes/);
+      expect(lastPullTileValue(p, RUNNER_ZONE)).not.toMatch(/minutes/);
       expect(lastPullTileNote(p)).not.toMatch(/weekly pull|3\.5 days/);
     }
   });
   it('shows the last pull that brought orders back, and how portal orders arrive', () => {
-    expect(lastPullTileValue(null)).toBe('none yet');
+    expect(lastPullTileValue(null, RUNNER_ZONE)).toBe('none yet');
     expect(lastPullTileNote(null)).toBe('portal orders arrive as placed');
     expect(lastPullTileNote(pull({ orders_seen: 25 }))).toBe('25 orders · portal orders arrive as placed');
     expect(lastPullTileNote(pull({ orders_seen: 1 }))).toBe('1 order · portal orders arrive as placed');
-    expect(lastPullTileValue(pull({}))).not.toBe('—');
+    expect(lastPullTileValue(pull({}), RUNNER_ZONE)).not.toBe('—');
   });
   it('claims nothing about pulls when they could not be read', () => {
-    expect(lastPullTileValue(undefined)).toBe('—');
+    expect(lastPullTileValue(undefined, RUNNER_ZONE)).toBe('—');
     expect(lastPullTileNote(undefined)).toBe('pulls could not be read');
   });
 });
@@ -85,6 +90,7 @@ vi.mock('../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([])) })
 vi.mock('../api/organizations', () => ({ getMyOrganization: vi.fn(), getProductionShell: vi.fn(() => Promise.resolve({ organization_id: 'o', name: 'S', mark: { url: 'x', alt: 'S', source: 'shop_profile' } })) }));
 vi.mock('../lib/roles', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/roles')>();
+
   return { ...actual, currentUserId: () => 'me', isShadowReader: () => false };
 });
 

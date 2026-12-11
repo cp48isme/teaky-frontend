@@ -1,3 +1,4 @@
+import { shopDateTime } from './shopTime';
 import type { BatchSummary, OpenHold } from '../types/production';
 
 /** A held batch reads as held, in words, wherever it shows (floor walk 4 Dec
@@ -43,16 +44,16 @@ export function holdWhat(hold: Pick<OpenHold, 'reason' | 'why'>): string {
   return why;
 }
 
-/** "4 Dec 14:02" in the viewer's clock. */
-export function holdWhen(iso: string): string {
-  const at = new Date(iso);
-  const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-  return `${at.getDate()} ${at.toLocaleString('en-GB', { month: 'short' })} ${hhmm}`;
+/** "4 Dec 14:02" on the shop's clock; '' with no zone known. */
+export function holdWhen(iso: string, tz: string | null): string {
+  return shopDateTime(iso, tz);
 }
 
 /** "held by D. · 4 Dec 14:02 · at step 1 Prepress" */
-export function holdWhoWhenWhere(hold: { opened_by: string | null; opened_at: string; step?: string | null }): string {
-  const parts = [`held${hold.opened_by ? ` by ${hold.opened_by}` : ''}`, holdWhen(hold.opened_at)];
+export function holdWhoWhenWhere(hold: { opened_by: string | null; opened_at: string; step?: string | null }, tz: string | null): string {
+  // With no zone known the time is left out, never said in the browser's zone.
+  const when = holdWhen(hold.opened_at, tz);
+  const parts = [`held${hold.opened_by ? ` by ${hold.opened_by}` : ''}`, ...(when ? [when] : [])];
   if (hold.step) parts.push(`at ${hold.step}`);
   return parts.join(' · ');
 }

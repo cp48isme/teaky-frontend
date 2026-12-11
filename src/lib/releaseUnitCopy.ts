@@ -6,6 +6,7 @@
  */
 import { RELEASE_LABELS } from "./releaseCopy";
 import { holdReasonWords } from "./holds";
+import { shopDayLong } from "./shopTime";
 import {
   LEAD_TIME_BANDS,
   type ExternalReference,
@@ -64,24 +65,28 @@ export function holdSentence(hold: ReleaseUnitHold): string {
 }
 
 /** The remembered answer for the same case, if a person decided it before. */
-export function priorDecisionSentence(hold: ReleaseUnitHold): string | null {
+export function priorDecisionSentence(hold: ReleaseUnitHold, tz: string | null): string | null {
   const prior = hold.prior_decision;
   if (!prior) return null;
-  const when = new Date(prior.decided_at).toLocaleDateString();
+  // The shop's day; with no zone known the day is left out.
+  const day = shopDayLong(prior.decided_at, tz);
+  const when = day ? ` (${day})` : "";
   const answer =
     hold.reason === "lead_time_band_missing"
       ? (bandLabel(prior.answer) ?? prior.answer)
       : prior.answer;
   return answer
-    ? `Last time this came up (${when}) the answer was ${answer}.`
-    : `Last time this came up (${when}) it was cleared${prior.evidence_kind ? ` by ${prior.evidence_kind.replace("_", " ")}` : ""}.`;
+    ? `Last time this came up${when} the answer was ${answer}.`
+    : `Last time this came up${when} it was cleared${prior.evidence_kind ? ` by ${prior.evidence_kind.replace("_", " ")}` : ""}.`;
 }
 
-export function clearedHoldSentence(hold: ReleaseUnitHold): string | null {
+export function clearedHoldSentence(hold: ReleaseUnitHold, tz: string | null): string | null {
   if (!hold.cleared_at) return null;
-  const when = new Date(hold.cleared_at).toLocaleDateString();
+  // The shop's day; with no zone known the day is left out.
+  const day = shopDayLong(hold.cleared_at, tz);
+  const when = day ? ` (${day})` : "";
   if (hold.cleared_how === "band_set") {
-    return `Lead time set to ${bandLabel(hold.answer) ?? hold.answer ?? "a band"} (${when}); the product remembers it.`;
+    return `Lead time set to ${bandLabel(hold.answer) ?? hold.answer ?? "a band"}${when}; the product remembers it.`;
   }
   if (hold.cleared_how !== "person_cleared") return null;
   const how =
@@ -89,22 +94,22 @@ export function clearedHoldSentence(hold: ReleaseUnitHold): string | null {
       ? "in person"
       : (hold.evidence_kind ?? "other");
   if (hold.reason === "awaiting_proof") {
-    return `Released without a proof in Teaky — approved by ${how}${hold.evidence_note ? `: ${hold.evidence_note}` : ""} (${when}).`;
+    return `Released without a proof in Teaky — approved by ${how}${hold.evidence_note ? `: ${hold.evidence_note}` : ""}${when}.`;
   }
   const answer = hold.answer
     ? ` Answer: ${bandLabel(hold.answer) ?? hold.answer}.`
     : "";
-  return `Cleared by a person, by ${how}${hold.evidence_note ? `: ${hold.evidence_note}` : ""} (${when}).${answer}`;
+  return `Cleared by a person, by ${how}${hold.evidence_note ? `: ${hold.evidence_note}` : ""}${when}.${answer}`;
 }
 
 /** What the DocketManager number on a production unit is evidence of (§8.8). */
-export function numberProvenance(unit: ReleaseUnit): string | null {
+export function numberProvenance(unit: ReleaseUnit, tz: string | null): string | null {
   const dm = dmOrderNumber(unit);
   if (!dm) return null;
   if (dm.source === "person") {
-    const when = dm.asserted_at
-      ? ` on ${new Date(dm.asserted_at).toLocaleDateString()}`
-      : "";
+    // The shop's day; with no zone known the day is left out.
+    const day = dm.asserted_at ? shopDayLong(dm.asserted_at, tz) : "";
+    const when = day ? ` on ${day}` : "";
     return `DocketManager ${dm.value} — recorded by a person${when}; Teaky has not confirmed it with DocketManager.`;
   }
   return `DocketManager ${dm.value} — confirmed by DocketManager's own response.`;

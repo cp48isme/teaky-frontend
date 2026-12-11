@@ -1,3 +1,5 @@
+import { shopDateTime, shopWhen } from '../../lib/shopTime';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import NotePlacedLines from '../../components/production/NotePlacedLines';
 import ProofWaitingReturn from '../../components/production/ProofWaitingReturn';
@@ -70,14 +72,12 @@ export function batchName(b: { batch_number: number | null; scan_code?: string }
  * it is there on every visit, not only in the Done tab. The time is the
  * local clock; another day carries its date. The person is "you" when the
  * signed-in account marked it; the facts carry no other name. */
-export function markedDoneLine(b: Pick<BatchSummary, 'marked_done_at' | 'marked_done_by_id'>, me: string | null, now: Date = new Date()): string {
+export function markedDoneLine(b: Pick<BatchSummary, 'marked_done_at' | 'marked_done_by_id'>, me: string | null, tz: string | null, now: Date = new Date()): string {
   if (!b.marked_done_at) return '';
-  const at = new Date(b.marked_done_at);
-  const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-  const sameDay = at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate();
-  const when = sameDay ? hhmm : `${at.getDate()} ${at.toLocaleString('en-GB', { month: 'short' })} ${hhmm}`;
+  // The shop's clock; with no zone known the time is left out.
+  const when = shopWhen(b.marked_done_at, now, tz);
   const who = me && b.marked_done_by_id === me ? ' by you' : '';
-  return `Marked done ${when}${who}; nothing more to do`;
+  return `Marked done${when ? ` ${when}` : ''}${who}; nothing more to do`;
 }
 
 /** D4 #7 (5 Dec 2026, L11): every batch action in plain words; an action not
@@ -147,6 +147,7 @@ export function auditText(entry: BatchPageAuditEntry, me: string | null = null):
 export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: boolean } = {}) {
   const { unitId = '' } = useParams();
   const navigate = useNavigate();
+  const shopTimezone = useShopTimezone();
   const [facts, setFacts] = useState<BatchPageFacts | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [noRole, setNoRole] = useState(false);
@@ -186,7 +187,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
         {b ? <span style={{ color: stateColor(b), fontSize: 14 }} data-testid="batch-state">{stateText(b)}</span> : null}
         {recorded ? (
           <span data-testid="recorded-not-sent" style={{ fontSize: 13, fontWeight: 600, padding: '2px 10px', borderRadius: 999, background: 'var(--sg-paper-3)', color: 'var(--sg-warn)' }}>
-            {recordedNotSentBadge(recorded, currentUserId())}
+            {recordedNotSentBadge(recorded, currentUserId(), shopTimezone)}
           </span>
         ) : null}
         <Link to="/production/batches" style={{ marginLeft: 'auto', color: colors.vein, fontSize: 14 }}>
@@ -284,7 +285,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
             <section style={card} aria-labelledby="actions-heading" data-testid="batch-actions">
               <h2 id="actions-heading" style={h2}>Actions</h2>
               {b.marked_done_at ? (
-                <ActionResult kind="done" testId="marked-done-line">{markedDoneLine(b, currentUserId())}</ActionResult>
+                <ActionResult kind="done" testId="marked-done-line">{markedDoneLine(b, currentUserId(), shopTimezone)}</ActionResult>
               ) : refused.changes ? (
                 <>
                   <ActionResult kind="refused" testId="changes-refused">{refused.changes}</ActionResult>
@@ -366,7 +367,7 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
             <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6, fontSize: 14 }}>
               {waiting.map((entry) => (
                 <li key={entry.id} data-testid="audit-entry" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline', overflowWrap: 'anywhere' }}>
-                  <span style={{ ...mono, color: 'var(--sg-muted)', whiteSpace: 'nowrap' }}>{new Date(entry.timestamp).toLocaleString('en-US')}</span>
+                  <span style={{ ...mono, color: 'var(--sg-muted)', whiteSpace: 'nowrap' }}>{shopDateTime(entry.timestamp, shopTimezone)}</span>
                   <span>{auditText(entry, currentUserId())}</span>
                 </li>
               ))}

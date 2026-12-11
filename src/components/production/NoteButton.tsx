@@ -1,3 +1,5 @@
+import { shopWhen } from '../../lib/shopTime';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
 import { useState } from 'react';
 import RequiredHint from '../ui/RequiredHint';
 import type { FormEvent } from 'react';
@@ -11,15 +13,14 @@ import type { AuditTrailEntry } from '../../types/notes';
  * trail is re-read by the caller so the row appears newest first. Nothing is
  * rendered for a reader — the caller decides, as the routes do. */
 
-export function noteRecordedText(entry: Pick<AuditTrailEntry, 'timestamp'>, now: Date = new Date()): string {
-  const at = new Date(entry.timestamp);
-  const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-  const sameDay = at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate();
-  const when = sameDay ? hhmm : `${at.getDate()} ${at.toLocaleString('en-GB', { month: 'short' })} ${hhmm}`;
-  return `Note recorded ${when} by you`;
+export function noteRecordedText(entry: Pick<AuditTrailEntry, 'timestamp'>, tz: string | null, now: Date = new Date()): string {
+  // The shop's clock; with no zone known the time is left out.
+  const when = shopWhen(entry.timestamp, now, tz);
+  return `Note recorded ${when ? `${when} ` : ''}by you`;
 }
 
 export default function NoteButton({ save, onRecorded, what = 'this batch' }: { save: (text: string) => Promise<AuditTrailEntry>; onRecorded?: (entry: AuditTrailEntry) => void | Promise<void>; what?: string }) {
+  const shopTimezone = useShopTimezone();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,7 +35,7 @@ export default function NoteButton({ save, onRecorded, what = 'this batch' }: { 
     setRefusal(null);
     try {
       const entry = await save(trimmed);
-      setResult(noteRecordedText(entry));
+      setResult(noteRecordedText(entry, shopTimezone));
       setText('');
       setOpen(false);
       await onRecorded?.(entry);

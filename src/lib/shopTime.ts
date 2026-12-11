@@ -1,0 +1,72 @@
+/** Shop-local dates (Clayton's Deploy 5 walk, 8 Dec 2026: batch 113, cancelled
+ * at 21:44 CST on 8 Dec, read "Cancelled 9 Dec"). A stored instant is said in
+ * the shop's zone — ProductionShell.shop_timezone, held by ShopTimezoneContext
+ * — never in the browser's. With no zone known, every function here answers
+ * '' and the screen shows only the server's finished words. */
+
+function parts(iso: string, tz: string | null): Record<string, string> | null {
+  if (!tz) return null;
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return null;
+  try {
+    const out: Record<string, string> = {};
+    for (const p of new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz,
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(at)) {
+      out[p.type] = p.value;
+    }
+    return out;
+  } catch {
+    // An unknown zone name: say nothing rather than guess a zone.
+    return null;
+  }
+}
+
+/** "8 Dec": the shop's day of the instant; '' with no zone. */
+export function shopDay(iso: string, tz: string | null): string {
+  const p = parts(iso, tz);
+  return p ? `${p.day} ${p.month}` : '';
+}
+
+/** "8 Dec 2026": the shop's day with its year; '' with no zone. */
+export function shopDayLong(iso: string, tz: string | null): string {
+  const p = parts(iso, tz);
+  return p ? `${p.day} ${p.month} ${p.year}` : '';
+}
+
+/** "21:44": the shop's clock; '' with no zone. */
+export function shopTime(iso: string, tz: string | null): string {
+  const p = parts(iso, tz);
+  return p ? `${p.hour}:${p.minute}` : '';
+}
+
+/** "8 Dec 21:44": the shop's day and clock; '' with no zone. */
+export function shopDateTime(iso: string, tz: string | null): string {
+  const p = parts(iso, tz);
+  return p ? `${p.day} ${p.month} ${p.hour}:${p.minute}` : '';
+}
+
+/** "Nov 5 09:12": month first, as the channel orders list has always said
+ * it, on the shop's clock; '' with no zone. */
+export function shopMonthDayTime(iso: string, tz: string | null): string {
+  const p = parts(iso, tz);
+  return p ? `${p.month} ${p.day} ${p.hour}:${p.minute}` : '';
+}
+
+/** True when both instants fall on the same day in the shop's zone. */
+export function sameShopDay(iso: string, now: Date, tz: string | null): boolean {
+  const a = parts(iso, tz);
+  const b = parts(now.toISOString(), tz);
+  return !!a && !!b && a.year === b.year && a.month === b.month && a.day === b.day;
+}
+
+/** "21:44" today, else "8 Dec 21:44", in the shop's zone; '' with no zone. */
+export function shopWhen(iso: string, now: Date, tz: string | null): string {
+  return sameShopDay(iso, now, tz) ? shopTime(iso, tz) : shopDateTime(iso, tz);
+}

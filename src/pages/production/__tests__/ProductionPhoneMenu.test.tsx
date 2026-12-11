@@ -10,7 +10,7 @@ import type { ProductionShell } from '../../../types/organization';
  * aria-expanded follows it, Escape closes it and gives focus back to the
  * button; wider than that the sidebar is as it was, with no button. */
 
-const shop: ProductionShell = { organization_id: 'org-1', name: 'Single Source US', mark: { url: 'https://app.example/production/single-source-logo.png', alt: 'Single Source US', source: 'shop_profile' } };
+const shop: ProductionShell = { organization_id: 'org-1', name: 'Single Source US', mark: { url: 'https://app.example/production/single-source-logo.png', alt: 'Single Source US', source: 'shop_profile' }, shop_timezone: 'America/Chicago' };
 vi.mock('../../../api/organizations', () => ({ getMyOrganization: vi.fn(), getProductionShell: () => Promise.resolve(shop) }));
 vi.mock('../../../api/proposals', () => ({ listProposals: () => Promise.resolve([]) }));
 

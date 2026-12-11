@@ -7,6 +7,7 @@ import OrderTrailPanel from '../../orders/OrderTrailPanel';
 import { ApiError } from '../../../api/client';
 import type { BatchPage as BatchPageFacts } from '../../../types/batchPage';
 import type { AuditTrailEntry } from '../../../types/notes';
+import { ShopTimezoneForTests } from '../../../contexts/ShopTimezoneContext';
 
 /** Rev 49 (30 Nov 2026), the Note… button on backend #339's endpoints: one
  * click where a person already acts, a one-field form under it, Save → one
@@ -46,14 +47,20 @@ vi.mock('../../../api/proposals', () => ({ listProposals: vi.fn(() => Promise.re
 vi.mock('../../../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([])) }));
 vi.mock('../../../lib/roles', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../lib/roles')>()), isShadowReader: () => false, currentUserId: () => 'u-me' }));
 
-function mountBatch(readOnly = false) {
-  return render(
+// Shop-local dates (9 Dec 2026): the expected "14:02" is built from local
+// time (setHours), so the zone given is the runner's own. null mounts with no
+// zone at all, as on first load before the shell answers.
+const RUNNER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+function mountBatch(readOnly = false, zone: string | null = RUNNER_ZONE) {
+  const page = (
     <MemoryRouter initialEntries={['/production/batches/u-7']}>
       <Routes>
         <Route path="/production/batches/:unitId" element={<BatchPage readOnly={readOnly} />} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  return render(zone ? <ShopTimezoneForTests zone={zone}>{page}</ShopTimezoneForTests> : page);
 }
 
 beforeEach(() => {
@@ -117,12 +124,26 @@ describe('Note… on the batch page', () => {
 
 describe('the trail with Note… on the order page', () => {
   const older: AuditTrailEntry = { id: 'a0', timestamp: new Date(now.getTime() - 3_600_000).toISOString(), action: 'release_unit_placed', user_id: null, author_name: 'the system', resource_type: 'release_unit', resource_id: 'u-7', details: null };
+  it('with no zone known, the note result carries no time, never the browser\'s clock', async () => {
+    getBatchPage.mockResolvedValueOnce(facts()).mockResolvedValueOnce(facts([noteRow]));
+    addUnitNote.mockResolvedValue(noteRow);
+    mountBatch(false, null);
+    const actions = within(await screen.findByTestId('batch-actions'));
+    await userEvent.click(actions.getByTestId('note'));
+    await userEvent.type(actions.getByTestId('note-text'), 'customer called, wants it Friday');
+    await userEvent.click(actions.getByTestId('note-save'));
+    const result = await actions.findByTestId('note-result');
+    expect(result.textContent).toBe('Note recorded by you');
+    expect(result.textContent).not.toContain('14:02');
+    expect(result.textContent).not.toMatch(/\d\d:\d\d/);
+  });
+
   const orderNote: AuditTrailEntry = { ...noteRow, id: 'n2', resource_type: 'order', resource_id: 'o1', details: { text: 'ship with the Monday run', order_number: 'W1' } };
 
   it('reads the trail newest first with the author; Save posts to the order and the new row appears first', async () => {
     getOrderTrail.mockResolvedValueOnce({ order_id: 'o1', entries: [older] }).mockResolvedValueOnce({ order_id: 'o1', entries: [orderNote, older] });
     addOrderNote.mockResolvedValue(orderNote);
-    render(<OrderTrailPanel orderId="o1" readOnly={false} />);
+    render(<ShopTimezoneForTests zone={RUNNER_ZONE}><OrderTrailPanel orderId="o1" readOnly={false} /></ShopTimezoneForTests>);
     const panel = within(await screen.findByTestId('order-trail'));
     const first = (await panel.findAllByTestId('order-trail-entry'))[0]!;
     expect(first).toHaveTextContent('release unit placed');

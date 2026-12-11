@@ -18,6 +18,7 @@ import TagEditor from '../../components/production/TagEditor';
 import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import { EMPTY_TAG_FILTER, cycleTag, passesTagFilter, tagFilterText, tagMode, tagUniverse, type TagFilter } from '../../lib/tags';
 import PageSentence from '../../components/PageSentence';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
 
 /** Board 1: every line from every channel in one list, the moment it is
  * placed. Rows come from the RGI portal's orders and the Taylor pool; PageDNA
@@ -133,20 +134,22 @@ export function lastTaylorPull(pulls: TaylorPull[]): TaylorPull | null {
   return pulls.find((p) => p.status === 'ok' || p.status === 'warning') ?? null;
 }
 
-export function arrivalText(lastPull: TaylorPull | null | undefined): string {
+export function arrivalText(lastPull: TaylorPull | null | undefined, tz: string | null): string {
   if (lastPull === undefined) return ARRIVAL_SENTENCE;
   if (lastPull === null) return `${ARRIVAL_SENTENCE} No Taylor pull yet.`;
   const n = lastPull.orders_seen;
-  return `${ARRIVAL_SENTENCE} Last pull ${receivedText(lastPull.finished_at ?? lastPull.started_at)} · ${n} order${n === 1 ? '' : 's'}.`;
+  // The shop's clock; with no zone known the time is left out.
+  const at = receivedText(lastPull.finished_at ?? lastPull.started_at, tz);
+  return `${ARRIVAL_SENTENCE} Last pull${at ? ` ${at}` : ''} · ${n} order${n === 1 ? '' : 's'}.`;
 }
 
 /** zj3d (Deploy 4, 7 Dec 2026): the tile says what the header says. Portal
  * orders arrive as placed; Taylor orders arrive when pulled, so the tile shows
  * the last pull that brought orders back, never a claim of "minutes". */
-export function lastPullTileValue(lastPull: TaylorPull | null | undefined): string {
+export function lastPullTileValue(lastPull: TaylorPull | null | undefined, tz: string | null): string {
   if (lastPull === undefined) return '—';
   if (lastPull === null) return 'none yet';
-  return receivedText(lastPull.finished_at ?? lastPull.started_at);
+  return receivedText(lastPull.finished_at ?? lastPull.started_at, tz) || '—';
 }
 
 export function lastPullTileNote(lastPull: TaylorPull | null | undefined): string {
@@ -264,6 +267,7 @@ export function rowsFromTaylor(lines: TaylorPoolLine[], now: Date): OrderRow[] {
 }
 
 export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { readOnly?: boolean } = {}) {
+  const shopTimezone = useShopTimezone();
   const [orders, setOrders] = useState<Order[]>([]);
   const [batches, setBatches] = useState<BatchSummary[]>([]);
   const [taylor, setTaylor] = useState<TaylorPoolLine[]>([]);
@@ -379,7 +383,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
           {all.length} lines · from {channels} channel{channels === 1 ? '' : 's'} · oldest {ageText(oldest)}
         </span>
         <span style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--sg-muted)' }} data-testid="arrival-sentence">
-          {arrivalText(lastPull)}
+          {arrivalText(lastPull, shopTimezone)}
         </span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
@@ -453,7 +457,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
         <Tile label="Waiting for a batch" value={String(waiting)} note={`${waitingOld} older than 2 days`} />
         <Tile label="In open batches" value={String(inOpen)} note={`${openBatches.length} batches, ${openBatches.filter((b) => b.full).length} full`} />
         <Tile label="Lines held" value={linesHeld == null ? '' : String(linesHeld)} note={linesHeld == null ? '' : linesHeld ? 'lines with an open hold' : 'nothing held'} color={linesHeld ? 'var(--sg-danger)' : undefined} />
-        <Tile label="Last Taylor pull" value={lastPullTileValue(lastPull)} note={lastPullTileNote(lastPull)} />
+        <Tile label="Last Taylor pull" value={lastPullTileValue(lastPull, shopTimezone)} note={lastPullTileNote(lastPull)} />
       </div>
       {error ? <ActionResult kind="refused">{error}</ActionResult> : null}
       {noRole ? <NoFloorRole /> : null}
@@ -489,7 +493,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
             ) : null}
             {rows.map((r) => (
               <tr key={r.id} style={r.statusKind === 'held' ? { background: 'var(--sg-danger-tint)' } : undefined}>
-                <td style={{ ...tdStyle, ...mono }}>{receivedText(r.received)}</td>
+                <td style={{ ...tdStyle, ...mono }}>{receivedText(r.received, shopTimezone)}</td>
                 <td style={{ ...tdStyle, ...(r.age > 2 * 86400 ? { color: 'var(--sg-danger)', fontWeight: 600 } : {}) }}>{ageText(r.age)}</td>
                 <td style={tdStyle}>
                   <span style={{ ...pill, ...CHANNEL_PILL[r.channel] }}>{r.channel}</span>

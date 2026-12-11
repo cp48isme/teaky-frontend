@@ -11,6 +11,7 @@ import { RECORDED_NOT_SENT, RECORD_AGAIN, WHERE_TO_TURN_ON, latestRecordedNotSen
 import type { BatchPage as BatchPageFacts, BatchPageAuditEntry } from '../../../types/batchPage';
 import type { Order } from '../../../types/order';
 import type { TaylorPoolLine, TaylorPull } from '../../../types/production';
+import { ShopTimezoneForTests } from '../../../contexts/ShopTimezoneContext';
 
 /** Demo fixes for Andrew's walk, Mon 7 Dec 2026 (dispatch 5 Dec).
  * D1: a push-out with sending off reads "Recorded, not sent", the batch badge
@@ -56,14 +57,22 @@ vi.mock('../../../api/proposals', () => ({ listProposals: vi.fn(() => Promise.re
 vi.mock('../../../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([])) }));
 vi.mock('../../../lib/roles', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../../lib/roles')>()), isShadowReader: () => false, currentUserId: () => 'u-me' }));
 
-function mountBatch() {
-  return render(
+// Shop-local dates (9 Dec 2026): these expectations were written on the test
+// runner's clock; the zone is passed so they read exactly as before.
+const RUNNER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+
+// Shop-local dates (9 Dec 2026): the page's expectations hold for any zone,
+// so a fixed one is given; null mounts with no zone, as on first load.
+function mountBatch(zone: string | null = 'America/Chicago') {
+  const page = (
     <MemoryRouter initialEntries={['/production/batches/u-101']}>
       <Routes>
         <Route path="/production/batches/:unitId" element={<BatchPage />} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  return render(zone ? <ShopTimezoneForTests zone={zone}>{page}</ShopTimezoneForTests> : page);
 }
 
 describe('D1: a push-out with sending off', () => {
@@ -80,10 +89,18 @@ describe('D1: a push-out with sending off', () => {
     const now = new Date('2026-12-05T23:00:00Z');
     const at = new Date('2026-12-05T20:02:00Z');
     const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-    expect(recordedNotSentBadge(latest!, null, now)).toBe(`Recorded, not sent · ${hhmm} · by Andrew Hanlin`);
-    expect(recordedNotSentBadge({ ...latest!, user_name: null, user_id: null }, null, now)).toMatch(/· by the system$/);
+    expect(recordedNotSentBadge(latest!, null, RUNNER_ZONE, now)).toBe(`Recorded, not sent · ${hhmm} · by Andrew Hanlin`);
+    expect(recordedNotSentBadge({ ...latest!, user_name: null, user_id: null }, null, RUNNER_ZONE, now)).toMatch(/· by the system$/);
     mountBatch();
     expect(await screen.findByTestId('recorded-not-sent')).toHaveTextContent(/^Recorded, not sent · .+ · by Andrew Hanlin$/);
+  });
+
+  it('with no zone known, the badge carries no time, never the browser\'s clock', async () => {
+    mountBatch(null);
+    const badge = await screen.findByTestId('recorded-not-sent');
+    expect(badge.textContent).toBe('Recorded, not sent · by Andrew Hanlin');
+    expect(badge.textContent).not.toMatch(/\d\d:\d\d/);
+    expect(badge.textContent).not.toMatch(/Dec/);
   });
 
   it('the batch does not read as pushed and stays pushable; its button reads "Record again (sending is off)"', async () => {
@@ -141,16 +158,16 @@ describe("D2: All Channel Orders, each row from its order's own source", () => {
     const last = lastTaylorPull(pulls);
     expect(last?.id).toBe('p2');
     expect(ARRIVAL_SENTENCE).toBe("Portal orders arrive as they're placed. Taylor orders arrive when pulled.");
-    expect(arrivalText(last)).toMatch(/^Portal orders arrive as they're placed\. Taylor orders arrive when pulled\. Last pull Nov 16 \d\d:\d\d · 316 orders\.$/);
+    expect(arrivalText(last, RUNNER_ZONE)).toMatch(/^Portal orders arrive as they're placed\. Taylor orders arrive when pulled\. Last pull Nov 16 \d\d:\d\d · 316 orders\.$/);
   });
 
   it('with no pull that brought orders back, the header says "No Taylor pull yet."', () => {
-    expect(arrivalText(lastTaylorPull([]))).toBe("Portal orders arrive as they're placed. Taylor orders arrive when pulled. No Taylor pull yet.");
-    expect(arrivalText(lastTaylorPull([{ id: 'x', trigger: 'manual', status: 'failed', started_at: '2026-11-20T10:00:00Z', finished_at: null, orders_seen: 0 }]))).toMatch(/No Taylor pull yet\.$/);
+    expect(arrivalText(lastTaylorPull([]), RUNNER_ZONE)).toBe("Portal orders arrive as they're placed. Taylor orders arrive when pulled. No Taylor pull yet.");
+    expect(arrivalText(lastTaylorPull([{ id: 'x', trigger: 'manual', status: 'failed', started_at: '2026-11-20T10:00:00Z', finished_at: null, orders_seen: 0 }]), RUNNER_ZONE)).toMatch(/No Taylor pull yet\.$/);
   });
 
   it('when the pulls cannot be read, the header claims nothing about them', () => {
-    expect(arrivalText(undefined)).toBe(ARRIVAL_SENTENCE);
+    expect(arrivalText(undefined, RUNNER_ZONE)).toBe(ARRIVAL_SENTENCE);
   });
 });
 

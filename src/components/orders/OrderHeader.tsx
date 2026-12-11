@@ -7,6 +7,8 @@ import type { OrderStatusActions } from "../../hooks/orders/useOrderStatus";
 import { batchesStandSentence, statusesOffered } from "../../lib/orderStatusRules";
 import { followsUnitsSentence, statusButtons } from "../../lib/orderShipping";
 import MarkShippedPanel from "./MarkShippedPanel";
+import { shopDateTime } from "../../lib/shopTime";
+import { useShopTimezone } from "../../contexts/ShopTimezoneContext";
 
 const STATUS_COLORS: Record<string, string> = {
   submitted: "bg-blue-100 text-blue-800",
@@ -108,6 +110,7 @@ export function OrderStatusActions({
   status,
   onShipped,
 }: Omit<Props, "release"> & { onShipped?: (order: Order) => void }) {
+  const shopTimezone = useShopTimezone();
   // F1 (6 Dec 2026): a status change never cancels; the server refuses
   // "cancelled" on the status route. Cancel Order (a reason, the void) is the
   // one path, so no status button ever offers it.
@@ -149,9 +152,10 @@ export function OrderStatusActions({
           <strong>Cancelled:</strong>{" "}
           {order.cancellation_reason || "no reason was recorded."}{" "}
           This order takes no further changes.
-          {order.cancelled_at && (
+          {/* The shop's day and clock; with no zone known, nothing. */}
+          {order.cancelled_at && shopDateTime(order.cancelled_at, shopTimezone) && (
             <span className="ml-2 text-xs text-red-600">
-              ({new Date(order.cancelled_at).toLocaleString()})
+              ({shopDateTime(order.cancelled_at, shopTimezone)})
             </span>
           )}
         </div>

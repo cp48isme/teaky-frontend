@@ -14,6 +14,7 @@ import { UNDO_SECONDS, heldSentence, wantsFlash } from '../../lib/floorFeedback'
 import PageSentence from '../../components/PageSentence';
 import { ASK_ADMIN_NEXT_STEP, RELEASE_NEXT_STEP, holdWhoWhenWhere } from '../../lib/holds';
 import { isFloorOnly, isShadowReader } from '../../lib/roles';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
 
 /** Board 3: the station view — one station per device, chosen once and
  * remembered in this browser; a scan field that takes keyboard-wedge input
@@ -212,6 +213,7 @@ export const DESK_RELEASES_OTHERS = 'Release clears the floor’s own hold; the 
 
 export default function FloorPage() {
   const floorOnly = isFloorOnly();
+  const shopTimezone = useShopTimezone();
   const [station, setStation] = useState<string>(() => remembered(STATION_KEY));
   const [person, setPerson] = useState<string>(() => remembered(PERSON_KEY));
   const [choosing, setChoosing] = useState<boolean>(() => !remembered(STATION_KEY) || !remembered(PERSON_KEY));
@@ -557,7 +559,7 @@ export default function FloorPage() {
                   </span>
                   {(card.batch_holds ?? []).map((h) => (
                     <span key={h.hold_id} data-testid="station-held-when" style={{ fontSize: 15, color: 'var(--sg-paper-line)' }}>
-                      {holdWhoWhenWhere(h)}
+                      {holdWhoWhenWhere(h, shopTimezone)}
                     </span>
                   ))}
                   {/* Fable on fe #189 (7 Dec 2026): the server refuses a release on a batch whose

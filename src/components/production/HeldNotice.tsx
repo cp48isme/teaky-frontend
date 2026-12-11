@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { clearUnitHold } from '../../api/releaseUnits';
 import { ASK_ADMIN_NEXT_STEP, RELEASE_NEXT_STEP, holdFix, holdReasonWords, holdWhat, holdWhoWhenWhere } from '../../lib/holds';
 import type { OpenHold } from '../../types/production';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
 
 /** A held batch, in words, with the way out (floor walk 4 Dec 2026, F2/F5):
  * a "Held" badge; each hold's what, who, when and step; a line hold's fix
@@ -30,6 +31,7 @@ export default function HeldNotice({
   onReleased?: () => void | Promise<void>;
   testId?: string;
 }) {
+  const shopTimezone = useShopTimezone();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -76,7 +78,7 @@ export default function HeldNotice({
               {h.reason !== 'person_hold' && holdWhat(h) !== holdReasonWords(h.reason) ? <span> ({holdReasonWords(h.reason)})</span> : null}
               <span style={{ color: 'var(--sg-muted)' }}>
                 {' · '}
-                {holdWhoWhenWhere(h)}
+                {holdWhoWhenWhere(h, shopTimezone)}
                 {h.order_ref ? ` · order ${h.order_ref}` : ''}
               </span>
               {fix ? (

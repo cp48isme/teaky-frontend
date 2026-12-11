@@ -5,6 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import BatchesPage, { markedDoneCardText } from '../BatchesPage';
 import type { BatchSummary } from '../../../types/production';
 import { serverMarkedDone, serverOpen } from '../../../__tests__/fixtures/batchState';
+import { ShopTimezoneForTests } from '../../../contexts/ShopTimezoneContext';
+
+// Shop-local dates (9 Dec 2026): these expectations were written on the test
+// runner's clock; the zone is passed so they read exactly as before.
+const RUNNER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 
 /** Rev 48.1 walk (30 Nov 2026), item 2: "Next to push" exists only in the
  * Open view; a done batch's card reads "Marked done <date> by <who>" and
@@ -29,15 +35,19 @@ vi.mock('../../../api/team', () => ({ listMembers: vi.fn(() => Promise.resolve([
 vi.mock('../../../api/organizations', () => ({ getMyOrganization: vi.fn(), getProductionShell: vi.fn(() => Promise.resolve({ organization_id: 'o', name: 'S', mark: { url: 'x', alt: 'S', source: 'shop_profile' } })) }));
 vi.mock('../../../lib/roles', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../lib/roles')>();
+
   return { ...actual, currentUserId: () => 'me', isShadowReader: () => false };
 });
 
-async function mountView(view: string) {
-  render(
+// Shop-local dates (9 Dec 2026): the card's expectation ("<n> Nov") holds
+// for a fixed zone, so one is given; null mounts with no zone, as on first load.
+async function mountView(view: string, zone: string | null = 'America/Chicago') {
+  const page = (
     <MemoryRouter>
       <BatchesPage readOnly={false} />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  render(zone ? <ShopTimezoneForTests zone={zone}>{page}</ShopTimezoneForTests> : page);
   await screen.findAllByTestId('batch-card');
   if (view !== 'working') await userEvent.selectOptions(screen.getByDisplayValue('Working set'), view);
   await waitFor(() => expect(screen.getAllByTestId('batch-card').length).toBeGreaterThan(0));
@@ -67,10 +77,19 @@ describe("a done batch's card", () => {
     expect(within(mine).queryByText(/W678797/)).toBeNull();
   });
 
+  it('with no zone known, the card says who but no day, never the browser\'s', async () => {
+    await mountView('done', null);
+    const cards = screen.getAllByTestId('batch-card');
+    const mine = cards.find((c) => within(c).getByTestId('batch-number-link').textContent === '102')!;
+    const card = within(mine).getByTestId('marked-done-card');
+    expect(card.textContent).toBe('Marked done by you');
+    expect(card.textContent).not.toMatch(/Nov|Dec|\d/);
+  });
+
   it("names a colleague by the backend's name, and says 'a colleague' without one", () => {
-    expect(markedDoneCardText({ marked_done_at: '2026-11-29T10:00:00Z', marked_done_by_id: 'other', marked_done_by_name: 'Dana' }, 'me')).toMatch(/^Marked done \d{1,2} Nov by Dana$/);
-    expect(markedDoneCardText({ marked_done_at: '2026-11-29T10:00:00Z', marked_done_by_id: 'other', marked_done_by_name: null }, 'me')).toMatch(/by a colleague$/);
-    expect(markedDoneCardText({ marked_done_at: null, marked_done_by_id: null, marked_done_by_name: null }, 'me')).toBe('');
+    expect(markedDoneCardText({ marked_done_at: '2026-11-29T10:00:00Z', marked_done_by_id: 'other', marked_done_by_name: 'Dana' }, 'me', RUNNER_ZONE)).toMatch(/^Marked done \d{1,2} Nov by Dana$/);
+    expect(markedDoneCardText({ marked_done_at: '2026-11-29T10:00:00Z', marked_done_by_id: 'other', marked_done_by_name: null }, 'me', RUNNER_ZONE)).toMatch(/by a colleague$/);
+    expect(markedDoneCardText({ marked_done_at: null, marked_done_by_id: null, marked_done_by_name: null }, 'me', RUNNER_ZONE)).toBe('');
   });
 
   it('keeps the oldest line on an open card', async () => {
