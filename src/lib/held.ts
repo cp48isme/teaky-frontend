@@ -81,11 +81,14 @@ export interface HeldRow {
 }
 
 /** The words for a Held row whose order or batch a person recorded as
- * already in DocketManager; null when nobody did. */
+ * already in DocketManager; null when nobody did. A read-only sign-in is
+ * not told who recorded it (Clayton, 9 Dec 2026, relayed by Fable; backend
+ * #467): the number alone. */
 export function inDocketManagerWords(entry: Pick<HeldQueueEntry, 'in_docketmanager'>): string | null {
   const recorded = entry.in_docketmanager;
   if (!recorded) return null;
-  return `In DocketManager as #${recorded.docket_order_number}, recorded by ${recorded.recorded_by}`;
+  const number = `In DocketManager as #${recorded.docket_order_number}`;
+  return recorded.recorded_by ? `${number}, recorded by ${recorded.recorded_by}` : number;
 }
 
 export interface HeldLists {

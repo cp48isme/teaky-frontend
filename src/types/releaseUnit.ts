@@ -139,7 +139,8 @@ export interface HeldQueueEntry {
 
 export interface DocketManagerRecorded {
   docket_order_number: string;
-  recorded_by: string;
+  /** Who recorded it; null for a read-only sign-in (backend #467). */
+  recorded_by?: string | null;
 }
 
 /** E.3 for every reason: who approved and how; the answer where the reason
