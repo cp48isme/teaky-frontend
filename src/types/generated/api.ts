@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 615e43139ca3d6c7bc05291f5494e38dc573eb819e632f62b03d3274502d70b4 · backend 1e04f491cb309f4fe2279636edf1708ba49e4f08.
+// Document sha256 59999a1481cf600683bb1e3813021fc85cca7186e2e920e9a0d6877fe500df25 · backend 949cfb48622089fdce70d96a082010f6a27ef982.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -24928,7 +24928,7 @@ export interface operations {
                 exclude_tag?: string[];
                 /** @description Only live orders without an RGI order number (the desk's view, ruling 2026-10-20) */
                 missing_rgi_number?: boolean;
-                /** @description Search (dispatch 17–18 Nov 2026, item 2): order number, channel reference (PO), RGI or Docket number, customer, ship-to name, product, or a line's or unit's scan code */
+                /** @description Search (dispatch 17–18 Nov 2026, item 2): order number, channel reference (PO), RGI or DocketManager number, customer, ship-to name, product, or a line's or unit's scan code */
                 q?: string;
                 status?: string | null;
                 /** @description Order tags (ruling 18 Nov 2026): keep orders carrying any of these; repeatable */
