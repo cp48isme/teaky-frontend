@@ -6,7 +6,7 @@ import { listBatches, listTaylorPool, listTaylorPulls } from '../../api/producti
 import { getHeldCounts, listHeldQueue } from '../../api/releaseUnits';
 import { shownBy } from '../../lib/batchState';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
-import { isTaylorStopped, reasonMeta } from '../../lib/held';
+import { isTaylorStopped, isTaylorWriteBlocked, reasonMeta, WRITE_BLOCKED_ANCHOR } from '../../lib/held';
 import ProductionSearch from '../../components/production/ProductionSearch';
 import ProductionLayout from '../../components/production/ProductionLayout';
 import ActionResult from '../../components/production/ActionResult';
@@ -52,6 +52,9 @@ export interface OrderRow {
   /** W17 (Clayton, 7 Dec 2026): Taylor's latest pull differs from what was
    * written; said in words for a person. Never applied to the order. */
   taylorDiff?: string;
+  /** Blocked-write design note (12 Dec 2026): where the status sends a person —
+   * Held's "not written" section for a Taylor row the pull could not write. */
+  statusHref?: string;
 }
 
 /** W17: "Taylor now shows quantity 7 (written 5)" for a written line whose
@@ -259,6 +262,8 @@ export function rowsFromTaylor(lines: TaylorPoolLine[], now: Date): OrderRow[] {
           ? `Held · art — ${l.art_error ?? 'missing'}`
           : 'Waiting for a batch',
     statusKind: isTaylorStopped(l) ? 'stopped' : l.canonical_state === 'blocked' || l.art_state === 'hold' ? 'held' : 'unbatched',
+    // Held lists these rows now; the status lands on their section.
+    ...(isTaylorWriteBlocked(l) ? { statusHref: `/production/held#${WRITE_BLOCKED_ANCHOR}` } : {}),
     batch: null,
     batchUnitId: null,
     orderId: null,
@@ -532,7 +537,13 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
                 <td style={{ ...tdStyle, ...mono }}>{r.slots}</td>
                 <td style={{ ...tdStyle, ...(r.stock || r.lane === 'stocked_goods' ? {} : { color: 'var(--sg-danger)' }) }}>{r.lane === 'stocked_goods' ? '—' : r.stock || 'unknown'}</td>
                 <td style={tdStyle}>
-                  <span style={{ ...pill, ...STATUS_PILL[r.statusKind] }}>{r.status}</span>
+                  {r.statusHref ? (
+                    <Link to={r.statusHref} style={{ ...pill, ...STATUS_PILL[r.statusKind], textDecoration: 'underline' }} data-testid="status-link">
+                      {r.status}
+                    </Link>
+                  ) : (
+                    <span style={{ ...pill, ...STATUS_PILL[r.statusKind] }}>{r.status}</span>
+                  )}
                   {r.taylorDiff ? (
                     <div data-testid="taylor-diff" style={{ fontSize: 12, color: 'var(--sg-danger)', marginTop: 4 }}>
                       {r.taylorDiff}
