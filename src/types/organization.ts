@@ -18,4 +18,7 @@ export interface ProductionShell {
   organization_id: string;
   name: string;
   mark: { url: string; alt: string; source: 'shop_profile' | 'portal_brand' | 'teaky' };
+  /** The shop's IANA zone (shop-local dates, 9 Dec 2026): every production
+   * screen says a stored instant's day in it, never in the browser's. */
+  shop_timezone: string;
 }

@@ -5,6 +5,11 @@ import { forbiddenWordsIn } from '../plainWords';
 import type { BatchSummary, OpenHold } from '../../types/production';
 import { serverHeld, serverOpen } from '../../__tests__/fixtures/batchState';
 
+// Shop-local dates (9 Dec 2026): these expectations were written on the test
+// runner's clock; the zone is passed so they read exactly as before.
+const RUNNER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+
 /** Floor walk 4 Dec 2026 (F2/F4/F5): holds in words, pure. */
 
 const base: OpenHold = { hold_id: 'h', reason: 'person_hold', why: 'Something', opened_by: 'Cp', opened_at: '2026-12-03T16:49:23Z', step: 'step 2 Press', line_item_id: null, order_id: null, order_ref: null };
@@ -17,8 +22,8 @@ describe('holds in words', () => {
   });
 
   it('who, when and the step', () => {
-    expect(holdWhoWhenWhere(base)).toMatch(/^held by Cp · 3 Dec \d\d:\d\d · at step 2 Press$/);
-    expect(holdWhoWhenWhere({ ...base, opened_by: null, step: null })).toMatch(/^held · 3 Dec \d\d:\d\d$/);
+    expect(holdWhoWhenWhere(base, RUNNER_ZONE)).toMatch(/^held by Cp · 3 Dec \d\d:\d\d · at step 2 Press$/);
+    expect(holdWhoWhenWhere({ ...base, opened_by: null, step: null }, RUNNER_ZONE)).toMatch(/^held · 3 Dec \d\d:\d\d$/);
   });
 
   it('a hold that waits on something says what to fix and where', () => {

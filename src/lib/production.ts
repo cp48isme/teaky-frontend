@@ -1,5 +1,7 @@
 /** Pure helpers for the production screens (day 2, 6 Nov 2026). */
 
+import { shopMonthDayTime } from './shopTime';
+
 export type SortDirection = 'asc' | 'desc';
 
 export interface SortState<K extends string> {
@@ -57,14 +59,10 @@ export function ageSeconds(iso: string, now: Date = new Date()): number {
   return Number.isNaN(t) ? 0 : Math.max(0, Math.round((now.getTime() - t) / 1000));
 }
 
-/** "Nov 5 09:12" from an ISO instant, in the browser's zone. */
-export function receivedText(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const month = d.toLocaleString('en-US', { month: 'short' });
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${month} ${d.getDate()} ${hh}:${mm}`;
+/** "Nov 5 09:12" from an ISO instant, on the shop's clock; '' with no zone
+ * known (never the browser's zone). */
+export function receivedText(iso: string, tz: string | null): string {
+  return shopMonthDayTime(iso, tz);
 }
 
 /** Slots a line takes: qty × pack ÷ cards-per-slot, never less than one. */

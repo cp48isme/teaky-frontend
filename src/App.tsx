@@ -5,6 +5,7 @@ import { PortalProvider } from './contexts/PortalContext';
 import { CartProvider } from './contexts/CartContext';
 import { PreviewProvider } from './context/PreviewContext';
 import StatusProvider from './contexts/StatusProvider';
+import { ShopTimezoneProvider } from './contexts/ShopTimezoneContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import ContentPage from './pages/ContentPage';
 import HelpPage from './pages/HelpPage';
@@ -74,6 +75,7 @@ function App() {
       <StatusProvider>
       <PreviewProvider>
         <AuthProvider>
+          <ShopTimezoneProvider>
           <ShopMismatchNotice />
           <Routes>
           <Route path="/privacy" element={<ContentPage page="privacy" />} />
@@ -420,6 +422,7 @@ function App() {
           {/* Walk t09 (20 Nov 2026): every unknown address lands on a page that says so. */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+          </ShopTimezoneProvider>
         </AuthProvider>
       </PreviewProvider>
       </StatusProvider>

@@ -13,8 +13,8 @@ let answer: () => Promise<ProductionShell>;
 const getProductionShell = vi.fn(() => answer());
 vi.mock('../../../api/organizations', () => ({ getMyOrganization: vi.fn(), getProductionShell: () => getProductionShell() }));
 
-const sandbox: ProductionShell = { organization_id: 'org-s', name: 'Teaky Sandbox (not a customer)', mark: { url: 'https://app.example/email/teaky-logo.png', alt: 'Teaky', source: 'teaky' } };
-const shop: ProductionShell = { organization_id: 'org-1', name: 'Single Source US', mark: { url: 'https://app.example/production/single-source-logo.png', alt: 'Single Source US', source: 'shop_profile' } };
+const sandbox: ProductionShell = { organization_id: 'org-s', name: 'Teaky Sandbox (not a customer)', mark: { url: 'https://app.example/email/teaky-logo.png', alt: 'Teaky', source: 'teaky' }, shop_timezone: 'America/Chicago' };
+const shop: ProductionShell = { organization_id: 'org-1', name: 'Single Source US', mark: { url: 'https://app.example/production/single-source-logo.png', alt: 'Single Source US', source: 'shop_profile' }, shop_timezone: 'America/Chicago' };
 
 function mount() {
   return render(

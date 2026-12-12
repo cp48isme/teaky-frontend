@@ -1,3 +1,4 @@
+import { shopWhen } from './shopTime';
 import type { BatchPageAuditEntry } from '../types/batchPage';
 
 /** Demo fix D1 (5 Dec 2026, L11): a push-out made while sending to
@@ -33,16 +34,11 @@ function whoDid(entry: BatchPageAuditEntry, me: string | null): string {
   return entry.user_id ? 'a person' : 'the system';
 }
 
-function when(iso: string, now: Date): string {
-  const at = new Date(iso);
-  const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-  const sameDay = at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate();
-  return sameDay ? hhmm : `${at.getDate()} ${at.toLocaleString('en-GB', { month: 'short' })} ${hhmm}`;
-}
-
-/** The badge: "Recorded, not sent · 14:02 · by Andrew Hanlin". */
-export function recordedNotSentBadge(entry: BatchPageAuditEntry, me: string | null, now: Date = new Date()): string {
-  return `Recorded, not sent · ${when(entry.timestamp, now)} · by ${whoDid(entry, me)}`;
+/** The badge: "Recorded, not sent · 14:02 · by Andrew Hanlin", the time on
+ * the shop's clock; with no zone known the time is left out. */
+export function recordedNotSentBadge(entry: BatchPageAuditEntry, me: string | null, tz: string | null, now: Date = new Date()): string {
+  const at = shopWhen(entry.timestamp, now, tz);
+  return `Recorded, not sent · ${at ? `${at} · ` : ''}by ${whoDid(entry, me)}`;
 }
 
 /** The audit trail's line for such a push-out. */

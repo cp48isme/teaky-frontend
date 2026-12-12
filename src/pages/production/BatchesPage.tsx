@@ -1,3 +1,5 @@
+import { shopDay } from '../../lib/shopTime';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMyShops } from '../../hooks/useMyShops';
 import { sessionKey } from '../../api/client';
@@ -58,12 +60,13 @@ export function SlotStrip({ used, fillable, capacity, gap = 3 }: { used: number;
 
 /** Rev 48.1 walk (30 Nov 2026), item 2: a done batch's card says who marked
  * it done and when, in place of the oldest line (which no longer matters). */
-export function markedDoneCardText(b: Pick<BatchSummary, 'marked_done_at' | 'marked_done_by_id' | 'marked_done_by_name'>, me: string | null): string {
+export function markedDoneCardText(b: Pick<BatchSummary, 'marked_done_at' | 'marked_done_by_id' | 'marked_done_by_name'>, me: string | null, tz: string | null): string {
   if (!b.marked_done_at) return '';
-  // Day before month, as the walk wrote it ("Marked done 30 Nov by Clayton"), whatever the device's locale.
-  const when = new Date(b.marked_done_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  // Day before month, as the walk wrote it ("Marked done 30 Nov by Clayton"),
+  // the shop's day; with no zone known the day is left out.
+  const day = shopDay(b.marked_done_at, tz);
   const who = me && b.marked_done_by_id === me ? 'you' : b.marked_done_by_name || 'a colleague';
-  return `Marked done ${when} by ${who}`;
+  return `Marked done ${day ? `${day} ` : ''}by ${who}`;
 }
 
 /** Fable's note (batch-state-one-answer, 7 Dec 2026): the card shows the
@@ -336,6 +339,7 @@ export { HALF_CAPACITY, HALF_SHEETS, halfBatchOffered };
 
 function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen, onPushOut, onHalfBatch, onMarkDone, onReleased }: { batch: BatchSummary; featured?: boolean; readOnly?: boolean; refusal?: string; onOpen: () => void; onPushOut: () => void; onHalfBatch?: () => void; onMarkDone?: () => void; onReleased?: () => void | Promise<void> }) {
   const state = stateText(batch);
+  const shopTimezone = useShopTimezone();
   // Deploy 5 (7 Dec 2026, batch 113): the card offers what the batch page
   // offers — the same rule (lib/batchActions) over the same two sentences,
   // which the list's rows carry (backend #414).
@@ -397,7 +401,7 @@ function BatchCard({ batch, featured = false, readOnly = false, refusal, onOpen,
         {batch.marked_done_at ? (
           <div>
             <span style={lbl}>Done</span>
-            <div style={{ fontSize: 16 }} data-testid="marked-done-card">{markedDoneCardText(batch, currentUserId())}</div>
+            <div style={{ fontSize: 16 }} data-testid="marked-done-card">{markedDoneCardText(batch, currentUserId(), shopTimezone)}</div>
           </div>
         ) : (
           <div>

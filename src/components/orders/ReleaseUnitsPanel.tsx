@@ -43,6 +43,7 @@ import {
 } from "../../lib/releaseUnitCopy";
 import { proofSummarySentence } from "../../lib/proofStatusCopy";
 import PathStrip from "../production/PathStrip";
+import { useShopTimezone } from "../../contexts/ShopTimezoneContext";
 
 interface Props {
   order: Order;
@@ -85,6 +86,7 @@ function defaultResolution(hold: ReleaseUnitHold): HoldResolution {
  * is evidence of.
  */
 export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
+  const shopTimezone = useShopTimezone();
   const [linkNumbers, setLinkNumbers] = useState<Record<string, string>>({});
   const [resolutions, setResolutions] = useState<
     Record<string, HoldResolution>
@@ -253,7 +255,7 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
   };
 
   const productionCard = (job: ReleaseUnit) => {
-    const provenance = numberProvenance(job);
+    const provenance = numberProvenance(job, shopTimezone);
     return (
       <div
         key={job.id}
@@ -338,7 +340,7 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
       {shipments.map((unit) => {
         const openHolds = unit.holds.filter((h) => !h.cleared_at);
         const clearedLoudly = unit.holds
-          .map(clearedHoldSentence)
+          .map((hold) => clearedHoldSentence(hold, shopTimezone))
           .filter(Boolean) as string[];
         const lines = unit.line_item_ids
           .map((id) => byLine.get(id))
@@ -387,7 +389,7 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
             {openHolds.length > 0 && (
               <ul className="space-y-2 text-sm">
                 {openHolds.map((hold) => {
-                  const prior = priorDecisionSentence(hold);
+                  const prior = priorDecisionSentence(hold, shopTimezone);
                   return (
                     <li key={hold.id} className="space-y-1">
                       <div>{holdSentence(hold)}</div>

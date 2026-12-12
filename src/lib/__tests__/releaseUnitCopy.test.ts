@@ -13,6 +13,11 @@ import {
   unitTitle,
 } from "../releaseUnitCopy";
 
+// Shop-local dates (9 Dec 2026): these expectations were written on the test
+// runner's clock; the zone is passed so they read exactly as before.
+const RUNNER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+
 const shipment: ReleaseUnit = {
   id: "u1",
   organization_id: "o",
@@ -147,7 +152,7 @@ describe("release unit copy (H v3)", () => {
       evidence_kind: "email",
       evidence_note: "Jeni Sharp approved by email",
     };
-    expect(clearedHoldSentence(cleared)).toMatch(
+    expect(clearedHoldSentence(cleared, RUNNER_ZONE)).toMatch(
       /^Released without a proof in Teaky — approved by email: Jeni Sharp approved by email/,
     );
     expect(
@@ -157,11 +162,11 @@ describe("release unit copy (H v3)", () => {
         cleared_at: "2026-11-02T10:00:00Z",
         cleared_how: "band_set",
         answer: "days_7_10",
-      }),
+      }, RUNNER_ZONE),
     ).toMatch(/^Lead time set to 7–10 days/);
   });
   it("offers the prior decision on the same case", () => {
-    expect(priorDecisionSentence(hold)).toBeNull();
+    expect(priorDecisionSentence(hold, RUNNER_ZONE)).toBeNull();
     expect(
       priorDecisionSentence({
         ...hold,
@@ -172,11 +177,11 @@ describe("release unit copy (H v3)", () => {
           decided_by_id: "u",
           decided_at: "2026-11-02T10:00:00Z",
         },
-      }),
+      }, RUNNER_ZONE),
     ).toMatch(/the answer was 2–5 days\.$/);
   });
   it("says what a DocketManager number is evidence of, from the reference row", () => {
-    expect(numberProvenance(production)).toBe(
+    expect(numberProvenance(production, RUNNER_ZONE)).toBe(
       "DocketManager 85999 — confirmed by DocketManager's own response.",
     );
     expect(
@@ -190,11 +195,11 @@ describe("release unit copy (H v3)", () => {
             asserted_at: "2026-11-02T10:00:00Z",
           },
         ],
-      }),
+      }, RUNNER_ZONE),
     ).toMatch(
       /recorded by a person on .*; Teaky has not confirmed it with DocketManager\./,
     );
-    expect(numberProvenance(shipment)).toBeNull();
+    expect(numberProvenance(shipment, RUNNER_ZONE)).toBeNull();
   });
   it("formats an age for the queue", () => {
     expect(formatAge(120)).toBe("2 min");

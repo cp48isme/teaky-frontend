@@ -1,6 +1,6 @@
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
-import { bannedCallRules } from './eslint.banned.js'
+import { LOCALE_ZERO_FILES, bannedCallRules, localeRatchetRules, localeZeroRules } from './eslint.banned.js'
 
 // CI runs this config alone: `npx eslint -c eslint.banned.config.js .`
 export default defineConfig([
@@ -12,6 +12,8 @@ export default defineConfig([
     // Registered, not enabled: the source has eslint-disable comments naming
     // its rules, which must resolve for the file to lint at all.
     plugins: { '@typescript-eslint': tseslint.plugin },
-    rules: bannedCallRules,
+    rules: { ...bannedCallRules, ...localeRatchetRules },
   },
+  // Shop-local dates: zero in the batch and hold helpers (an error there).
+  { files: LOCALE_ZERO_FILES, rules: localeZeroRules },
 ])
