@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import BatchPage from '../BatchPage';
 import PushOutConfirmPage from '../PushOutConfirmPage';
 import type { PushOutPreview } from '../../../types/production';
-import type { BatchPage as BatchPageFacts } from '../../../types/batchPage';
+import type { BatchPage as BatchPageFacts, ReadOnlyBatchPage } from '../../../types/batchPage';
 
 /** Clayton, 11 Dec 2026 (backend pair): a line whose Taylor art is undecided
  * still prints its earlier file; the server's one sentence shows on push-out's
@@ -38,9 +38,26 @@ const facts: BatchPageFacts = {
   audit: [],
 };
 
+// A read-only sign-in's batch page reads its own route (read-only batch page,
+// Clayton, 8 Dec 2026): the same two lines, as that route answers them.
+const readOnlyFacts: ReadOnlyBatchPage = {
+  summary: {
+    unit_id: 'u-7', batch_number: 7, scan_code: 'TK-7', stock: '120#', used: 1, capacity: 24, half: false, blanks: 23, orders: 1, lines: 2,
+    oldest_line_ref: 'W700001', oldest_line_age_seconds: 60, business_entities: [], tags: [], state_words: '', needs_attention: false,
+    path: null, empty: false, cancelled: false, marked_done_at: null, holds: [],
+  },
+  changes_refused: null,
+  push_refused: null,
+  lines: [
+    { product: 'BC', quantity: 1, pack_size: 250, order_ref: 'W700001', held: false, hold_reasons: [] },
+    { product: 'BC', quantity: 1, pack_size: 250, order_ref: 'W700001', held: false, hold_reasons: [] },
+  ],
+};
+
 vi.mock('../../../api/production', () => ({
   getPushOutPreview: vi.fn(() => Promise.resolve(preview)),
   getBatchPage: vi.fn(() => Promise.resolve(facts)),
+  getReadOnlyBatchPage: vi.fn(() => Promise.resolve(readOnlyFacts)),
   openJobTicket: vi.fn(() => Promise.resolve()),
   pushOut: vi.fn(),
   markBatchDone: vi.fn(),
