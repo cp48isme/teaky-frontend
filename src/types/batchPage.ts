@@ -14,6 +14,9 @@ export interface BatchPageLine {
   cards: number;
   lane: string | null;
   art_files: number;
+  /** Clayton, 11 Dec 2026: this line prints its earlier file while its Taylor
+   * art is undecided — the server's sentence; null otherwise. */
+  art_warning?: string | null;
 }
 
 export interface BatchPageFile {

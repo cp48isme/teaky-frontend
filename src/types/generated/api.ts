@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 379ae363dabdeb71b657e2ca49c3c1e0fab7e3ce5d26028b57406b6f07a5f472 · backend 402a191fb057446de19bfa031889b57c38a164b6.
+// Document sha256 c99f6a8004f6c55cfee6833db66cb076b89541b904087d8e842b1afc2a2cbe48 · backend 5cc42996563ec747a96cb8575e4f84bca831bfcd.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -8289,6 +8289,8 @@ export interface components {
              * @default 0
              */
             art_files: number;
+            /** Art Warning */
+            art_warning?: string | null;
             /** Cards */
             cards: number;
             /**
@@ -8894,6 +8896,8 @@ export interface components {
         BundleManifest: {
             /** Art Files */
             art_files: number;
+            /** Art Warnings */
+            art_warnings?: string[];
             /** Batch Number */
             batch_number: number;
             /** Blank Files */
@@ -16477,9 +16481,9 @@ export interface components {
             /** Kind */
             kind: string;
             /** Sha256 */
-            sha256: string;
+            sha256?: string | null;
             /** Size Bytes */
-            size_bytes: number;
+            size_bytes?: number | null;
         };
         /**
          * PushOutPreview
@@ -16488,6 +16492,8 @@ export interface components {
          *     sent (or why it cannot be built), and the state of the send switch.
          */
         PushOutPreview: {
+            /** Art Warnings */
+            art_warnings?: string[];
             /** Batch Number */
             batch_number: number;
             /** Blanks */

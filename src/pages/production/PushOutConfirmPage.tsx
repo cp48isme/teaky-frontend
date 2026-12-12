@@ -155,6 +155,13 @@ export default function PushOutConfirmPage() {
             ) : refusedNow ? (
               <div style={{ color: 'var(--sg-danger)' }} data-testid="push-out-refused">{refusedNow}</div>
             ) : null}
+            {/* Clayton, 11 Dec 2026: a line printing its earlier file while its Taylor
+                art is undecided, in the server's one sentence (art_warnings). */}
+            {(preview.art_warnings ?? []).map((warning) => (
+              <div key={warning} role="alert" style={{ color: 'var(--sg-warn)' }} data-testid="art-warning">
+                {warning}
+              </div>
+            ))}
           </div>
           <div
             role="status"
