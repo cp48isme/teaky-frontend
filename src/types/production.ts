@@ -277,6 +277,11 @@ export interface TaylorPoolLine {
   // One pool (9 Nov 2026): the canonical line this raw row became.
   line_item_id: string | null;
   order_number: string | null;
+  /** Clayton, 11 Dec 2026 (17:07): the written line's order, and whether Held
+   * offers staff's upload on this row (its art is held for a reason no pull
+   * can fix). Absent from an older backend. */
+  order_id?: string | null;
+  upload_offered?: boolean;
   canonical_state: 'pending' | 'written' | 'blocked';
   canonical_error: string | null;
   /** Backend #416 (7 Dec 2026): Taylor's own status, and what it means when

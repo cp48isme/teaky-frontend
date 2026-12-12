@@ -65,6 +65,10 @@ export interface HeldRow {
   lineItemId: string | null;
   /** A Taylor pool line held on its art: "fetch now" fetches this line's art (fix C). */
   taylorLineId: string | null;
+  /** Clayton, 11 Dec 2026 (17:07): a Taylor pool line whose art no pull can
+   * bring (the server's upload_offered) and whose line is written: staff add
+   * the art here, as line art on that order line. Absent otherwise. */
+  poolUpload?: { orderId: string; lineItemId: string } | null;
   /** The order's portal and the product's name: the suggestion's same-customer and description evidence. */
   portalId: string | null;
   description: string;
@@ -191,6 +195,7 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
       productKey: null,
       lineItemId: null,
       taylorLineId: line.id,
+      poolUpload: line.upload_offered && line.order_id && line.line_item_id ? { orderId: line.order_id, lineItemId: line.line_item_id } : null,
       portalId: null,
       description: line.product,
       path: null,
