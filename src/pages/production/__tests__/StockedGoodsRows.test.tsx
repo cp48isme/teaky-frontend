@@ -21,7 +21,7 @@ describe('stocked goods on All Channel Orders', () => {
   });
   it('a line still held for art reads as held', () => {
     const [row] = rowsFromTaylor([line({})], new Date('2026-11-20T18:00:00Z'));
-    expect(row.status).toBe('Held · art: no art URL on the line');
+    expect(row.status).toBe('Held · art — no art URL on the line');
     expect(row.statusKind).toBe('held');
   });
 });

@@ -253,7 +253,7 @@ export function rowsFromTaylor(lines: TaylorPoolLine[], now: Date): OrderRow[] {
         : l.lane === 'stocked_goods'
           ? 'Stocked goods · pick and pack'
         : l.art_state === 'hold'
-          ? `Held · art: ${l.art_error ?? 'missing'}`
+          ? `Held · art — ${l.art_error ?? 'missing'}`
           : 'Waiting for a batch',
     statusKind: isTaylorStopped(l) ? 'stopped' : l.canonical_state === 'blocked' || l.art_state === 'hold' ? 'held' : 'unbatched',
     batch: null,
