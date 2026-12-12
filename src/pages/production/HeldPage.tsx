@@ -8,6 +8,7 @@ import { clearUnitHold, getHeldCounts, listHeldQueue, splitHoldOnce } from '../.
 import HeldNotice from '../../components/production/HeldNotice';
 import PriceAnswer from '../../components/production/PriceAnswer';
 import HeldFactAnswer from '../../components/production/HeldFactAnswer';
+import PoolArtUpload from '../../components/production/PoolArtUpload';
 import { isFactReason } from '../../lib/heldFacts';
 import { parseStationDetail } from '../../lib/holds';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
@@ -54,7 +55,7 @@ function ProposeLink({ row }: { row: HeldRow }) {
   );
 }
 
-function FactRow({ row, onFetchNow, fetching, readOnly = false, onAnswered }: { row: HeldRow; onFetchNow: () => void; fetching: boolean; readOnly?: boolean; onAnswered?: () => void | Promise<void> }) {
+function FactRow({ row, onFetchNow, fetching, readOnly = false, onAnswered, onPoolArtAdded }: { row: HeldRow; onFetchNow: () => void; fetching: boolean; readOnly?: boolean; onAnswered?: () => void | Promise<void>; onPoolArtAdded?: (sentence: string) => void | Promise<void> }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr) 80px 170px', gap: 16, alignItems: 'baseline', padding: '10px 0', borderBottom: '1px solid var(--sg-surface-3)' }}>
       <div>
@@ -87,6 +88,12 @@ function FactRow({ row, onFetchNow, fetching, readOnly = false, onAnswered }: { 
       {!readOnly && row.reason === 'art_missing' && row.unitId && row.holdId && onAnswered ? (
         <div style={{ gridColumn: '1 / -1' }}>
           <HeldFactAnswer reason="art_missing" unitId={row.unitId} holdId={row.holdId} onAnswered={onAnswered} />
+        </div>
+      ) : null}
+      {/* Clayton, 11 Dec 2026 (17:07): a Taylor pool line whose art no pull can bring takes staff's file, as line art on its written order line. */}
+      {!readOnly && row.poolUpload && onPoolArtAdded ? (
+        <div style={{ gridColumn: '1 / -1' }}>
+          <PoolArtUpload orderId={row.poolUpload.orderId} lineItemId={row.poolUpload.lineItemId} onAdded={onPoolArtAdded} />
         </div>
       ) : null}
     </div>
@@ -475,6 +482,13 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
     }
   }
 
+  // Clayton, 11 Dec 2026 (17:07): staff's art on a pool row. The row leaves
+  // Held once its art is in, so the answer stays on the page, as Fetch now's does.
+  async function poolArtAdded(sentence: string) {
+    setPullNote(sentence);
+    await load();
+  }
+
   return (
     <ProductionLayout readOnly={readOnly}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
@@ -534,7 +548,7 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
           ) : null}
           <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>Nobody decides these. They clear the moment the thing arrives; the age is the only thing to watch.</div>
         </div>
-        {lists.waitingForFact.length ? lists.waitingForFact.map((row) => <FactRow key={row.key} row={row} readOnly={readOnly} fetching={busy === row.key} onFetchNow={() => fetchNow(row)} onAnswered={load} />) : <div style={{ color: 'var(--sg-muted)' }}>Nothing is waiting for a fact.</div>}
+        {lists.waitingForFact.length ? lists.waitingForFact.map((row) => <FactRow key={row.key} row={row} readOnly={readOnly} fetching={busy === row.key} onFetchNow={() => fetchNow(row)} onAnswered={load} onPoolArtAdded={poolArtAdded} />) : <div style={{ color: 'var(--sg-muted)' }}>Nothing is waiting for a fact.</div>}
       </section>
 
       <section aria-labelledby="held-decisions" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
