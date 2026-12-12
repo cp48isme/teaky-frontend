@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 1a73bd92bd86ffccb4f58c1f476547759463a70e832dbcb78ec424eab932eeca · backend 175c807872fd1792d79799a15c7ff7bba06387b7.
+// Document sha256 a8f999c244a8de7241b98d965180c0db595b06ec69d4f6e3d5e2226310fe238c · backend ccaf6c40d4387f89370f156e2d356e8b39887616.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -10714,7 +10714,7 @@ export interface components {
             /** Docket Order Number */
             docket_order_number: string;
             /** Recorded By */
-            recorded_by: string;
+            recorded_by?: string | null;
         };
         /**
          * DocketNumberButtonLabel
