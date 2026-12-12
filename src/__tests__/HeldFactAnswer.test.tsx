@@ -108,6 +108,21 @@ describe('held facts on the Held card', () => {
     expect(outcomeSentence({ holds_closed: 0, lines_still_waiting: [], lines_placed: 0, holds_opened: [], replaced: false })).toBe('Saved.');
   });
 
+  it('says a new hold’s detail once when its words already carry it', () => {
+    // The real rendering seen locally (12 Dec 2026) printed the detail twice.
+    const detail = 'line 1: size 8.500x11.000 in is neither trim nor trim+bleed (never scaled)';
+    const outcome: HeldFactOutcome = {
+      holds_closed: 0,
+      lines_still_waiting: [],
+      lines_placed: 0,
+      holds_opened: [{ reason: 'art_preflight', words: `the art failed its check (${detail})`, detail }],
+      replaced: false,
+    };
+    expect(outcomeSentence(outcome, 'Art added.')).toBe(
+      'Art added. A new hold opened: the art failed its check (line 1: size 8.500x11.000 in is neither trim nor trim+bleed (never scaled)).',
+    );
+  });
+
   it('a new hold from a failed check is said, never "closed and placed"', async () => {
     vi.spyOn(client, 'authenticatedFetch').mockResolvedValue(new Response(JSON.stringify({ unit: {}, outcome: { ...CLOSED, lines_placed: 0, holds_opened: [{ reason: 'art_preflight', words: 'the art failed its check', detail: '' }] } }), { status: 200 }));
     render(<HeldFactAnswer reason="art_missing" unitId="u1" holdId="h1" onAnswered={vi.fn()} />);
