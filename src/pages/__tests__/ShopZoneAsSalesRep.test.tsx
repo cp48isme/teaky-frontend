@@ -6,7 +6,7 @@ import { AuthProvider } from '../../contexts/AuthContext';
 import { ShopTimezoneProvider } from '../../contexts/ShopTimezoneContext';
 import { clearSession, setSession } from '../../api/client';
 import { getProductionShell } from '../../api/organizations';
-import { resetProductionShell } from '../../hooks/useProductionShell';
+import { SHELL_RETRY_DELAYS_MS, resetProductionShell } from '../../hooks/useProductionShell';
 import { shopLocale } from '../../lib/shopTime';
 
 /** Dates PR 2 (13 Dec 2026), Fable's question: does a reader who is not
@@ -71,5 +71,26 @@ describe('a sales_rep reads the shop\'s day on the Orders list', () => {
     await waitFor(() => expect(getProductionShell).toHaveBeenCalled());
     expect(await screen.findByText(shopDay)).toBeInTheDocument();
     expect(screen.queryByText(shopLocale(AT, BROWSER, 'date'))).toBeNull();
+  });
+
+  it('a shell read that fails once is tried again, and the date fills without a new sign-in', async () => {
+    vi.mocked(getProductionShell).mockRejectedValueOnce(new Error('network'));
+    const shopDay = shopLocale(AT, CHICAGO, 'date');
+    render(
+      <AuthProvider>
+        <ShopTimezoneProvider>
+          <MemoryRouter>
+            <PrinterOrdersPage />
+          </MemoryRouter>
+        </ShopTimezoneProvider>
+      </AuthProvider>,
+    );
+    expect(await screen.findByText('ORD-41BD4C83')).toBeInTheDocument();
+    // The first read failed: no date yet, and never the browser's.
+    expect(screen.queryByText(shopDay)).toBeNull();
+    expect(screen.queryByText(shopLocale(AT, BROWSER, 'date'))).toBeNull();
+    // The retry after SHELL_RETRY_DELAYS_MS[0] answers; same session, no remount.
+    expect(await screen.findByText(shopDay, {}, { timeout: SHELL_RETRY_DELAYS_MS[0] + 2000 })).toBeInTheDocument();
+    expect(vi.mocked(getProductionShell).mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 });
