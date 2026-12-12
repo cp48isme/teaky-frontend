@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 c99f6a8004f6c55cfee6833db66cb076b89541b904087d8e842b1afc2a2cbe48 · backend 5cc42996563ec747a96cb8575e4f84bca831bfcd.
+// Document sha256 c5ee4b595ddd9b89c0901e85c5676f249ec8fefc13715f67a96ba9cdf98352dd · backend 9633bdd0bce6ba4aa6866263363008082790f501.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -8316,8 +8316,14 @@ export interface components {
             pack_size: number;
             /** Product */
             product: string;
+            proof_waiting?: components["schemas"]["ProofWaitingState"] | null;
             /** Quantity */
             quantity: number;
+            /**
+             * Return To Pool Offered
+             * @default false
+             */
+            return_to_pool_offered: boolean;
         };
         /**
          * BatchState
@@ -16072,6 +16078,14 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * ProofWaitingState
+         * @description Why a line's proof hold is open, by its latest proof (Fable on #472):
+         *     a version sent and waiting for the buyer, or the buyer rejected it and
+         *     the shop owes a new one. The screens choose their words by it.
+         * @enum {string}
+         */
+        ProofWaitingState: "pending" | "rejected";
         /**
          * ProposalUnitFact
          * @description One unit the target touches, as it stood when the proposal was made.
