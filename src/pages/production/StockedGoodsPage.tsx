@@ -10,6 +10,8 @@ import { isNoFloorRole, loadFailureText } from '../../lib/productionAccess';
 import type { MarkPickedResult, StockedGoodsLine, StockedGoodsUnit } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
 import PageSentence from '../../components/PageSentence';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 /** Stocked goods end to end (dispatch 23 Nov 2026, item 1; rulings 20 Nov):
  * the pick-and-pack units — no art step, never a press run — oldest first.
@@ -70,11 +72,14 @@ export function needsShippingDefaults(refusal: string): boolean {
   return refusal.includes('the shipping row cannot be written');
 }
 
-function when(iso: string): string {
-  return new Date(iso).toLocaleString('en-US');
+/** "Picked 12/8/2026, 9:44:00 PM by you": the instant in the shop's zone;
+ * with no zone, "Picked by you". */
+function pickedText(iso: string, tz: string | null, byYou: boolean): string {
+  return ['Picked', shopLocale(iso, tz, 'dateTime', 'en-US'), byYou ? 'by you' : ''].filter(Boolean).join(' ');
 }
 
 export default function StockedGoodsPage({ readOnly = isShadowReader() }: { readOnly?: boolean } = {}) {
+  const shopTimezone = useShopTimezone();
   const [units, setUnits] = useState<StockedGoodsUnit[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [noRole, setNoRole] = useState(false);
@@ -207,7 +212,7 @@ export default function StockedGoodsPage({ readOnly = isShadowReader() }: { read
                 <span style={{ ...pill, background: '#fbf1d9', color: '#7a5a12' }} data-testid="mixed-po">mixed PO · ships separately</span>
               ) : null}
               <span style={{ marginLeft: 'auto', ...pill, ...(u.picked_at ? { background: '#e6f3ee', color: '#2e5c1f' } : { background: '#e9ebef', color: '#3f4854' }) }} data-testid="picked-badge">
-                {u.picked_at ? `Picked ${when(u.picked_at)}${pickedByYou ? ' by you' : ''}` : 'To pick'}
+                {u.picked_at ? pickedText(u.picked_at, shopTimezone, pickedByYou) : 'To pick'}
               </span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="pick-lines">

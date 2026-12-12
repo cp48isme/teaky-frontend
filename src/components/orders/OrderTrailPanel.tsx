@@ -3,6 +3,8 @@ import NoteButton from '../production/NoteButton';
 import { addOrderNote, getOrderTrail } from '../../api/notes';
 import { isShadowReader } from '../../lib/roles';
 import type { AuditTrailEntry } from '../../types/notes';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 /** The order's trail (backend #339, `GET /orders/{id}/audit`): the order's
  * own rows and its units' rows, newest first, each with the author's name —
@@ -26,6 +28,7 @@ export function trailText(entry: AuditTrailEntry): string {
 export default function OrderTrailPanel({ orderId, readOnly = isShadowReader() }: { orderId: string; readOnly?: boolean }) {
   const [entries, setEntries] = useState<AuditTrailEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const shopTimezone = useShopTimezone();
 
   const load = useCallback(async () => {
     try {
@@ -55,7 +58,7 @@ export default function OrderTrailPanel({ orderId, readOnly = isShadowReader() }
           <ol className="grid gap-2 text-sm">
             {entries.map((entry) => (
               <li key={entry.id} data-testid="order-trail-entry" className="flex flex-wrap items-baseline gap-3">
-                <span className="whitespace-nowrap font-mono text-xs text-gray-500">{new Date(entry.timestamp).toLocaleString('en-US')}</span>
+                <span className="whitespace-nowrap font-mono text-xs text-gray-500">{shopLocale(entry.timestamp, shopTimezone, 'dateTime', 'en-US')}</span>
                 <span>{trailText(entry)}</span>
                 <span className="text-gray-500" data-testid="order-trail-author">— {entry.author_name}</span>
               </li>

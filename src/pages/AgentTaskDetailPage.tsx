@@ -16,6 +16,8 @@ import type { Message } from '../types/message';
 import Spinner from '../components/ui/Spinner';
 import Breadcrumbs from '../components/ui/Breadcrumbs';
 import { useAction } from '../hooks/useAction';
+import { useShopTimezone } from '../contexts/ShopTimezoneContext';
+import { shopLocale } from '../lib/shopTime';
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
@@ -30,6 +32,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function AgentTaskDetailPage() {
   const { taskId } = useParams<{ taskId: string }>();
+  const shopTimezone = useShopTimezone();
   const [task, setTask] = useState<AgentTask | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -337,7 +340,7 @@ export default function AgentTaskDetailPage() {
             <div className="flex justify-between">
               <dt className="text-gray-500">Created</dt>
               <dd className="text-gray-900">
-                {new Date(task.created_at).toLocaleString()}
+                {shopLocale(task.created_at, shopTimezone, 'dateTime')}
               </dd>
             </div>
             {task.escalation_reason && (
@@ -418,7 +421,7 @@ export default function AgentTaskDetailPage() {
                       msg.direction === 'outbound' ? 'text-white/60' : 'text-gray-400'
                     }`}
                   >
-                    {new Date(msg.created_at).toLocaleTimeString()}
+                    {shopLocale(msg.created_at, shopTimezone, 'time')}
                   </p>
                 </div>
               </div>

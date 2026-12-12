@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { listPortals } from '../api/portals';
 import type { Portal } from '../types/portal';
 import Spinner from '../components/ui/Spinner';
+import { useShopTimezone } from '../contexts/ShopTimezoneContext';
+import { shopLocale } from '../lib/shopTime';
 
 const STATUS_COLORS: Record<string, string> = {
   active: 'bg-green-100 text-green-800',
@@ -14,6 +16,7 @@ const STATUS_COLORS: Record<string, string> = {
 export default function PortalsListPage() {
   const [portals, setPortals] = useState<Portal[]>([]);
   const [loading, setLoading] = useState(true);
+  const shopTimezone = useShopTimezone();
 
   useEffect(() => {
     listPortals()
@@ -89,7 +92,7 @@ export default function PortalsListPage() {
               <div className="mt-3 flex items-center gap-3 text-xs text-gray-400">
                 <span>{portal.type}</span>
                 <span>&middot;</span>
-                <span>Created {new Date(portal.created_at).toLocaleDateString()}</span>
+                <span>Created {shopLocale(portal.created_at, shopTimezone, 'date')}</span>
                 {portal.is_template && portal.duplication_count > 0 && (
                   <>
                     <span>&middot;</span>

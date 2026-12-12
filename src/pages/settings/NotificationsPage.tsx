@@ -8,6 +8,8 @@ import {
 } from '../../api/notifications';
 import type { Notification, NotificationPreference } from '../../types/notification';
 import Spinner from '../../components/ui/Spinner';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 const EVENT_LABELS: Record<string, string> = {
   order_placed: 'Order Placed',
@@ -27,6 +29,7 @@ const EVENT_LABELS: Record<string, string> = {
 };
 
 export default function NotificationsPage() {
+  const shopTimezone = useShopTimezone();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [showUnreadOnly, setShowUnreadOnly] = useState(false);
@@ -174,7 +177,7 @@ export default function NotificationsPage() {
                       </div>
                       <p className="mt-1 text-sm text-gray-600">{n.message}</p>
                       <p className="mt-1 text-xs text-gray-400">
-                        {new Date(n.created_at).toLocaleString()}
+                        {shopLocale(n.created_at, shopTimezone, 'dateTime')}
                       </p>
                     </div>
                     {!n.read_at && (

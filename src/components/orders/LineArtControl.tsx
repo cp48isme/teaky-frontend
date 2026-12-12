@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { changeLineArt } from '../../api/lineArt';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 import { lineArtSentence } from '../../lib/lineArt';
 import { canActOnProduction, currentRoles } from '../../lib/roles';
 import type { LineItem } from '../../types/order';
@@ -31,6 +33,7 @@ export default function LineArtControl({
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
+  const shopTimezone = useShopTimezone();
   if (!change) return null;
   const mayAct = canActOnProduction(roles) && !cancelled;
   const history = change.history ?? [];
@@ -99,7 +102,7 @@ export default function LineArtControl({
           <ul className="mt-1 space-y-1">
             {history.map((entry, i) => (
               <li key={`${entry.at}-${i}`}>
-                {new Date(entry.at).toLocaleString()} · {entry.by_name || 'someone'}
+                {[shopLocale(entry.at, shopTimezone, 'dateTime'), entry.by_name || 'someone'].filter(Boolean).join(' · ')}
                 {entry.reason ? ` · ${entry.reason}` : ''}
                 {entry.before_url ? (
                   <>

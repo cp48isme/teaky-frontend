@@ -27,6 +27,8 @@ import type { QuickBooksStatus } from '../../types/quickbooks';
 import Spinner from '../../components/ui/Spinner';
 import { currentOrganizationId, docketWebhookUrl } from '../../lib/roles';
 import { resolveAutoPushForProvider } from '../../lib/autoPush';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 const MIS_PROVIDERS = [
   { value: '', label: 'None' },
@@ -49,6 +51,7 @@ const TEAKY_STATUSES = [
 ];
 
 export default function IntegrationsPage() {
+  const shopTimezone = useShopTimezone();
   const [settings, setSettings] = useState<MISSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -702,7 +705,7 @@ export default function IntegrationsPage() {
                     {syncLog.map((entry) => (
                       <tr key={entry.id}>
                         <td className="px-3 py-2 text-xs text-gray-500 whitespace-nowrap">
-                          {new Date(entry.created_at).toLocaleString()}
+                          {shopLocale(entry.created_at, shopTimezone, 'dateTime')}
                         </td>
                         <td className="px-3 py-2 text-xs text-gray-900">{entry.action}</td>
                         <td className="px-3 py-2 text-xs text-gray-500">{entry.entity_type}</td>
@@ -753,7 +756,7 @@ export default function IntegrationsPage() {
 
           {qbStatus?.connected && qbStatus.connected_at && (
             <p className="text-xs text-gray-500">
-              Connected since: {new Date(qbStatus.connected_at).toLocaleDateString()}
+              Connected since: {shopLocale(qbStatus.connected_at, shopTimezone, 'date')}
             </p>
           )}
 

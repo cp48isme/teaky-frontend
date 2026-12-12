@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { listAgentTasks, getAgentMetrics } from '../api/agentTasks';
 import type { AgentTask, AgentControlMetrics } from '../types/agent';
 import Spinner from '../components/ui/Spinner';
+import { useShopTimezone } from '../contexts/ShopTimezoneContext';
+import { shopLocale } from '../lib/shopTime';
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
@@ -28,6 +30,7 @@ const STATUS_OPTIONS = [
 
 export default function AgentControlCenterPage() {
   const navigate = useNavigate();
+  const shopTimezone = useShopTimezone();
   const [tasks, setTasks] = useState<AgentTask[]>([]);
   const [metrics, setMetrics] = useState<AgentControlMetrics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -203,7 +206,7 @@ export default function AgentControlCenterPage() {
                       : '—'}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-500">
-                    {new Date(task.created_at).toLocaleString()}
+                    {shopLocale(task.created_at, shopTimezone, 'dateTime')}
                   </td>
                 </tr>
               ))}

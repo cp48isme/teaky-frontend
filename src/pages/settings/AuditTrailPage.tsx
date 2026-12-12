@@ -3,8 +3,11 @@ import { searchAuditTrail, getExportUrl } from '../../api/audit';
 import type { AuditLogEntry, AuditLogPage, AuditSearchParams } from '../../types/audit';
 import Spinner from '../../components/ui/Spinner';
 import { holdAuditWords } from '../../lib/holds';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 export default function AuditTrailPage() {
+  const shopTimezone = useShopTimezone();
   const [data, setData] = useState<AuditLogPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<AuditSearchParams>({
@@ -169,7 +172,7 @@ export default function AuditTrailPage() {
                 {data.items.map((entry: AuditLogEntry) => (
                   <tr key={entry.id} className="hover:bg-gray-50">
                     <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-500">
-                      {new Date(entry.timestamp).toLocaleString()}
+                      {shopLocale(entry.timestamp, shopTimezone, 'dateTime')}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <span className="inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">

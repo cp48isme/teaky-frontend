@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { apiRequest } from '../api/client';
 import type { Message } from '../types/message';
 import Spinner from '../components/ui/Spinner';
+import { useShopTimezone } from '../contexts/ShopTimezoneContext';
+import { shopLocale } from '../lib/shopTime';
 
 const CHANNEL_COLORS: Record<string, string> = {
   email: 'bg-blue-100 text-blue-800',
@@ -31,19 +33,19 @@ function getSubjectPreview(body: string): string {
   return firstLine.length > 80 ? firstLine.slice(0, 80) + '...' : firstLine;
 }
 
-function formatTimestamp(dateStr: string): string {
+function formatTimestamp(dateStr: string, tz: string | null): string {
   const date = new Date(dateStr);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffHrs = diffMs / (1000 * 60 * 60);
 
   if (diffHrs < 24) {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return shopLocale(dateStr, tz, 'time', [], { hour: '2-digit', minute: '2-digit' });
   }
   if (diffHrs < 168) {
-    return date.toLocaleDateString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    return shopLocale(dateStr, tz, 'date', [], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   }
-  return date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+  return shopLocale(dateStr, tz, 'date', [], { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 export default function MessageCenterPage() {
@@ -51,6 +53,7 @@ export default function MessageCenterPage() {
   const [loading, setLoading] = useState(true);
   const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
   const [channelFilter, setChannelFilter] = useState('');
+  const shopTimezone = useShopTimezone();
 
   useEffect(() => {
     const params = channelFilter ? `?channel=${encodeURIComponent(channelFilter)}` : '';
@@ -115,7 +118,7 @@ export default function MessageCenterPage() {
                         : getRecipientDisplay(message)}
                     </p>
                     <span className="ml-2 shrink-0 text-xs text-gray-400">
-                      {formatTimestamp(message.created_at)}
+                      {formatTimestamp(message.created_at, shopTimezone)}
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-gray-500 truncate">
@@ -166,7 +169,7 @@ export default function MessageCenterPage() {
                       {selectedMessage.channel}
                     </span>
                     <p className="mt-1 text-xs text-gray-400">
-                      {new Date(selectedMessage.created_at).toLocaleString()}
+                      {shopLocale(selectedMessage.created_at, shopTimezone, 'dateTime')}
                     </p>
                   </div>
                 </div>

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import StockedGoodsPage, { packText, piecesText, refusalText } from '../StockedGoodsPage';
 import { ApiError } from '../../../api/client';
 import { resetProductionShell } from '../../../hooks/useProductionShell';
+import { ShopTimezoneForTests } from '../../../contexts/ShopTimezoneContext';
 import type { MarkPickedResult, StockedGoodsUnit } from '../../../types/production';
 
 /** Walk C2 (26 Nov 2026): the pick lines are the most legible thing on the
@@ -43,12 +44,15 @@ vi.mock('../../../api/production', () => ({
 vi.mock('../../../api/organizations', () => ({ getMyOrganization: vi.fn(() => Promise.resolve(null)), getProductionShell: vi.fn(() => Promise.resolve({ organization_id: 'o', name: 'Single Source US', mark: { url: 'https://app.example/logo.png', alt: 'Single Source US', source: 'shop_profile' } })) }));
 vi.mock('../../../hooks/useSelfServeOnboarding', () => ({ useSelfServeOnboarding: () => ({ selfServe: false }) }));
 
-function renderPage() {
-  return render(
+// Dates PR 2 (13 Dec 2026): the picked time is said in the shop's zone, so a
+// test that reads it gives the page one.
+function renderPage(shopZone?: string) {
+  const page = (
     <MemoryRouter>
       <StockedGoodsPage readOnly={false} />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  return render(shopZone ? <ShopTimezoneForTests zone={shopZone}>{page}</ShopTimezoneForTests> : page);
 }
 
 /** The two-step answer: the plan echoes the unit; the confirm returns it picked with the row written. */
@@ -128,7 +132,7 @@ describe('the stocked goods card', () => {
 
   it('after the confirm the result renders in place on the card: picked by you, the row as a file, no undo', async () => {
     answerBothSteps(waiting);
-    renderPage();
+    renderPage('America/Chicago');
     const card = await screen.findByTestId('stocked-unit-u-1');
     await userEvent.click(within(card).getByTestId('mark-picked'));
     await userEvent.click(within(await screen.findByTestId('mark-picked-dialog')).getByTestId('mark-picked-confirm'));

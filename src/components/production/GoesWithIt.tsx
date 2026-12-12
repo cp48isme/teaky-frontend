@@ -4,6 +4,8 @@ import { openJobTicket } from '../../api/production';
 import { colors } from './ProductionLayout';
 import ActionResult from './ActionResult';
 import type { BatchPage as BatchPageFacts, BatchPageFile } from '../../types/batchPage';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 /** "What goes with it" — the job ticket with its button, the imposed sheet,
  * the art count with its link — read from the batch page
@@ -98,9 +100,11 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function FileText({ file }: { file: BatchPageFile }) {
+  const shopTimezone = useShopTimezone();
+  const generated = shopLocale(file.generated_at, shopTimezone, 'dateTime', 'en-US');
   return (
     <span>
-      <span style={mono}>{file.filename}</span> <span style={{ color: 'var(--sg-muted)' }}>· {(file.size_bytes / 1024).toFixed(1)} KB · {new Date(file.generated_at).toLocaleString('en-US')}</span>
+      <span style={mono}>{file.filename}</span> <span style={{ color: 'var(--sg-muted)' }}>· {(file.size_bytes / 1024).toFixed(1)} KB{generated ? ` · ${generated}` : ''}</span>
     </span>
   );
 }

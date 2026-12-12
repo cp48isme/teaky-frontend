@@ -13,6 +13,8 @@ import type { TeamMember, Invitation } from '../../types/team';
 import { useAction } from '../../hooks/useAction';
 import { roleLabel, STAFF_ROLE_GETS } from '../../lib/roles';
 import Spinner from '../../components/ui/Spinner';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 // Role words come from the one shared map (walk C5, 26 Nov 2026).
 /** M3 (usability read #6, 5 Dec 2026): what each role actually gets, the
@@ -31,6 +33,7 @@ Object.assign(ROLE_GETS, STAFF_ROLE_GETS);
 const ROLE_OPTIONS = ['floor_worker', 'order_desk', 'printer_admin', 'store_creator', 'sales_rep', 'sales_team_lead', 'billing_contact', 'portal_admin', 'sub_portal_admin'].map((value) => ({ value, label: roleLabel(value) }));
 
 export default function TeamPage() {
+  const shopTimezone = useShopTimezone();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -193,7 +196,7 @@ export default function TeamPage() {
                   <p className="text-sm font-medium text-gray-900">{inv.invited_email}</p>
                   <p className="text-xs text-gray-500">
                     Role: {roleLabel(inv.role)} &middot; Expires{' '}
-                    {new Date(inv.expires_at).toLocaleDateString()}
+                    {shopLocale(inv.expires_at, shopTimezone, 'date')}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -232,7 +235,7 @@ export default function TeamPage() {
                   <p className="text-sm font-medium text-gray-700">{inv.invited_email}</p>
                   <p className="text-xs text-gray-500">
                     Role: {roleLabel(inv.role)} &middot; Expired{' '}
-                    {new Date(inv.expires_at).toLocaleDateString()}
+                    {shopLocale(inv.expires_at, shopTimezone, 'date')}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">

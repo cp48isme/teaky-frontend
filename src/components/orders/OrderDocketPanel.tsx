@@ -1,6 +1,8 @@
 import type { OrderSyncStatus } from "../../types/mis";
 import type { ReleaseDescription } from "../../lib/releaseCopy";
 import type { SyncDescription } from "../../lib/misSyncCopy";
+import { useShopTimezone } from "../../contexts/ShopTimezoneContext";
+import { shopLocale } from "../../lib/shopTime";
 
 interface Props {
   syncStatus: OrderSyncStatus | null;
@@ -21,6 +23,7 @@ export default function OrderDocketPanel({
   pushing,
   onPush,
 }: Props) {
+  const shopTimezone = useShopTimezone();
   if (!syncStatus) return null;
   return (
     <div className="rounded-lg border bg-white p-4 space-y-3">
@@ -41,7 +44,7 @@ export default function OrderDocketPanel({
       {sync.next && <p className="text-sm text-gray-700">{sync.next}</p>}
       <p className="text-xs text-gray-500">
         {syncStatus.last_sync_at
-          ? `Last attempt ${new Date(syncStatus.last_sync_at).toLocaleString()}`
+          ? ["Last attempt", shopLocale(syncStatus.last_sync_at, shopTimezone, "dateTime")].filter(Boolean).join(" ")
           : "No attempt yet"}
         {syncStatus.dm_order_id && ` · DocketManager #${syncStatus.dm_order_id}`}
       </p>

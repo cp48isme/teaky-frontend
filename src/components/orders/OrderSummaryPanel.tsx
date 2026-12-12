@@ -1,5 +1,7 @@
 import type { Order } from "../../types/order";
 import { formatNeededBy } from "../../lib/neededBy";
+import { useShopTimezone } from "../../contexts/ShopTimezoneContext";
+import { shopLocale } from "../../lib/shopTime";
 
 interface Props {
   order: Order;
@@ -9,6 +11,7 @@ interface Props {
 
 /** Order: who, where, PO (13 Oct 2026) — the split, review 19 Nov 2026. */
 export default function OrderSummaryPanel({ order, portalName, placedBy }: Props) {
+  const shopTimezone = useShopTimezone();
   return (
     <div className="rounded-lg border bg-white p-4">
       <h3 className="font-medium text-gray-900">Order</h3>
@@ -28,7 +31,7 @@ export default function OrderSummaryPanel({ order, portalName, placedBy }: Props
         </dd>
         <dt className="text-gray-500">Placed</dt>
         <dd className="text-gray-900">
-          {new Date(order.placed_at).toLocaleString()}
+          {shopLocale(order.placed_at, shopTimezone, "dateTime") || "—"}
         </dd>
       </dl>
     </div>
