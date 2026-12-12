@@ -52,12 +52,15 @@ function lineList(ns: number[]): string {
 
 /** The sentence after an answer: no more than the server says happened. A
  * new hold (a file that failed its check) comes first; then lines still
- * waiting; then closed and placed, or closed and waiting for its next step. */
+ * waiting; then closed and placed, or closed and waiting for its next step.
+ * The detail is said once: hold words that already carry it (the server's
+ * "the art failed its check (line 1: …)") get nothing appended. */
 export function outcomeSentence(outcome: HeldFactOutcome, saved = 'Saved.'): string {
   const lead = outcome.replaced ? `${saved} The earlier file is kept.` : saved;
   if (outcome.holds_opened.length) {
     const [first] = outcome.holds_opened;
-    return `${lead} A new hold opened: ${first.words}${first.detail ? ` (${first.detail})` : ''}.`;
+    const detail = first.detail && !first.words.includes(first.detail) ? ` (${first.detail})` : '';
+    return `${lead} A new hold opened: ${first.words}${detail}.`;
   }
   if (outcome.lines_still_waiting.length) {
     return `${lead} The hold stays open: ${lineList(outcome.lines_still_waiting)} still ${outcome.lines_still_waiting.length > 1 ? 'need' : 'needs'} it.`;
