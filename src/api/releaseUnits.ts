@@ -102,3 +102,17 @@ export async function cancelHeldUnits(
     body: JSON.stringify({ reason }),
   });
 }
+
+/** S2 (role spec §2): the floor's own Release of a hold a station placed,
+ * with a note. Never runs the placer, never pushes; any other hold is refused
+ * (409: the order desk releases it). */
+export async function releaseStationHold(
+  unitId: string,
+  holdId: string,
+  body: { note: string; scanned_by: string; station: string },
+): Promise<{ unit_id: string; hold_id: string; cleared_at: string; floor_release: boolean }> {
+  return apiRequest(`/release-units/${unitId}/station-holds/${holdId}/release`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}

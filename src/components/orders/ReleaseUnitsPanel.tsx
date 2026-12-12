@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { reasonMeta } from "../../lib/held";
 import { holdFix } from "../../lib/holds";
+import { isDeskOnly } from "../../lib/roles";
 
 /** S3 (5 Dec 2026; re-scoped 6 Dec 2026, Clayton's ruling, option (b), backend
  * #395): the holds a note alone never clears; the fact clears them. Only the
@@ -432,7 +433,8 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
           </div>
         );
       })}
-      {heldUnfrozen.length > 0 && liveShipments.length > heldUnfrozen.length && (
+      {/* S2 F2: cancelling held groups is Admin's (order:cancel), hidden for Desk. */}
+      {!isDeskOnly() && heldUnfrozen.length > 0 && liveShipments.length > heldUnfrozen.length && (
         <div className="flex flex-wrap items-end gap-2 rounded-lg border border-gray-300 p-3">
           <div className="grow">
             <label className="block text-xs font-medium">

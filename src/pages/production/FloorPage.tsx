@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import NotePlacedLines from '../../components/production/NotePlacedLines';
 import { ApiError } from '../../api/client';
 import { getStationView, holdFromStation, listStationScans, resolveBarcode, scanArrived, scanDone, undoScan } from '../../api/production';
-import { clearUnitHold } from '../../api/releaseUnits';
+import { clearUnitHold, releaseStationHold } from '../../api/releaseUnits';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import CameraScan from '../../components/production/CameraScan';
 import { alreadyHeldSentence } from '../../components/production/DeskHold';
@@ -13,7 +13,7 @@ import { lineHoldSentence, reasonMeta } from '../../lib/held';
 import { UNDO_SECONDS, heldSentence, wantsFlash } from '../../lib/floorFeedback';
 import PageSentence from '../../components/PageSentence';
 import { ASK_ADMIN_NEXT_STEP, RELEASE_NEXT_STEP, holdWhoWhenWhere } from '../../lib/holds';
-import { isShadowReader } from '../../lib/roles';
+import { isFloorOnly, isShadowReader } from '../../lib/roles';
 
 /** Board 3: the station view — one station per device, chosen once and
  * remembered in this browser; a scan field that takes keyboard-wedge input
@@ -206,7 +206,12 @@ function stepPill(step: RouteStep): React.CSSProperties {
   return { ...base, background: 'var(--sg-paper)', color: 'var(--sg-paper-muted)' };
 }
 
+/** S2 (role spec §2): what a Floor user reads for a hold the floor did not place. */
+export const DESK_RELEASES = 'This hold was not placed on the floor; the order desk releases it.';
+export const DESK_RELEASES_OTHERS = 'Release clears the floor’s own hold; the order desk releases the others.';
+
 export default function FloorPage() {
+  const floorOnly = isFloorOnly();
   const [station, setStation] = useState<string>(() => remembered(STATION_KEY));
   const [person, setPerson] = useState<string>(() => remembered(PERSON_KEY));
   const [choosing, setChoosing] = useState<boolean>(() => !remembered(STATION_KEY) || !remembered(PERSON_KEY));
@@ -378,13 +383,20 @@ export default function FloorPage() {
   }
 
   async function release() {
-    const holds = card?.batch_holds ?? [];
+    // S2 (role spec §2): a hold placed on the floor is released through the
+    // floor's own route; any other hold only by the desk (a Floor user is not
+    // offered it).
+    const holds = (card?.batch_holds ?? []).filter((h) => h.from_station || !floorOnly);
     if (!card || !holds.length || releaseNote.trim().length < 3) return;
     setBusy(true);
     try {
       for (const h of holds) {
         // A floor Release clears the hold only: no placer run, no auto-push (ruling 5 Dec 2026).
-        await clearUnitHold(card.unit_id, h.hold_id, { evidence_kind: 'in_person', evidence_note: `${releaseNote.trim()} (${person}${station ? ` at ${station}` : ''})`, from_floor: true });
+        if (h.from_station) {
+          await releaseStationHold(card.unit_id, h.hold_id, { note: releaseNote.trim(), scanned_by: person, station });
+        } else {
+          await clearUnitHold(card.unit_id, h.hold_id, { evidence_kind: 'in_person', evidence_note: `${releaseNote.trim()} (${person}${station ? ` at ${station}` : ''})`, from_floor: true });
+        }
       }
       setLast({ outcome: 'released', sentence: `Batch ${card.batch_number} released · ${clockTime()} · ${person} — “${releaseNote.trim()}”` });
       setReleaseNote('');
@@ -552,10 +564,13 @@ export default function FloorPage() {
                       every order is cancelled, so neither the next step nor the form shows. */}
                   {!card.all_lines_cancelled ? (
                   <span data-testid="station-held-next" style={{ fontSize: 15 }}>
-                    {isShadowReader() ? ASK_ADMIN_NEXT_STEP : RELEASE_NEXT_STEP}
+                    {isShadowReader() ? ASK_ADMIN_NEXT_STEP : floorOnly && !(card.batch_holds ?? []).some((h) => h.from_station) ? DESK_RELEASES : RELEASE_NEXT_STEP}
                   </span>
                   ) : null}
-                  {!isShadowReader() && !card.all_lines_cancelled ? (
+                  {!card.all_lines_cancelled && floorOnly && (card.batch_holds ?? []).some((h) => !h.from_station) && (card.batch_holds ?? []).some((h) => h.from_station) ? (
+                    <span data-testid="station-held-desk" style={{ fontSize: 15 }}>{DESK_RELEASES_OTHERS}</span>
+                  ) : null}
+                  {!isShadowReader() && !card.all_lines_cancelled && (!floorOnly || (card.batch_holds ?? []).some((h) => h.from_station)) ? (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                     <input aria-label="Release note" value={releaseNote} onChange={(e) => setReleaseNote(e.target.value)} placeholder="What was done (shows with your name)" style={{ flex: '1 1 260px', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--sg-muted-2)', background: 'var(--sg-ink)', color: 'var(--sg-paper)', font: 'inherit', minHeight: 44 }} />
                     <button type="button" data-testid="station-release" onClick={() => release().catch(() => undefined)} disabled={busy || releaseNote.trim().length < 3 || !(card.batch_holds ?? []).length} style={{ ...quiet, width: narrow ? '100%' : undefined }}>

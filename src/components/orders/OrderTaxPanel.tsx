@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { settleOrderTax } from "../../api/orders";
-import { canAnswerMoney } from "../../lib/roles";
+import { canSettleTax } from "../../lib/roles";
 import type { Order, TaxSettlementWay } from "../../types/order";
 
 /** Clayton, 7 Dec 2026 16:05: "a 'tax could not be calculated' hold clears
@@ -33,11 +33,12 @@ export function taxAmount(typed: string): string | null {
 export default function OrderTaxPanel({
   order,
   onChanged,
-  canSettle = canAnswerMoney(),
+  canSettle = canSettleTax(),
 }: {
   order: Pick<Order, "id" | "release_units">;
   onChanged: () => void;
-  /** Fable on #425: the server takes pricing:answer; others read only. */
+  /** The server takes tax:settle (S2, Clayton's word 8 Dec 2026: the
+   * admin's, never the desk's); others read only. */
   canSettle?: boolean;
 }) {
   const [way, setWay] = useState<TaxSettlementWay | null>(null);

@@ -2,6 +2,7 @@ import type { Order } from "../../types/order";
 import RequiredHint from '../ui/RequiredHint';
 import type { ReleaseDescription } from "../../lib/releaseCopy";
 import Breadcrumbs from "../ui/Breadcrumbs";
+import { isDeskOnly } from "../../lib/roles";
 import type { OrderStatusActions } from "../../hooks/orders/useOrderStatus";
 import { batchesStandSentence, statusesOffered } from "../../lib/orderStatusRules";
 import { followsUnitsSentence, statusButtons } from "../../lib/orderShipping";
@@ -180,7 +181,8 @@ export function OrderStatusActions({
           </button>
         ))}
         {onShipped && <MarkShippedPanel order={order} onShipped={onShipped} />}
-        {CANCELLABLE.has(order.status) && (
+        {/* S2 (role spec FLAG 5): the desk corrects through Void; Cancel is the admin's (order:cancel). */}
+        {CANCELLABLE.has(order.status) && !isDeskOnly() && (
           <button
             onClick={() => setShowCancelModal(true)}
             className="rounded-md border border-red-300 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"

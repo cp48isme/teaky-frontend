@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import AccountMenu from './AccountMenu';
 import { useNotifications } from '../../hooks/useNotifications';
 import NotificationBell from './NotificationBell';
@@ -8,10 +8,19 @@ import Sidebar from './Sidebar';
 import LimiterDegradedBanner from './LimiterDegradedBanner';
 import { useLoginLimiterStatus } from '../../hooks/useLoginLimiterStatus';
 import { useFloorOffered } from '../../hooks/useFloorOffered';
-import { PRODUCTION_LANDING } from '../../lib/roles';
+import { FLOOR_LANDING, PRODUCTION_LANDING, isFloorOnly } from '../../lib/roles';
 import HelpLink from './HelpLink';
 
+/** S2 (Clayton, 6 Dec 2026; Fable's read of fe #185): a Floor-only user who
+ * types an admin address (/dashboard, /settings/team, /quotes …) lands on the
+ * floor, as the production shell already does, instead of a refused page.
+ * The server refuses the data either way; this is the screen. */
 export default function AppLayout({ children }: { children: ReactNode }) {
+  if (isFloorOnly()) return <Navigate to={FLOOR_LANDING} replace />;
+  return <AdminShell>{children}</AdminShell>;
+}
+
+function AdminShell({ children }: { children: ReactNode }) {
   const { unreadCount, refresh } = useNotifications();
   const limiterStatus = useLoginLimiterStatus();
   // Navigation (28 Nov 2026, kkqk 1a): one header link each way between the

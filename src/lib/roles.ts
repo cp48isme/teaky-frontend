@@ -24,16 +24,17 @@ export function isShadowReader(roles: string[] = currentRoles()): boolean {
 }
 
 /** Roles that may act on the production screens: exactly the holders of
- * order:release in the backend's auth/permissions.py — printer_admin and the
- * platform's super_admin. Until the ruling of 26 Nov 2026 (item 4) this set
+ * order:release in the backend's auth/permissions.py — printer_admin, the
+ * order desk (S2, backend #399) and the platform's super_admin. Until the ruling of 26 Nov 2026 (item 4) this set
  * also named sales_rep, sales_team_lead and store_creator, which hold no
  * order:release: they were shown Production and landed on a floor that
  * answered 403 on every list. The permission model is the truth; this list
  * only mirrors it for rendering before GET /auth/me has answered. */
-const PRODUCTION_ROLES = new Set(['super_admin', 'printer_admin']);
+const PRODUCTION_ROLES = new Set(['super_admin', 'printer_admin', 'order_desk']);
 
 /** Roles that hold production:rules in the backend's auth/permissions.py:
- * super_admin (every permission) and printer_admin. Mirrored here only to
+ * super_admin (every permission) and printer_admin; never the order desk or
+ * Floor (S2). Mirrored here only to
  * decide what to render; the server refuses everyone else (403). */
 const PRODUCTION_RULES_ROLES = new Set(['super_admin', 'printer_admin']);
 
@@ -46,15 +47,31 @@ export function hasProductionRules(roles: string[] = currentRoles()): boolean {
  * (production:shadow_read) — gets Production in the admin sidebar. Once
  * GET /auth/me has answered, the server's has_floor decides with it
  * (Sidebar). */
-/** A sign-in that may act on production (order:release): printer_admin or
- * super_admin. A read-only sign-in (shadow_reader) never may. */
+/** A sign-in that may act on production (order:release): printer_admin,
+ * order_desk (S2) or super_admin. A read-only sign-in (shadow_reader) and a
+ * Floor-only sign-in never may. */
 export function canActOnProduction(roles: string[] = currentRoles()): boolean {
   return roles.some((r) => PRODUCTION_ROLES.has(r));
 }
 
 export function hasFloorRole(roles: string[] = currentRoles()): boolean {
-  return roles.some((r) => PRODUCTION_ROLES.has(r) || r === 'shadow_reader');
+  return roles.some((r) => PRODUCTION_ROLES.has(r) || r === 'shadow_reader' || r === 'floor_worker');
 }
+
+/** S2 (role spec §3.7): a Floor user holds only the floor (production:floor
+ * and production:floor_release) — the floor page and Last scans, nothing
+ * else. The server is the gate; this only hides what would answer 403. */
+export function isFloorOnly(roles: string[] = currentRoles()): boolean {
+  return roles.length > 0 && roles.every((r) => r === 'floor_worker');
+}
+
+/** S2: the order desk without an admin role — the production shell without
+ * Settings and without the shop admin side. */
+export function isDeskOnly(roles: string[] = currentRoles()): boolean {
+  return roles.includes('order_desk') && !roles.some((r) => r === 'printer_admin' || r === 'super_admin');
+}
+
+export const FLOOR_LANDING = '/production/floor';
 
 /** Buyer roles land on the portal they were invited to (ruling 17 Nov 2026,
  * BLOCKS: Andrew's shadow_reader invitation landed him on the Sandbox Hotel
@@ -94,6 +111,8 @@ export function isBuyerRole(role: string | null | undefined): boolean {
 export function landingForInvitation(role: string | null | undefined, portalSlug: string | null | undefined): string {
   if (isBuyerRole(role)) return portalSlug ? `/p/${portalSlug}` : '/';
   if ((role ?? '').trim().toLowerCase() === 'shadow_reader') return PRODUCTION_LANDING;
+  if ((role ?? '').trim().toLowerCase() === 'floor_worker') return FLOOR_LANDING;
+  if ((role ?? '').trim().toLowerCase() === 'order_desk') return PRODUCTION_LANDING;
   return STAFF_LANDING;
 }
 
@@ -141,10 +160,35 @@ export function canEditCompany(roles: string[] = currentRoles()): boolean {
   return roles.includes('printer_admin') || roles.includes('super_admin');
 }
 
-/** Who may answer money on an order: a price hold, and since 7 Dec 2026 a
- * held order's tax (backend #425). The roles that hold pricing:answer on the
- * server: the printer_admin (and the platform's super_admin). */
+/** Who may answer a price hold on an order: the roles that hold
+ * pricing:answer on the server, the printer_admin, the order desk (S2,
+ * backend #399) and the platform's super_admin. Tax settle is not decided
+ * here: see canSettleTax. */
 export function canAnswerMoney(roles: string[] = currentRoles()): boolean {
+  return roles.includes('printer_admin') || roles.includes('order_desk') || roles.includes('super_admin');
+}
+
+/** Who may settle a held order's tax (POST /orders/{id}/tax/settle): the
+ * roles that hold tax:settle on the server, the printer_admin and the
+ * platform's super_admin; never the order desk (Clayton's word, 8 Dec
+ * 2026). */
+export function canSettleTax(roles: string[] = currentRoles()): boolean {
+  return roles.includes('printer_admin') || roles.includes('super_admin');
+}
+
+/** Who may reopen a recorded or started batch to new lines (POST
+ * /release-units/{id}/reopen-to-placement): the roles that hold
+ * production:reopen on the server, the printer_admin and the platform's
+ * super_admin; never the order desk (Clayton's word, 8 Dec 2026). */
+export function canReopenBatches(roles: string[] = currentRoles()): boolean {
+  return roles.includes('printer_admin') || roles.includes('super_admin');
+}
+
+/** Who may cancel orders and close what a cancel left (the follow-ups' Mark
+ * done, backend W6): the roles that hold order:cancel on the server, the
+ * printer_admin and the platform's super_admin; never the order desk or
+ * Floor (S2). */
+export function canCancelOrders(roles: string[] = currentRoles()): boolean {
   return roles.includes('printer_admin') || roles.includes('super_admin');
 }
 
@@ -169,6 +213,8 @@ export const ROLE_LABELS: Record<string, string> = {
   shadow_reader: 'Shadow reader',
   billing_contact: 'Billing contact',
   super_admin: 'Teaky admin',
+  floor_worker: 'Floor',
+  order_desk: 'Desk',
 };
 
 export function roleLabel(role: string | null | undefined): string {
@@ -176,3 +222,14 @@ export function roleLabel(role: string | null | undefined): string {
   if (!code) return '—';
   return ROLE_LABELS[code.toLowerCase()] ?? code.replace(/_/g, ' ');
 }
+
+/** S2 (Clayton, 6 Dec 2026): what the three staff roles get, one line each,
+ * shown under the invite's role choice (no default). Written from the role
+ * spec's §2 permissions. */
+export const STAFF_ROLE_GETS: Record<string, string> = {
+  floor_worker: 'Uses the floor page on a station phone: scans batches in and out of each step, holds a batch with a note, and releases a hold placed on the floor. No orders, prices or settings.',
+  // Clayton's words, 8 Dec 2026 (14:30; 21:36: "MIS settings"; Void named by its control's label "Void this order"); "DocketManager numbers" added now #406 is in; the Void clause in Fable's wording, Clayton's word 9 Dec 08:14.
+  order_desk: "Works the orders, batches and held work: answers and releases holds, pushes batches out, corrects orders, and keeps products and stock up to date. Settling tax, reopening a batch, cancelling an order (the desk can propose to Void one instead; a second person approves), the team, MIS settings, settings, DocketManager numbers and QuickBooks stay with the shop's admin.",
+  // Clayton's words, 8 Dec 2026 (14:30; 21:36: "MIS settings"); "DocketManager numbers" added now #406 is in.
+  printer_admin: 'Runs the shop: everything the desk does, plus settling tax, reopening a batch, cancelling an order, the team, settings, MIS settings, DocketManager numbers and QuickBooks.',
+};

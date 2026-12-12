@@ -19,10 +19,15 @@ export function closedLine(batch: Pick<BatchSummary, 'closed_to_placement'>): st
 export default function ClosedToPlacement({
   batch,
   readOnly = false,
+  canReopen,
   onReopened,
 }: {
   batch: Pick<BatchSummary, 'unit_id' | 'batch_number' | 'closed_to_placement' | 'reopen_offered'>;
   readOnly?: boolean;
+  /** Whether the viewer holds production:reopen (S2, Clayton's word 8 Dec
+   * 2026: the admin's, never the desk's). Required, no default (fails
+   * closed): the batch pages pass canReopenBatches(). */
+  canReopen: boolean;
   onReopened: () => Promise<void> | void;
 }) {
   const [open, setOpen] = useState(false);
@@ -32,7 +37,7 @@ export default function ClosedToPlacement({
   const line = closedLine(batch);
   if (!line && !result) return null;
   const reasonOk = reason.trim().length >= REOPEN_REASON_MIN;
-  const offered = !readOnly && batch.reopen_offered === true;
+  const offered = !readOnly && canReopen && batch.reopen_offered === true;
 
   async function reopen() {
     setBusy(true);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getOrderCosts, updateLineItemCosts, updateOrderCosts } from '../../api/orderCosts';
 import type { LineItemCosts, OrderCosts } from '../../types/orderCosts';
+import { isDeskOnly } from '../../lib/roles';
 
 interface Props {
   orderId: string;
@@ -122,7 +123,11 @@ export default function OrderCostsPanel({ orderId, subtotal }: Props) {
     }
   };
 
-  const input = 'mt-1 block w-full rounded border border-gray-300 px-2 py-1 text-sm';
+  // S2 F2: Desk reads costs; editing them is Admin's (the server refuses Desk).
+  const readOnly = isDeskOnly();
+  const input = readOnly
+    ? 'mt-1 block w-full rounded border border-transparent bg-transparent px-2 py-1 text-sm'
+    : 'mt-1 block w-full rounded border border-gray-300 px-2 py-1 text-sm';
 
   return (
     <section className="rounded-lg border bg-white p-4" aria-labelledby="costs-heading">
@@ -177,6 +182,7 @@ export default function OrderCostsPanel({ orderId, subtotal }: Props) {
                   <input
                     aria-label={`${line.product_name} cost per pack`}
                     className={input}
+                    readOnly={readOnly}
                     inputMode="decimal"
                     value={d.unit_cost}
                     onChange={(e) =>
@@ -188,6 +194,7 @@ export default function OrderCostsPanel({ orderId, subtotal }: Props) {
                   <input
                     aria-label={`${line.product_name} cost source`}
                     className={input}
+                    readOnly={readOnly}
                     value={d.cost_source}
                     onChange={(e) =>
                       setLineDrafts({ ...lineDrafts, [line.line_item_id]: { ...d, cost_source: e.target.value } })
@@ -198,6 +205,7 @@ export default function OrderCostsPanel({ orderId, subtotal }: Props) {
                   <input
                     aria-label={`${line.product_name} decoration charge`}
                     className={input}
+                    readOnly={readOnly}
                     inputMode="decimal"
                     value={d.decoration_charge}
                     onChange={(e) =>
@@ -212,6 +220,7 @@ export default function OrderCostsPanel({ orderId, subtotal }: Props) {
                   <input
                     aria-label={`${line.product_name} inbound freight`}
                     className={input}
+                    readOnly={readOnly}
                     inputMode="decimal"
                     value={d.inbound_freight_allocation}
                     onChange={(e) =>
@@ -223,6 +232,7 @@ export default function OrderCostsPanel({ orderId, subtotal }: Props) {
                   />
                 </td>
                 <td className="py-2">
+                  {!readOnly && (
                   <button
                     onClick={() => saveLine(line)}
                     disabled={saving !== null}
@@ -230,6 +240,7 @@ export default function OrderCostsPanel({ orderId, subtotal }: Props) {
                   >
                     {saving === line.line_item_id ? 'Saving…' : 'Save line'}
                   </button>
+                  )}
                 </td>
               </tr>
             );
@@ -240,20 +251,24 @@ export default function OrderCostsPanel({ orderId, subtotal }: Props) {
       <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <label className="text-xs font-medium text-gray-500">
           Outbound freight (label cost)
-          <input className={input} inputMode="decimal" value={freight} onChange={(e) => setFreight(e.target.value)} />
+          <input className={input}
+                    readOnly={readOnly} inputMode="decimal" value={freight} onChange={(e) => setFreight(e.target.value)} />
         </label>
         <label className="text-xs font-medium text-gray-500">
           Processing fee
-          <input className={input} inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />
+          <input className={input}
+                    readOnly={readOnly} inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />
         </label>
         <label className="text-xs font-medium text-gray-500">
           Fee source
-          <input className={input} value={feeSource} onChange={(e) => setFeeSource(e.target.value)} placeholder="manual" />
+          <input className={input}
+                    readOnly={readOnly} value={feeSource} onChange={(e) => setFeeSource(e.target.value)} placeholder="manual" />
         </label>
         <label className="text-xs font-medium text-gray-500">
           Invoice month
           <input
             className={input}
+                    readOnly={readOnly}
             type="date"
             value={invoiceMonth}
             onChange={(e) => setInvoiceMonth(e.target.value)}
@@ -264,6 +279,9 @@ export default function OrderCostsPanel({ orderId, subtotal }: Props) {
         </label>
       </div>
       <div className="mt-3 flex items-center gap-3">
+        {readOnly ? (
+          <span className="text-xs text-gray-500">The shop's admin edits costs.</span>
+        ) : (
         <button
           onClick={saveOrder}
           disabled={saving !== null}
@@ -271,6 +289,7 @@ export default function OrderCostsPanel({ orderId, subtotal }: Props) {
         >
           {saving === 'order' ? 'Saving…' : 'Save order costs'}
         </button>
+        )}
         <span className="text-xs text-gray-500">
           Costs are the printer's own. Buyers never see this panel.
         </span>

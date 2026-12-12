@@ -401,6 +401,8 @@ export interface BatchHold {
   opened_at: string;
   /** "step 2 Press" (floor walk 4 Dec 2026). */
   step?: string | null;
+  /** S2: placed on the floor; the floor's own Release clears it. */
+  from_station?: boolean;
 }
 
 export interface StationView {
