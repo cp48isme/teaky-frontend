@@ -50,6 +50,13 @@ const KIND_LABEL: Record<AdminProposalKind, string> = {
 /** What a row says once its proposal is in (walk 30 Nov 2026, item 1). */
 export const PROPOSED_LINE = 'Proposed — waiting for a decision in the Proposals list below';
 
+/** One-admin mode (ruling 30 Nov 2026 night): what a row says once the shop's
+ * only admin confirmed the act — applied at once, the ledger row identical. */
+export const APPLIED_LINE = 'Applied and recorded with your reason — the ledger row is in the Decided list below';
+
+/** The lead sentence over the form in one-admin mode. */
+export const SINGLE_LEAD = "You are this shop's only admin: this applies at once and is recorded with your reason. When a second admin joins, acts go back to propose-and-approve.";
+
 const KIND_EFFECT: Record<AdminProposalKind, string> = {
   deactivate_member: 'keeps their rows, ends every session now and blocks sign-in until reactivated',
   reactivate_member: 'lets them sign in again with the roles they kept',
@@ -122,6 +129,9 @@ export default function AdminPage() {
     else setLoading(false);
   }, [admin, load]);
 
+  // One-admin mode: the server says `single` when this person is the shop's
+  // only active admin; absent (an older server) reads as dual.
+  const single = settings?.admin_mode === 'single';
   const open = useMemo(() => proposals.filter((p) => p.status === 'proposed'), [proposals]);
   const decided = useMemo(() => proposals.filter((p) => p.status !== 'proposed'), [proposals]);
   const pendingInvitations = useMemo(() => invitations.filter((inv) => !invitationExpired(inv)), [invitations]);
@@ -150,9 +160,10 @@ export default function AdminPage() {
         target_id: act.targetId,
         reason: reason.trim(),
         ...(act.kind === 'change_role' ? { new_role: newRole } : {}),
+        ...(single ? { confirm_single: true } : {}),
       });
       closeForm();
-      setProposed((prev) => ({ ...prev, [act.targetId]: PROPOSED_LINE }));
+      setProposed((prev) => ({ ...prev, [act.targetId]: single ? APPLIED_LINE : PROPOSED_LINE }));
       await load();
     } catch (e) {
       // The server's own words (the 409's detail), beside the button; the form stays.
@@ -226,8 +237,8 @@ export default function AdminPage() {
       <h3 className="text-sm font-semibold text-brand-dark">
         {KIND_LABEL[act.kind]}: {act.label}
       </h3>
-      <p className="mt-1 text-xs text-gray-600">
-        Nothing happens until it is approved. Approving {KIND_EFFECT[act.kind]}.
+      <p className="mt-1 text-xs text-gray-600" data-testid="propose-lead">
+        {single ? `${SINGLE_LEAD} Confirming ${KIND_EFFECT[act.kind]}.` : `Nothing happens until it is approved. Approving ${KIND_EFFECT[act.kind]}.`}
       </p>
       {act.kind === 'change_role' && (
         <select aria-label="New role" className="mt-2 rounded border px-2 py-1 text-sm" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
@@ -246,7 +257,7 @@ export default function AdminPage() {
       />
       <div className="mt-2 flex gap-2">
         <button type="button" className="rounded bg-teak-dark px-3 py-1 text-sm text-white disabled:opacity-50" disabled={busy || reason.trim().length < 3} onClick={submit} data-testid="propose-submit">
-          Propose
+          {single ? `${KIND_LABEL[act.kind]} — confirm` : 'Propose'}
         </button>
         <RequiredHint when={!busy && reason.trim().length < 3} testId="propose-hint">Add a reason (3 characters or more).</RequiredHint>
         <button type="button" className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={closeForm}>
