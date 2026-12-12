@@ -15,6 +15,8 @@ import type { AdminMember, AdminProposal, AdminProposalKind, AdminSettings } fro
 import type { Invitation } from '../../types/team';
 import { canAdministerShop, currentUserId, roleLabel } from '../../lib/roles';
 import Spinner from '../../components/ui/Spinner';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 /** The shop admin surface (t03, ruled 19 Nov 2026): every act here is a
  * proposal — deactivate, reactivate, remove, change role, resend or revoke an
@@ -66,16 +68,16 @@ export interface PendingAct {
   label: string;
 }
 
-function fmt(iso: string | null | undefined): string {
+function fmt(iso: string | null | undefined, tz: string | null): string {
   if (!iso) return '—';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString();
+  return shopLocale(iso, tz, 'dateTime') || '—';
 }
 
 
 export default function AdminPage() {
   const admin = canAdministerShop();
   const me = currentUserId();
+  const shopTimezone = useShopTimezone();
   const [members, setMembers] = useState<AdminMember[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [proposals, setProposals] = useState<AdminProposal[]>([]);
@@ -329,7 +331,7 @@ export default function AdminPage() {
                       )}
                     </td>
                     <td className="py-2 pr-4">{m.is_active ? 'Yes' : 'Deactivated'}</td>
-                    <td className="py-2 pr-4">{fmt(m.last_sign_in_at)}</td>
+                    <td className="py-2 pr-4">{fmt(m.last_sign_in_at, shopTimezone)}</td>
                     <td className="py-2 pr-4 tabular-nums">{m.open_sessions}</td>
                     <td className="py-2 pr-4">
                       {self ? (
@@ -397,8 +399,8 @@ export default function AdminPage() {
                 <tr className="border-t border-gray-100" data-testid={`invitation-${inv.id}`} data-state="pending">
                   <td className="py-2 pr-4">{inv.invited_email}</td>
                   <td className="py-2 pr-4">{roleLabel(inv.role)}</td>
-                  <td className="py-2 pr-4">{fmt(inv.created_at)}</td>
-                  <td className="py-2 pr-4">{fmt(inv.expires_at)}</td>
+                  <td className="py-2 pr-4">{fmt(inv.created_at, shopTimezone)}</td>
+                  <td className="py-2 pr-4">{fmt(inv.expires_at, shopTimezone)}</td>
                   <td className="py-2 pr-4">
                     <div className="flex gap-2">
                       <button type="button" className="text-xs text-teak-dark underline" onClick={() => openForm({ kind: 'resend_invitation', targetKind: 'invitation', targetId: inv.id, label: inv.invited_email })}>
@@ -448,8 +450,8 @@ export default function AdminPage() {
                 <tr key={inv.id} className="border-t border-gray-100 text-gray-600" data-testid={`invitation-${inv.id}`} data-state="expired">
                   <td className="py-2 pr-4">{inv.invited_email}</td>
                   <td className="py-2 pr-4">{roleLabel(inv.role)}</td>
-                  <td className="py-2 pr-4">{fmt(inv.created_at)}</td>
-                  <td className="py-2 pr-4">{fmt(inv.expires_at)}</td>
+                  <td className="py-2 pr-4">{fmt(inv.created_at, shopTimezone)}</td>
+                  <td className="py-2 pr-4">{fmt(inv.expires_at, shopTimezone)}</td>
                   <td className="py-2 pr-4">
                     {inv.revoked_at ? (
                       <span className="text-xs text-gray-600" data-testid={`cleared-${inv.id}`}>Cleared</span>
@@ -488,11 +490,11 @@ export default function AdminPage() {
                   {p.new_role ? ` → ${roleLabel(p.new_role)}` : ''}
                 </div>
                 <div className="text-xs text-gray-600">
-                  Proposed by {who(p.proposed_by)} on {fmt(p.proposed_at)} — "{p.reason}"
+                  Proposed by {who(p.proposed_by)} on {fmt(p.proposed_at, shopTimezone)} — "{p.reason}"
                 </div>
                 {p.facts.member && (
                   <div className="text-xs text-gray-500">
-                    At the time: {p.facts.member.roles.map(roleLabel).join(', ')};{p.facts.member.is_active ? 'active' : 'deactivated'}; last sign-in {fmt(p.facts.member.last_sign_in_at)}; {p.facts.member.open_sessions} open session(s)
+                    At the time: {p.facts.member.roles.map(roleLabel).join(', ')};{p.facts.member.is_active ? 'active' : 'deactivated'}; last sign-in {fmt(p.facts.member.last_sign_in_at, shopTimezone)}; {p.facts.member.open_sessions} open session(s)
                   </div>
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -520,7 +522,7 @@ export default function AdminPage() {
               {decided.map((p) => (
                 <li key={p.id} data-testid={`decided-${p.id}`}>
                   {KIND_LABEL[p.kind]} — {p.status}
-                  {p.failure ? ` — ${p.failure}` : ''} — by {who(p.decided_by)} on {fmt(p.decided_at)}
+                  {p.failure ? ` — ${p.failure}` : ''} — by {who(p.decided_by)} on {fmt(p.decided_at, shopTimezone)}
                 </li>
               ))}
             </ul>

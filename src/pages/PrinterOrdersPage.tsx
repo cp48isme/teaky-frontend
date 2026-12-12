@@ -13,6 +13,8 @@ import { useFloorOffered } from "../hooks/useFloorOffered";
 import Spinner from "../components/ui/Spinner";
 import SearchBox from "../components/ui/SearchBox";
 import { matchesSearch } from "../lib/search";
+import { useShopTimezone } from "../contexts/ShopTimezoneContext";
+import { shopLocale } from "../lib/shopTime";
 
 const STATUS_FILTERS = [
   { label: "All", value: "" },
@@ -44,6 +46,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function PrinterOrdersPage() {
+  const shopTimezone = useShopTimezone();
   const [orders, setOrders] = useState<Order[]>([]);
   // Release units (H v2 §5.4): every group not released or cancelled, with an age.
   const [queue, setQueue] = useState<HeldQueueEntry[]>([]);
@@ -275,7 +278,7 @@ export default function PrinterOrdersPage() {
                     {portalNames[order.portal_id] ?? ""}
                   </td>
                   <td className="px-4 py-3 text-gray-500">
-                    {new Date(order.placed_at).toLocaleDateString()}
+                    {shopLocale(order.placed_at, shopTimezone, "date")}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
                     {order.line_items.length}

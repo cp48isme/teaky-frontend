@@ -5,6 +5,8 @@ import ProductionLayout, { colors } from '../../components/production/Production
 import type { SpecHistoryEntry, SpecLibraryRow, SpecSource } from '../../types/production';
 import ShippingDefaults, { SHIPPING_DEFAULTS_ANCHOR } from '../../components/production/ShippingDefaults';
 import PageSentence from '../../components/PageSentence';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 /** Board 5: Products — the stock rulings screen (a27 item 4, ruling 20 Nov
  * 2026): one row per product, the product and ONE stock dropdown; choosing a
@@ -35,9 +37,13 @@ export function SourcePill({ source }: { source: SpecSource }) {
   );
 }
 
-function when(iso: string): string {
-  const d = new Date(iso);
-  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
+function when(iso: string, tz: string | null): string {
+  return [
+    shopLocale(iso, tz, 'date', 'en-US', { month: 'short', day: 'numeric' }),
+    shopLocale(iso, tz, 'time', 'en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 function who(row: { asserted_by: string | null; source: SpecSource }): string {
@@ -69,6 +75,7 @@ export function currentChoice(r: SpecLibraryRow): string {
 }
 
 export default function ProductsPage() {
+  const shopTimezone = useShopTimezone();
   const [rows, setRows] = useState<SpecLibraryRow[]>([]);
   const [shopStocks, setShopStocks] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -226,7 +233,7 @@ export default function ProductsPage() {
                           <span style={lbl}>Where it came from</span> <SourcePill source={r.source} />
                         </span>
                         <span>
-                          <span style={lbl}>Asserted</span> {who(r)} · {when(r.asserted_at)}
+                          <span style={lbl}>Asserted</span> {[who(r), when(r.asserted_at, shopTimezone)].filter(Boolean).join(' · ')}
                         </span>
                         <span>
                           <span style={lbl}>Confirmed by later evidence</span> {agreementText(r)}
@@ -270,9 +277,10 @@ export default function ProductsPage() {
 function HistoryCells({ entry, superseded }: { entry: SpecHistoryEntry; superseded: boolean }) {
   const cell: React.CSSProperties = { padding: '6px 0', borderBottom: '1px solid var(--sg-surface-3)', color: superseded ? 'var(--sg-muted)' : undefined };
   const evidence = entry.evidence.map((e) => `${e.kind}: ${e.stock} — ${e.detail}`).join('; ');
+  const shopTimezone = useShopTimezone();
   return (
     <>
-      <div style={cell}>{when(entry.asserted_at)}</div>
+      <div style={cell}>{when(entry.asserted_at, shopTimezone)}</div>
       <div style={{ ...cell, ...mono }}>{entry.attribute === 'batched' ? 'not batched' : entry.value}</div>
       <div style={cell}>
         <SourcePill source={entry.source} /> {who(entry)}

@@ -5,6 +5,8 @@ import { listOrderFiles, uploadOrderFile, deleteOrderFile } from '../../api/orde
 import type { OrderFile } from '../../api/orderFiles';
 import Spinner from '../ui/Spinner';
 import { useAction } from '../../hooks/useAction';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 interface Props {
   orderId: string;
@@ -20,6 +22,7 @@ export default function OrderFilesSection({ orderId }: Props) {
   const [files, setFiles] = useState<OrderFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [dragOver, setDragOver] = useState(false);
+  const shopTimezone = useShopTimezone();
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Rev 48 walk (30 Nov 2026), item 3: a link that ends in #order-files (the
   // batch page's Art cell) lands on this section once it has rendered — the
@@ -120,7 +123,7 @@ export default function OrderFilesSection({ orderId }: Props) {
                     </span>
                   )}
                   <span className="ml-2">
-                    {new Date(file.created_at).toLocaleDateString()}
+                    {shopLocale(file.created_at, shopTimezone, 'date')}
                   </span>
                 </p>
               </div>

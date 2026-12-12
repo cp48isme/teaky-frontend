@@ -13,6 +13,8 @@ import type { ActionProposal, ActionProposalKind, ActionProposalTarget, PushAlon
 import ActionResult from './ActionResult';
 import { PROPOSALS_CHANGED_EVENT } from '../../lib/proposalsEvents';
 import { keptBatchSentence, keptBatchesOf } from '../../lib/cancelCopy';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 /** The four proposal actions of #259 on the screens Andrew has (dispatch
  * 17–18 Nov 2026, item 1): propose with a reason, approve, decline (or
@@ -115,6 +117,8 @@ function ProposalCard({
   const name = nameOf(proposal.facts, names);
   // Push alone (Fable, 8 Dec 2026): no working Approve when the server says it is blocked; the plan row says why, in the server's words.
   const blocked = proposal.kind === 'push_alone' ? (proposal.approval_blocked_because ?? null) : null;
+  const shopTimezone = useShopTimezone();
+  const decidedWhen = proposal.decided_at ? shopLocale(proposal.decided_at, shopTimezone, 'dateTime', 'en-US') : '';
   return (
     <div style={card} data-testid={`proposal-${proposal.kind}`} data-status={proposal.status}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline' }}>
@@ -137,13 +141,13 @@ function ProposalCard({
         {factsText(proposal, names).map((f) => (
           <Fact key={f.label} label={f.label} value={f.value} />
         ))}
-        <Fact label="Facts as of" value={new Date(proposal.facts.captured_at).toLocaleString('en-US')} />
+        <Fact label="Facts as of" value={shopLocale(proposal.facts.captured_at, shopTimezone, 'dateTime', 'en-US')} />
       </div>
       {proposal.kind === 'push_alone' ? <PushAlonePlanView facts={proposal.facts} blockedBecause={proposal.approval_blocked_because} /> : null}
       {!open ? (
         <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
           {proposal.status === 'withdrawn' ? 'Withdrawn' : 'Decided'} by {who(proposal.decided_by)}
-          {proposal.decided_at ? ` · ${new Date(proposal.decided_at).toLocaleString('en-US')}` : ''}
+          {decidedWhen ? ` · ${decidedWhen}` : ''}
           {proposal.decision_note ? ` · ${proposal.decision_note}` : ''}
           {proposal.failure && !refusal ? <div style={{ color: 'var(--sg-danger)' }}>The action refused: {proposal.failure}</div> : null}
         </div>

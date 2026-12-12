@@ -12,6 +12,8 @@ import type { OrderWhereabouts } from '../../types/whereabouts';
 import PageSentence from '../../components/PageSentence';
 import { holdWords, orderStatusWords, releaseStateWords, unitKindWords } from '../../lib/orderWords';
 import { billsToName } from '../../lib/billsTo';
+import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
+import { shopLocale } from '../../lib/shopTime';
 
 /** Where did this order go (dispatch 17–18 Nov 2026, items 1 and 2): one
  * read — the order's lines, its units at both levels, where each stands on
@@ -26,9 +28,9 @@ const th: React.CSSProperties = { textAlign: 'left', fontSize: 12, color: 'var(-
 const td: React.CSSProperties = { padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)', fontSize: 14, verticalAlign: 'top' };
 const pill: React.CSSProperties = { display: 'inline-block', padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 500 };
 
-function when(iso: string | null | undefined): string {
+function when(iso: string | null | undefined, tz: string | null): string {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return shopLocale(iso, tz, 'dateTime', 'en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) || '—';
 }
 
 function Fact({ label, value, isMono = false }: { label: string; value: string; isMono?: boolean }) {
@@ -42,6 +44,7 @@ function Fact({ label, value, isMono = false }: { label: string; value: string; 
 
 export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readOnly?: boolean } = {}) {
   const { orderId = '' } = useParams();
+  const shopTimezone = useShopTimezone();
   const [data, setData] = useState<OrderWhereabouts | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,7 +83,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
             <PathStrip path={data.path} testId="order-path" />
             {data.shipped ? (
               <div style={{ fontSize: 14 }}>
-                Left {when(data.shipped.shipped_at)}
+                Left {when(data.shipped.shipped_at, shopTimezone)}
                 {data.shipped.carrier ? ` · ${data.shipped.carrier}` : ''}
                 {data.shipped.tracking ? (
                   <>
@@ -96,7 +99,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
               </ul>
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
-              <Fact label="Last scan" value={data.last_scan ? `${data.last_scan.scan} ${data.last_scan.position} ${data.last_scan.step} by ${data.last_scan.scanned_by}${data.last_scan.station ? ` at ${data.last_scan.station}` : ''} · ${when(data.last_scan.at)}` : 'none yet'} />
+              <Fact label="Last scan" value={data.last_scan ? `${data.last_scan.scan} ${data.last_scan.position} ${data.last_scan.step} by ${data.last_scan.scanned_by}${data.last_scan.station ? ` at ${data.last_scan.station}` : ''} · ${when(data.last_scan.at, shopTimezone)}` : 'none yet'} />
               <Fact label="Bills to" value={billsToName(data)} />
               <Fact label="Tags" value={data.tags.join(', ')} />
               <Fact label="Order number" value={data.order_number} isMono />
@@ -128,7 +131,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
                         </div>
                       </td>
                       <td style={td}>{locationText(u)}</td>
-                      <td style={{ ...td, ...mono }}>{when(u.location.since)}</td>
+                      <td style={{ ...td, ...mono }}>{when(u.location.since, shopTimezone)}</td>
                       <td style={{ ...td, ...mono }}>{u.scan_code || '—'}</td>
                       <td style={{ ...td, ...mono }}>{u.docket_number ?? '—'}</td>
                       <td style={td}>{billsToName(u) || '—'}</td>
@@ -161,7 +164,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
                     .sort((a, b) => a.at.localeCompare(b.at))
                     .map((s, i) => (
                       <tr key={`${s.unit}-${s.at}-${i}`}>
-                        <td style={{ ...td, ...mono }}>{when(s.at)}</td>
+                        <td style={{ ...td, ...mono }}>{when(s.at, shopTimezone)}</td>
                         <td style={{ ...td, ...mono }}>{s.unit}</td>
                         <td style={td}>{s.scan}</td>
                         <td style={td}>
@@ -214,7 +217,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
               <h2 id="pushes" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Pushes to Docket</h2>
               {data.pushes.map((p, i) => (
                 <div key={`${p.unit_id}-${p.at}-${i}`} style={{ fontSize: 14 }}>
-                  <span style={mono}>{when(p.at)}</span> · {data.units.find((u) => u.unit_id === p.unit_id)?.reference ?? p.unit_id} · {p.outcome}
+                  <span style={mono}>{when(p.at, shopTimezone)}</span> · {data.units.find((u) => u.unit_id === p.unit_id)?.reference ?? p.unit_id} · {p.outcome}
                   {p.docket_number ? ` · Docket ${p.docket_number}` : ''} · by {p.by}
                 </div>
               ))}

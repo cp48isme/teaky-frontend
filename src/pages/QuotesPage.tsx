@@ -4,6 +4,8 @@ import { listQuotes, updateQuote } from '../api/quotes';
 import type { Portal } from '../types/portal';
 import type { QuoteRequest, QuoteRequestPage } from '../types/quote';
 import Spinner from '../components/ui/Spinner';
+import { useShopTimezone } from '../contexts/ShopTimezoneContext';
+import { shopLocale } from '../lib/shopTime';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All Statuses' },
@@ -25,6 +27,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function QuotesPage() {
+  const shopTimezone = useShopTimezone();
   const [portals, setPortals] = useState<Portal[]>([]);
   const [selectedPortalId, setSelectedPortalId] = useState('');
   const [data, setData] = useState<QuoteRequestPage | null>(null);
@@ -190,7 +193,7 @@ export default function QuotesPage() {
                         : '-'}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-500">
-                      {new Date(quote.created_at).toLocaleDateString()}
+                      {shopLocale(quote.created_at, shopTimezone, 'date')}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm">
                       <button

@@ -69,6 +69,33 @@ export function shopMonthDayTime(iso: string, tz: string | null): string {
   return p ? `${p.month} ${p.day} ${p.hour}:${p.minute}` : '';
 }
 
+/** Which of the three toLocale* calls a screen has always made. */
+export type LocaleForm = 'date' | 'time' | 'dateTime';
+
+/** An instant said exactly as toLocaleDateString ('date'), toLocaleTimeString
+ * ('time') or toLocaleString ('dateTime') said it, with the same locales and
+ * options, in the shop's zone instead of the browser's (dates PR 2, 13 Dec
+ * 2026). '' with no zone, an unreadable instant, or an unknown zone name. */
+export function shopLocale(
+  iso: string,
+  tz: string | null,
+  form: LocaleForm,
+  locales?: Intl.LocalesArgument,
+  options?: Intl.DateTimeFormatOptions,
+): string {
+  if (!tz) return '';
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return '';
+  try {
+    if (form === 'date') return at.toLocaleDateString(locales, { ...options, timeZone: tz });
+    if (form === 'time') return at.toLocaleTimeString(locales, { ...options, timeZone: tz });
+    return at.toLocaleString(locales, { ...options, timeZone: tz });
+  } catch {
+    // An unknown zone name: say nothing rather than guess a zone.
+    return '';
+  }
+}
+
 /** True when both instants fall on the same day in the shop's zone. */
 export function sameShopDay(iso: string, now: Date, tz: string | null): boolean {
   const a = parts(iso, tz);

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { markFollowUpDone } from "../../api/orders";
 import type { Order, OrderFollowUp } from "../../types/order";
+import { useShopTimezone } from "../../contexts/ShopTimezoneContext";
+import { shopLocale } from "../../lib/shopTime";
 
 /** Clayton, 7 Dec 2026 15:40 (backend W6): "never move money automatically:
  * cancelling a paid order flags 'payment to settle' for staff and reminds them
@@ -20,10 +22,11 @@ export function followUpTitle(key: string): string {
   return TITLES[key] ?? "Task";
 }
 
-/** "Done 7 Dec: refunded by hand in Stripe" */
-export function doneLine(task: Pick<OrderFollowUp, "done_at" | "done_reason">): string {
+/** "Done 7 Dec: refunded by hand in Stripe", the day in the shop's zone; with
+ * no zone the day is left out ("Done: refunded by hand in Stripe"). */
+export function doneLine(task: Pick<OrderFollowUp, "done_at" | "done_reason">, tz: string | null = null): string {
   const day = task.done_at
-    ? new Date(task.done_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+    ? shopLocale(task.done_at, tz, "date", "en-GB", { day: "numeric", month: "short" })
     : null;
   const why = (task.done_reason ?? "").trim();
   return ["Done", day].filter(Boolean).join(" ") + (why ? `: ${why}` : "");
@@ -47,6 +50,7 @@ export default function OrderFollowUpsPanel({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const shopTimezone = useShopTimezone();
   if (tasks.length === 0) return null;
   const short = reason.trim().length < FOLLOW_UP_REASON_MIN;
 
@@ -76,7 +80,7 @@ export default function OrderFollowUpsPanel({
             </div>
             {task.done ? (
               <div data-testid={`follow-up-done-${task.key}`} className="text-gray-700">
-                {doneLine(task)}
+                {doneLine(task, shopTimezone)}
               </div>
             ) : !canClose ? null : closing === task.key ? (
               <div className="flex flex-wrap items-center gap-2">

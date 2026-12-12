@@ -8,6 +8,8 @@ import { money, priceNow } from '../lib/orderEntry';
 import type { Portal } from '../types/portal';
 import type { Product } from '../types/product';
 import NotEmailedNote from '../components/orders/NotEmailedNote';
+import { useShopTimezone } from '../contexts/ShopTimezoneContext';
+import { shopLocale } from '../lib/shopTime';
 
 /** Canvas board 6 — order entry, one system, reorder (day 5, 7 Nov 2026,
  * Part C) on the widened on-behalf path (#198): who / what / when, the
@@ -47,6 +49,7 @@ const reveal = 'text-sm text-teak-dark underline underline-offset-2';
 export default function OrderEntryPage() {
   const [params] = useSearchParams();
   const reorderOf = params.get('reorder');
+  const shopTimezone = useShopTimezone();
   const [portals, setPortals] = useState<Portal[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [portalId, setPortalId] = useState('');
@@ -171,7 +174,7 @@ export default function OrderEntryPage() {
         <h2 className="font-heading text-xl font-bold text-brand-dark">New order</h2>
         {source ? (
           <span className="text-sm text-gray-600" data-testid="reorder-of">
-            Reorder of {source.po_number || source.order_number} · {new Date(source.placed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+            {['Reorder of ' + (source.po_number || source.order_number), shopLocale(source.placed_at, shopTimezone, 'date', 'en-US', { month: 'short', day: 'numeric' })].filter(Boolean).join(' · ')}
           </span>
         ) : null}
         <span className="ml-auto text-sm text-gray-500">Everything below is editable. Nothing is placed until you press Save.</span>
