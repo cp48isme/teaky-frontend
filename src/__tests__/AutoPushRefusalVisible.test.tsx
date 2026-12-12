@@ -16,7 +16,7 @@ import { serverHeld, serverOpen } from './fixtures/batchState';
  * holds, with Release kept; only Push out gives way. The Pushed-alone card
  * keeps its filter: a batch Push alone did not make never shows under it. */
 
-const IN_DOCKET = 'Batch 120 holds lines of an order already in DocketManager: ORD-AAA111 (#55501). Nothing was pushed out. Open each order and record its Docket number again: that takes its lines out of this batch.';
+const IN_DOCKET = 'Batch 120 holds lines of an order already in DocketManager: ORD-AAA111 (#55501). Nothing was pushed out. A shop admin opens each order and records its DocketManager number again: that takes its lines out of this batch.';
 const NO_ART = "Batch 120 holds 1 line(s) placed on a note with no art file (ORD-AAA111): a job with no art can't be printed. Supply the line's art first (a Taylor line: fetch now on Held). Or return the line to the pool from the batch page, with a reason: it leaves the batch and is held for its art again. Nothing was sent.";
 const PAST = 'Batch 120 is already in production, so it is not pushed out again.';
 const HELD_HOLD: OpenHold = { hold_id: 'h1', reason: 'person_hold', why: 'held by a person: plate cracked', opened_by: 'CP', opened_at: '2026-12-08T10:00:00Z', step: null, line_item_id: null, order_id: null, order_ref: null };
