@@ -69,12 +69,15 @@ describe('staff art on a stuck Taylor pool row', () => {
     expect(added).not.toHaveBeenCalled();
   });
 
-  it('is never offered to a read-only sign-in or a role without production', () => {
-    const { unmount } = render(<PoolArtUpload orderId="o9" lineItemId="l1" roles={['shadow_reader']} onAdded={vi.fn()} />);
+  it.each([['floor_worker'], ['shadow_reader'], ['billing_contact'], ['end_user'], ['sales_rep']])('shows %s no upload control (the server refuses it 403)', (role) => {
+    render(<PoolArtUpload orderId="o9" lineItemId="l1" roles={[role]} onAdded={vi.fn()} />);
     expect(screen.queryByTestId('pool-art-open')).toBeNull();
-    unmount();
-    render(<PoolArtUpload orderId="o9" lineItemId="l1" roles={['sales_rep']} onAdded={vi.fn()} />);
-    expect(screen.queryByTestId('pool-art-open')).toBeNull();
+    expect(screen.queryByTestId('pool-art-upload')).toBeNull();
+  });
+
+  it.each([['order_desk'], ['printer_admin'], ['super_admin']])('offers it to %s, who hold the line-art permission', (role) => {
+    render(<PoolArtUpload orderId="o9" lineItemId="l1" roles={[role]} onAdded={vi.fn()} />);
+    expect(screen.getByTestId('pool-art-open')).toHaveTextContent('Add art');
   });
 
   it('is on the Held row only when the server offers it and the line is written', () => {
