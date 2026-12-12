@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 a8f999c244a8de7241b98d965180c0db595b06ec69d4f6e3d5e2226310fe238c · backend ccaf6c40d4387f89370f156e2d356e8b39887616.
+// Document sha256 9a0f8401b323da9f0e2bd9d38c285ec7c62420a77a2841c99fd910ccc8500be7 · backend f12c68e072c95647a0c4b5899a7e81feb0047d78.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -3660,7 +3660,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Push Alone */
+        /**
+         * Push Alone
+         * @description Push alone, one batch per shipment (Clayton, 8 Dec 2026). Two steps:
+         *     confirm false answers 200 with the plan and writes nothing; confirm true
+         *     answers 201 with the batches made.
+         */
         post: operations["push_alone_orders__order_id__push_alone_post"];
         delete?: never;
         options?: never;
@@ -7054,6 +7059,8 @@ export interface components {
     schemas: {
         /** ActionProposal */
         ActionProposal: {
+            /** Approval Blocked Because */
+            approval_blocked_because?: string | null;
             category?: components["schemas"]["PushAloneReason"] | null;
             /** Decided At */
             decided_at?: string | null;
@@ -7158,6 +7165,11 @@ export interface components {
             order_status: string;
             /** Portal Id */
             portal_id?: string | null;
+            push_alone_plan?: components["schemas"]["PushAlonePlan"] | null;
+            /** Push Alone Refusal */
+            push_alone_refusal?: string | null;
+            /** Push Alone Refusal Reason Only */
+            push_alone_refusal_reason_only?: string | null;
             /**
              * Reference
              * @default
@@ -16485,13 +16497,98 @@ export interface components {
             to_address: components["schemas"]["EasyPostAddress"];
         };
         /**
+         * PushAloneBatch
+         * @description One batch Push alone made.
+         */
+        PushAloneBatch: {
+            /** Batch Number */
+            batch_number: number;
+            /** Line Item Ids */
+            line_item_ids: string[];
+            /** Lines */
+            lines: number;
+            /**
+             * Shipment Unit Id
+             * Format: uuid
+             */
+            shipment_unit_id: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+        };
+        /**
+         * PushAlonePlan
+         * @description What Push alone would make for an order (Clayton, 8 Dec 2026, option
+         *     2): its pool lines on a press-run lane with no open hold, one batch per
+         *     shipment. The route's plan and the proposal's are the same function.
+         */
+        PushAlonePlan: {
+            /** Batches */
+            batches: components["schemas"]["PushAlonePlanBatch"][];
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Number */
+            order_number: string;
+        };
+        /**
+         * PushAlonePlanBatch
+         * @description One batch the plan would make: one shipment's pool lines. Its number
+         *     is the next free one when it is made, never promised, so the plan
+         *     carries none.
+         */
+        PushAlonePlanBatch: {
+            /** Lines */
+            lines: components["schemas"]["PushAlonePlanLine"][];
+            /** Packs */
+            packs: number;
+            /** Shipment Reference */
+            shipment_reference: string;
+            /**
+             * Shipment Unit Id
+             * Format: uuid
+             */
+            shipment_unit_id: string;
+            /** Stock */
+            stock?: string | null;
+        };
+        /**
+         * PushAlonePlanLine
+         * @description One pool line a planned batch would take.
+         */
+        PushAlonePlanLine: {
+            /**
+             * Line Item Id
+             * Format: uuid
+             */
+            line_item_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
          * PushAloneReason
          * @description D3 (Andrew, 6 Nov 2026): why an order goes out as a batch of one.
          * @enum {string}
          */
         PushAloneReason: "rush" | "stock" | "finishing" | "other";
-        /** PushAloneRequest */
+        /**
+         * PushAloneRequest
+         * @description Two steps (Fable, 8 Dec 2026; the Mark done and Finish cancelling
+         *     shape): confirm false answers with the plan and writes nothing; confirm
+         *     true makes the plan's batches.
+         */
         PushAloneRequest: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
             /**
              * Note
              * @default
@@ -16499,11 +16596,27 @@ export interface components {
             note: string;
             reason: components["schemas"]["PushAloneReason"];
         };
-        /** PushAloneResult */
+        /**
+         * PushAloneResult
+         * @description The plan (confirm false, ``applied`` false, nothing written) or the
+         *     batches made (confirm true). ``unit_id``, ``batch_number`` and ``lines``
+         *     are the single-batch answer kept for one release (Fable, 8 Dec 2026),
+         *     filled from the first batch made; None and 0 on a plan.
+         */
         PushAloneResult: {
+            /**
+             * Applied
+             * @default true
+             */
+            applied: boolean;
             /** Batch Number */
-            batch_number: number;
-            /** Lines */
+            batch_number?: number | null;
+            /** Batches */
+            batches?: components["schemas"]["PushAloneBatch"][];
+            /**
+             * Lines
+             * @default 0
+             */
             lines: number;
             /**
              * Note
@@ -16515,12 +16628,10 @@ export interface components {
              * Format: uuid
              */
             order_id: string;
+            plan?: components["schemas"]["PushAlonePlan"] | null;
             reason: components["schemas"]["PushAloneReason"];
-            /**
-             * Unit Id
-             * Format: uuid
-             */
-            unit_id: string;
+            /** Unit Id */
+            unit_id?: string | null;
         };
         /** PushOutFile */
         PushOutFile: {

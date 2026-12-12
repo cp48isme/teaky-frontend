@@ -1,4 +1,4 @@
-import type { ActionProposal, ActionProposalFacts, ActionProposalKind, ActionProposalTarget } from '../types/proposals';
+import type { ActionProposal, ActionProposalFacts, ActionProposalKind, ActionProposalTarget, PushAlonePlan } from '../types/proposals';
 import { channelWords } from './plainWords';
 
 /** The words the proposals panel uses: the action's name and the facts a proposal carries, as label/value pairs. */
@@ -103,3 +103,22 @@ export function factsText(p: ActionProposal, names?: TargetNames): { label: stri
   return out;
 }
 
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** One line per batch Push alone would make: the shipment, its lines, the
+ * pack count, the stock when the lines agree, and the batch number as "the
+ * next free one" — never promised. */
+export function planBatchWords(plan: PushAlonePlan): { label: string; value: string }[] {
+  const n = plan.batches.length;
+  return plan.batches.map((b, i) => ({
+    label: n === 1 ? 'One batch' : `Batch ${i + 1} of ${n}`,
+    value: [
+      `Shipment ${b.shipment_reference}`,
+      b.lines.map((l) => `${l.product_name} × ${l.quantity}`).join('; '),
+      plural(b.packs, 'pack'),
+      ...(b.stock ? [b.stock] : []),
+      'batch number: the next free one',
+    ].join(' · '),
+  }));
+}
