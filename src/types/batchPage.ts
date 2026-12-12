@@ -17,6 +17,14 @@ export interface BatchPageLine {
   /** Clayton, 11 Dec 2026: this line prints its earlier file while its Taylor
    * art is undecided — the server's sentence; null otherwise. */
   art_warning?: string | null;
+  /** Backend #472 (Phase 1 of the proof fix): the line's proof hold is open,
+   * so push-out and the bundle refuse the batch for it, and why, by its
+   * latest proof: "pending" (waiting for the buyer) or "rejected" (the shop
+   * owes a new proof). Null or absent when its proof hold is not open. */
+  proof_waiting?: 'pending' | 'rejected' | null;
+  /** The server's answer to whether this page offers "Return to the pool"
+   * for the line (the return's own refusals applied). */
+  return_to_pool_offered?: boolean;
 }
 
 export interface BatchPageFile {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import NotePlacedLines from '../../components/production/NotePlacedLines';
+import ProofWaitingReturn from '../../components/production/ProofWaitingReturn';
 import ShopRefusal, { NoFloorRole } from '../../components/production/ShopRefusal';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getBatchPage } from '../../api/production';
@@ -247,6 +248,8 @@ export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: 
                         {/* Rev 48 walk (30 Nov 2026), item 3: the PO is visibly a link to its order. */}
                         <Link to={orderHref(line.order_id, b)} style={{ color: colors.stem, textDecoration: 'underline', textUnderlineOffset: 3 }} title={`Open order ${line.order_ref}`} data-testid="line-order-link">{line.order_ref}</Link>
                         {line.customer ? <span style={{ color: 'var(--sg-muted)', marginLeft: 8, fontFamily: 'inherit' }}>{line.customer}</span> : null}
+                        {/* Backend #472: a line waiting for its proof, and the way through. */}
+                        {unitId ? <ProofWaitingReturn line={line} unitId={unitId} readOnly={readOnly} onReturned={load} /> : null}
                       </td>
                       <td style={td}>{line.product}</td>
                       <td style={td}>{line.quantity}{line.pack_size > 1 ? ` × ${line.pack_size} = ${line.cards}` : ''}</td>
