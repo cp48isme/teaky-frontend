@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 59999a1481cf600683bb1e3813021fc85cca7186e2e920e9a0d6877fe500df25 · backend 949cfb48622089fdce70d96a082010f6a27ef982.
+// Document sha256 1a73bd92bd86ffccb4f58c1f476547759463a70e832dbcb78ec424eab932eeca · backend 175c807872fd1792d79799a15c7ff7bba06387b7.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -14570,6 +14570,8 @@ export interface components {
             line_item_id?: string | null;
             /** Line No */
             line_no: number;
+            /** Order Id */
+            order_id?: string | null;
             /** Order Number */
             order_number?: string | null;
             /** Pack */
@@ -14611,6 +14613,11 @@ export interface components {
              * @default
              */
             taylor_updated: string;
+            /**
+             * Upload Offered
+             * @default false
+             */
+            upload_offered: boolean;
         };
         /**
          * PoolWrittenDifference
