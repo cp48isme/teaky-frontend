@@ -73,7 +73,8 @@ function FactRow({ row, onFetchNow, fetching, readOnly = false, onAnswered, onPo
       <div style={{ ...mono, color: row.ageSeconds > 2 * 86400 ? 'var(--sg-danger)' : undefined }}>{ageText(row.ageSeconds)}</div>
       <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
         {row.clears} ·{' '}
-        {readOnly ? null : row.taylorLineId ? (
+        {/* h4ul (12 Dec 2026): a row no pull can fix (poolUpload, #475) offers Add art only; fetching it again cannot bring the file. */}
+        {readOnly ? null : row.taylorLineId && !row.poolUpload ? (
           <button type="button" onClick={onFetchNow} disabled={fetching} style={{ all: 'unset', color: colors.vein, cursor: 'pointer', textDecoration: 'underline' }}>
             {fetching ? 'fetching…' : 'fetch now'}
           </button>
