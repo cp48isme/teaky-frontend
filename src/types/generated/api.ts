@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 c5ee4b595ddd9b89c0901e85c5676f249ec8fefc13715f67a96ba9cdf98352dd · backend 9633bdd0bce6ba4aa6866263363008082790f501.
+// Document sha256 615e43139ca3d6c7bc05291f5494e38dc573eb819e632f62b03d3274502d70b4 · backend 1e04f491cb309f4fe2279636edf1708ba49e4f08.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -6213,6 +6213,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/release-units/{unit_id}/station-holds/{hold_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release Station Hold
+         * @description S2 (role spec §2): the floor's own Release of a hold a station placed,
+         *     with a note. Any other hold is refused (409): the order desk releases it.
+         *     Never runs the placer, never pushes.
+         */
+        post: operations["release_station_hold_release_units__unit_id__station_holds__hold_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/release-units/{unit_id}/steps/{position}/arrived": {
         parameters: {
             query?: never;
@@ -8154,6 +8176,11 @@ export interface components {
         BatchHold: {
             /** Detail */
             detail: string;
+            /**
+             * From Station
+             * @default false
+             */
+            from_station: boolean;
             /**
              * Hold Id
              * Format: uuid
@@ -16958,6 +16985,22 @@ export interface components {
             reason: string;
         };
         /**
+         * ReleaseStationHoldRequest
+         * @description S2 (role spec §2, 5 Dec 2026): the floor's own Release of a hold a
+         *     station placed. A note is required, 3 to 500 characters.
+         */
+        ReleaseStationHoldRequest: {
+            /** Note */
+            note: string;
+            /** Scanned By */
+            scanned_by: string;
+            /**
+             * Station
+             * @default
+             */
+            station: string;
+        };
+        /**
          * ReleaseUnit
          * @description One release unit: a shipment unit (lines that ship and invoice
          *     together; carries the money) or a production unit (lines that print
@@ -18475,6 +18518,32 @@ export interface components {
              *     add-on); it is on the order, produces nothing, and is never placed.
              */
             readonly zero_quantity: boolean;
+        };
+        /**
+         * StationHoldReleaseResult
+         * @description What the floor's Release did: the one hold, cleared.
+         */
+        StationHoldReleaseResult: {
+            /**
+             * Cleared At
+             * Format: date-time
+             */
+            cleared_at: string;
+            /**
+             * Floor Release
+             * @default true
+             */
+            floor_release: boolean;
+            /**
+             * Hold Id
+             * Format: uuid
+             */
+            hold_id: string;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
         };
         /** StationHoldResult */
         StationHoldResult: {
@@ -30601,6 +30670,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_station_hold_release_units__unit_id__station_holds__hold_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hold_id: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseStationHoldRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationHoldReleaseResult"];
                 };
             };
             /** @description Validation Error */
