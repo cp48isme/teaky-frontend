@@ -91,13 +91,10 @@ export default function BatchesTable({
                 onClick={readOnly ? undefined : (e) => { if ((e.target as HTMLElement).closest('a, button, input, select')) return; navigate(`/production/batches/${b.unit_id}`); }}
               >
                 <td style={{ ...td, ...mono, fontWeight: 600 }}>
-                  {readOnly ? (
-                    b.batch_number
-                  ) : (
-                    <Link to={`/production/batches/${b.unit_id}`} style={{ color: colors.stem }}>
-                      {b.batch_number}
-                    </Link>
-                  )}
+                  {/* 8 Dec 2026 (Clayton): read-only opens the batch page too — its read-only form. */}
+                  <Link to={`/production/batches/${b.unit_id}`} style={{ color: colors.stem }}>
+                    {b.batch_number}
+                  </Link>
                 </td>
                 <td style={{ ...td, ...mono }}>{b.scan_code ?? ''}</td>
                 <td style={td}>{b.stock}</td>

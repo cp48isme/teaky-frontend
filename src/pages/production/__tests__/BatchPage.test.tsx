@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BatchPage, { artText, auditText, batchName, laneText } from '../BatchPage';
-import type { BatchPage as BatchPageFacts } from '../../../types/batchPage';
+import type { BatchPage as BatchPageFacts, ReadOnlyBatchPage } from '../../../types/batchPage';
 
 /** The batch page (overnight dispatch, 26 Nov 2026, item 1): the one place a
  * batch is understood — facts on top, the lines each linking to their order,
@@ -31,11 +31,27 @@ const facts: BatchPageFacts = {
   ],
 };
 
+const readOnlyFacts: ReadOnlyBatchPage = {
+  summary: {
+    unit_id: 'u-101', batch_number: 101, scan_code: 'TK-101', stock: 'BC 120#', used: 8, capacity: 24, half: false, blanks: 16, orders: 3, lines: 8,
+    oldest_line_ref: 'W7001', oldest_line_age_seconds: 2 * 86400, business_entities: ['SSUS'], state_words: 'Open: 8 of 24.', needs_attention: false,
+    path: null, empty: false, cancelled: false, marked_done_at: null, holds: [],
+  },
+  changes_refused: null,
+  push_refused: null,
+  lines: [
+    { product: 'BC standard', quantity: 2, pack_size: 250, order_ref: 'W7001', held: false, hold_reasons: [] },
+    { product: 'BC premium', quantity: 1, pack_size: 250, order_ref: 'W7002', held: false, hold_reasons: [] },
+  ],
+};
+
 const getBatchPage = vi.fn(() => Promise.resolve(facts));
+const getReadOnlyBatchPage = vi.fn(() => Promise.resolve(readOnlyFacts));
 const openJobTicket = vi.fn(() => Promise.resolve());
 const markBatchDone = vi.fn(() => Promise.resolve({ applied: true, reason: 'finished by hand', units: [{ unit_id: 'u-101', batch_number: 101, steps_remaining: 0, steps_skipped: 3, marked_done_at: '2026-11-27T01:00:00Z' }] }));
 vi.mock('../../../api/production', () => ({
   getBatchPage: () => getBatchPage(),
+  getReadOnlyBatchPage: () => getReadOnlyBatchPage(),
   openJobTicket: (...a: unknown[]) => openJobTicket(...(a as [])),
   markBatchDone: (...a: unknown[]) => markBatchDone(...(a as [])),
 }));
@@ -57,6 +73,7 @@ function mount(readOnly = false) {
 
 beforeEach(() => {
   getBatchPage.mockClear();
+  getReadOnlyBatchPage.mockClear();
   openJobTicket.mockClear();
   markBatchDone.mockClear();
 });
@@ -123,13 +140,18 @@ describe('the batch page', () => {
     expect(within(form).getByLabelText('Proposal target')).toHaveDisplayValue('Batch 101');
   });
 
-  it('a read-only reader sees the facts, the lines and the trail, and no action', async () => {
+  it('a read-only reader sees the facts and the lines, and no action or files', async () => {
+    // 8 Dec 2026 (Clayton; Fable): read-only reads its own route; what goes with it is not on it.
     mount(true);
     await screen.findByTestId('batch-title');
+    expect(getReadOnlyBatchPage).toHaveBeenCalledTimes(1);
+    expect(getBatchPage).not.toHaveBeenCalled();
     expect(screen.queryByTestId('batch-actions')).toBeNull();
     expect(screen.queryByTestId('open-ticket')).toBeNull();
-    expect(screen.getByTestId('goes-with-it')).toHaveTextContent('Not generated yet.');
-    expect(screen.getByTestId('batch-tags')).toHaveTextContent('rush');
+    expect(screen.queryByTestId('goes-with-it')).toBeNull();
+    expect(screen.queryByText('Not generated yet.')).toBeNull();
+    // Reversed on Clayton's word (14 Dec 2026 09:57, decision 4 (b)): "read-only hides batch tags on page and list".
+    expect(screen.queryByTestId('batch-tags')).toBeNull();
     expect(screen.getAllByTestId('batch-line')).toHaveLength(2);
   });
 });

@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearSession, setSession } from '../api/client';
 import { resetProductionShell } from '../hooks/useProductionShell';
-import type { BatchPage as BatchPageFacts } from '../types/batchPage';
+import type { BatchPage as BatchPageFacts, ReadOnlyBatchPage } from '../types/batchPage';
 import type { BatchSummary, PushOutPreview, SpecLibraryRow, StockedGoodsUnit } from '../types/production';
 import { serverHeld, serverOpen, serverPushedOut } from './fixtures/batchState';
 import type { HeldQueueEntry } from '../types/releaseUnit';
@@ -70,6 +70,7 @@ vi.mock('../api/production', () => ({
   getTagRules: vi.fn(() => Promise.resolve({ customer_tags: [{ customer_match: 'Sprouts', channel: 'taylor', tags: ['rush'] }] })),
   updateTagRules: vi.fn(),
   getBatchPage: vi.fn(() => Promise.resolve(facts)),
+  getReadOnlyBatchPage: vi.fn(),
   openJobTicket: vi.fn(),
   markBatchDone: vi.fn(),
   getPushOutPreview: vi.fn(() => Promise.resolve(preview)),
@@ -160,7 +161,7 @@ vi.mock('../api/notifications', () => ({
 
 
 
-import { getBatchPage, getStationView, listBatches } from '../api/production';
+import { getBatchPage, getReadOnlyBatchPage, getStationView, listBatches } from '../api/production';
 import { clearUnitHold, listHeldQueue } from '../api/releaseUnits';
 import type { OpenHold, StationView } from '../types/production';
 import type { ReactElement } from 'react';
@@ -176,6 +177,17 @@ const heldBatch = { ...batch, holds: [personHold, artHold], ...serverHeld('Held:
 const heldFacts = { ...facts, summary: heldBatch, audit: [
   { id: 'a2', timestamp: '2026-12-03T16:49:23Z', action: 'release_unit_held_from_station', user_id: 'u-cp', user_name: 'Clayton', details: { hold_id: 'h-1', position: 2, step: 'Press', scanned_by: 'Cp', station: 'Prepress', note: 'Something' } },
 ] } as unknown as BatchPageFacts;
+
+const heldReadOnly: ReadOnlyBatchPage = {
+  summary: {
+    unit_id: 'u-101', batch_number: 101, scan_code: 'TK-101', stock: 'BC 120#', used: 8, capacity: 24, half: false, blanks: 16, orders: 3, lines: 8,
+    oldest_line_ref: 'W7001', oldest_line_age_seconds: 2 * 86400, business_entities: ['SSUS'], state_words: 'Held: held by a person.', needs_attention: true,
+    path: null, empty: false, cancelled: false, marked_done_at: null, holds: [{ words: 'held by a person' }],
+  },
+  changes_refused: null,
+  push_refused: null,
+  lines: [{ product: 'BC standard', quantity: 2, pack_size: 250, order_ref: 'W7001', held: true, hold_reasons: ['no art file yet'] }],
+};
 
 function renderAt(path: string, route: string, element: ReactElement) {
   render(
@@ -231,12 +243,22 @@ describe('a held batch reads as held on every screen', () => {
   });
 
   it('the batch page for a read-only reader: who can release it, no Release button', async () => {
-    vi.mocked(getBatchPage).mockResolvedValue(heldFacts);
+    // 8 Dec 2026 (Clayton; Fable): read-only reads its own route — the batch's
+    // own hold as reason words with who can release it; no why, no who, no fix link.
+    vi.mocked(getReadOnlyBatchPage).mockResolvedValue(heldReadOnly);
+    vi.mocked(getBatchPage).mockClear();
     renderAt('/production/batches/u-101', '/production/batches/:unitId', <BatchPage readOnly />);
-    const notice = await screen.findByTestId('held-notice');
-    expectHeldInWords(notice);
+    const notice = await screen.findByTestId('batch-held');
+    expect(within(notice).getByTestId('read-only-held')).toHaveTextContent('Held: held by a person');
     expect(within(notice).getByTestId('held-next-step')).toHaveTextContent('Ask a shop admin to release it.');
     expect(within(notice).queryByTestId('held-release')).toBeNull();
+    expect(getBatchPage).not.toHaveBeenCalled();
+    const page = screen.getByTestId('read-only-batch');
+    expect(page.textContent).not.toContain('Something'); // the hold's why
+    expect(page.textContent).not.toContain('Cp'); // who held it
+    expect(page.textContent).not.toContain('Open it →');
+    expect(screen.queryByTestId('held-notice')).toBeNull();
+    expect(screen.queryByTestId('held-fix')).toBeNull();
   });
 
   it('Batches: a Held filter with its count, and the held card says why and offers Release', async () => {

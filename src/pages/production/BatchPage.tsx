@@ -35,6 +35,7 @@ import NoteButton from '../../components/production/NoteButton';
 import { addUnitNote } from '../../api/notes';
 import { SettlePushOnCancelled } from '../../components/orders/CancelledOrderLeftovers';
 import ClosedToPlacement from '../../components/production/ClosedToPlacement';
+import ReadOnlyBatchView from './ReadOnlyBatchView';
 
 export { artText };
 
@@ -144,7 +145,14 @@ export function auditText(entry: BatchPageAuditEntry, me: string | null = null):
   return `${[words, ...extras].join(' · ')}${name}`;
 }
 
+/** A read-only sign-in opens the read-only page (Clayton, 8 Dec 2026): its
+ * own route and nothing else; the full page below is never mounted for it. */
 export default function BatchPage({ readOnly = isShadowReader() }: { readOnly?: boolean } = {}) {
+  const { unitId = '' } = useParams();
+  return readOnly ? <ReadOnlyBatchView unitId={unitId} /> : <FullBatchPage readOnly={false} />;
+}
+
+function FullBatchPage({ readOnly }: { readOnly: boolean }) {
   const { unitId = '' } = useParams();
   const navigate = useNavigate();
   const shopTimezone = useShopTimezone();
