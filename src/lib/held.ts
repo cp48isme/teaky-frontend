@@ -129,7 +129,6 @@ export function isTaylorWriteBlocked(line: Pick<TaylorPoolLine, 'taylor_stop' | 
 
 /** "W799001 · line 2 · BB-STD-BC": the PO, the line, and the product when Taylor sent one. */
 export function writeBlockedLabel(row: Pick<TaylorWriteBlockedRow, 'po' | 'lineNo' | 'product'>): string {
-  // CANDIDATE (Clayton): the word "line" before the line number.
   return [row.po, `line ${row.lineNo}`, row.product].filter(Boolean).join(' · ');
 }
 

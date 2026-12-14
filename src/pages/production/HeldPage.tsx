@@ -301,7 +301,6 @@ function WriteBlockedSection({ rows }: { rows: TaylorWriteBlockedRow[] }) {
   return (
     <section style={card} id={WRITE_BLOCKED_ANCHOR} aria-labelledby="held-not-written" data-testid="held-write-blocked">
       <div>
-        {/* CANDIDATE (Clayton) */}
         <h2 id="held-not-written" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Not written to an order</h2>
         <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>Taylor lines the pull could not write to an order. Each row says why. Nothing in Teaky can act on them yet.</div>
       </div>
