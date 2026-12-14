@@ -140,7 +140,7 @@ describe('the batch page', () => {
     expect(within(form).getByLabelText('Proposal target')).toHaveDisplayValue('Batch 101');
   });
 
-  it('a read-only reader sees the facts, the lines and the trail, and no action', async () => {
+  it('a read-only reader sees the facts and the lines, and no action, trail or files', async () => {
     // 8 Dec 2026 (Clayton; Fable): read-only reads its own route; what goes with it is not on it.
     mount(true);
     await screen.findByTestId('batch-title');
