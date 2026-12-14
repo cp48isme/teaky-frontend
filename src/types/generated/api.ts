@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 3ebb48f6a195eb4f1269542534d8497ea9b6cb522e1ade3a25ab4a64e2d0b389 · backend d7895a67a40ff4febb415b7be6e8b19cef52eee5.
+// Document sha256 fb18cfb0335cbc16c3c1ffb010931a5da57e705f9af01013cb9bc794c3e9d50e · backend c4013dc5b7a403b7078d202b9e83741cbb447f52.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -5630,7 +5630,9 @@ export interface paths {
          * List Batches
          * @description Every production unit of the caller's shop as a batch (day 2, Part A):
          *     slots, orders, oldest line, state, Docket number, and the fill advice.
-         *     ``q`` (D5): by batch number, PO, product, customer or ship-to.
+         *     ``q`` (D5): by batch number, PO, product, customer or ship-to. A
+         *     read-only sign-in that sends ``tag`` or ``exclude_tag`` is refused (403)
+         *     before any filter runs (Clayton, 14 Dec 2026 11:22).
          */
         get: operations["list_batches_release_units_get"];
         put?: never;

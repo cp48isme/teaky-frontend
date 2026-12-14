@@ -99,9 +99,10 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
               </ul>
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
-              <Fact label="Last scan" value={data.last_scan ? `${data.last_scan.scan} ${data.last_scan.position} ${data.last_scan.step} by ${data.last_scan.scanned_by}${data.last_scan.station ? ` at ${data.last_scan.station}` : ''} · ${when(data.last_scan.at, shopTimezone)}` : 'none yet'} />
+              {/* Clayton (14 Dec 2026 11:22): a read-only sign-in is given no last scan, no tags, no scanner, station or pusher; the page prints none of them. */}
+              {readOnly ? null : <Fact label="Last scan" value={data.last_scan ? `${data.last_scan.scan} ${data.last_scan.position} ${data.last_scan.step} by ${data.last_scan.scanned_by}${data.last_scan.station ? ` at ${data.last_scan.station}` : ''} · ${when(data.last_scan.at, shopTimezone)}` : 'none yet'} />}
               <Fact label="Bills to" value={billsToName(data)} />
-              <Fact label="Tags" value={data.tags.join(', ')} />
+              {readOnly ? null : <Fact label="Tags" value={data.tags.join(', ')} />}
               <Fact label="Order number" value={data.order_number} isMono />
             </div>
           </section>
@@ -151,7 +152,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
               <table style={{ borderCollapse: 'collapse', width: '100%' }} data-testid="scans-table">
                 <thead>
                   <tr>
-                    {['When', 'Unit', 'Scan', 'Step', 'By', 'Station'].map((h) => (
+                    {(readOnly ? ['When', 'Unit', 'Scan', 'Step'] : ['When', 'Unit', 'Scan', 'Step', 'By', 'Station']).map((h) => (
                       <th key={h} style={th}>
                         {h}
                       </th>
@@ -170,8 +171,8 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
                         <td style={td}>
                           {s.position} {s.step}
                         </td>
-                        <td style={td}>{s.scanned_by}</td>
-                        <td style={td}>{s.station || '—'}</td>
+                        {readOnly ? null : <td style={td}>{s.scanned_by}</td>}
+                        {readOnly ? null : <td style={td}>{s.station || '—'}</td>}
                       </tr>
                     ))}
                 </tbody>
@@ -218,7 +219,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
               {data.pushes.map((p, i) => (
                 <div key={`${p.unit_id}-${p.at}-${i}`} style={{ fontSize: 14 }}>
                   <span style={mono}>{when(p.at, shopTimezone)}</span> · {data.units.find((u) => u.unit_id === p.unit_id)?.reference ?? p.unit_id} · {p.outcome}
-                  {p.docket_number ? ` · Docket ${p.docket_number}` : ''} · by {p.by}
+                  {p.docket_number ? ` · Docket ${p.docket_number}` : ''}{readOnly ? '' : ` · by ${p.by}`}
                 </div>
               ))}
             </section>
