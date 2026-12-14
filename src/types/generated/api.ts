@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 fb18cfb0335cbc16c3c1ffb010931a5da57e705f9af01013cb9bc794c3e9d50e · backend c4013dc5b7a403b7078d202b9e83741cbb447f52.
+// Document sha256 37e3b030351ae47e646930070b734b7714c74ab0160f39343d0cdebcef52b92d · backend 4fa17bae83c7dcf507626d5abbc31e19279296c0.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -278,6 +278,9 @@ export interface paths {
         /**
          * Run Sandbox Test
          * @description Run a test message through the orchestrator in sandbox mode.
+         *
+         *     503 when AGENT.ENABLED is false (decision 16, 14 Dec 2026): the message
+         *     is not embedded, no agent runs and nothing is written to the audit trail.
          */
         post: operations["run_sandbox_test_agent_control_sandbox_test_post"];
         delete?: never;
@@ -2763,6 +2766,9 @@ export interface paths {
         /**
          * Get Reorder Recommendations
          * @description Get AI-generated reorder recommendations based on order history.
+         *
+         *     503 when AGENT.ENABLED is false (decision 16, 14 Dec 2026): the order
+         *     history is not read and nothing is sent to the model provider.
          */
         get: operations["get_reorder_recommendations_inventory_reorder_recommendations_get"];
         put?: never;
@@ -5369,6 +5375,10 @@ export interface paths {
         /**
          * Create From Description
          * @description Create a complete portal from a natural language description.
+         *
+         *     503 when AGENT.ENABLED is false (decision 16, 14 Dec 2026): the
+         *     description is not sent to a model and no agent runs. ``POST /portals``
+         *     still creates a portal by hand.
          */
         post: operations["create_from_description_portals_create_from_description_post"];
         delete?: never;
@@ -7066,6 +7076,10 @@ export interface paths {
          *       (fail-closed per ruling 19; cannot reconstruct the URL Twilio
          *       signed against; do NOT silently fall back to ``request.url``).
          *     * HMAC-SHA1 signature does not match → 403.
+         *
+         *     With ``AGENT.ENABLED`` false a correctly signed request is answered 200
+         *     with an empty TwiML ``<Response/>`` and nothing else happens (decision
+         *     16, 14 Dec 2026).
          *
          *     Path-``organization_id`` is trusted only that it was included in the
          *     URL Twilio POSTed to (which is a URL WE configured for the phone in
