@@ -34,7 +34,7 @@ const facts: BatchPageFacts = {
 const readOnlyFacts: ReadOnlyBatchPage = {
   summary: {
     unit_id: 'u-101', batch_number: 101, scan_code: 'TK-101', stock: 'BC 120#', used: 8, capacity: 24, half: false, blanks: 16, orders: 3, lines: 8,
-    oldest_line_ref: 'W7001', oldest_line_age_seconds: 2 * 86400, business_entities: ['SSUS'], tags: ['rush'], state_words: 'Open: 8 of 24.', needs_attention: false,
+    oldest_line_ref: 'W7001', oldest_line_age_seconds: 2 * 86400, business_entities: ['SSUS'], state_words: 'Open: 8 of 24.', needs_attention: false,
     path: null, empty: false, cancelled: false, marked_done_at: null, holds: [],
   },
   changes_refused: null,
@@ -150,7 +150,8 @@ describe('the batch page', () => {
     expect(screen.queryByTestId('open-ticket')).toBeNull();
     expect(screen.queryByTestId('goes-with-it')).toBeNull();
     expect(screen.queryByText('Not generated yet.')).toBeNull();
-    expect(screen.getByTestId('batch-tags')).toHaveTextContent('rush');
+    // Reversed on Clayton's word (14 Dec 2026 09:57, decision 4 (b)): "read-only hides batch tags on page and list".
+    expect(screen.queryByTestId('batch-tags')).toBeNull();
     expect(screen.getAllByTestId('batch-line')).toHaveLength(2);
   });
 });

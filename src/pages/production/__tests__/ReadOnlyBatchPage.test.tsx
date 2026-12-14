@@ -19,7 +19,7 @@ const summary = {
 
 const readOnlySummary: ReadOnlyBatchSummary = {
   unit_id: 'u-101', batch_number: 101, scan_code: 'TK-101', stock: 'BC 120#', used: 8, capacity: 24, half: false, blanks: 16, orders: 2, lines: 2,
-  oldest_line_ref: 'W7001', oldest_line_age_seconds: 2 * 86400, business_entities: ['SSUS'], tags: ['rush'], state_words: 'Held.', needs_attention: true,
+  oldest_line_ref: 'W7001', oldest_line_age_seconds: 2 * 86400, business_entities: ['SSUS'], state_words: 'Held.', needs_attention: true,
   path: null, empty: false, cancelled: false, marked_done_at: null, holds: [{ words: 'held by a person' }],
 };
 
@@ -79,7 +79,8 @@ describe('the batch page for a read-only sign-in', () => {
     expect(getReadOnlyBatchPage).toHaveBeenCalledTimes(1);
     expect(getBatchPage).not.toHaveBeenCalled();
     expect(screen.getByTestId('batch-title')).toHaveTextContent('Batch 101');
-    expect(screen.getByTestId('batch-tags')).toHaveTextContent('rush');
+    // No tags (Clayton, 14 Dec 2026 09:57, decision 4 (b); Fable on #480, 12 Dec 2026): an order's tags are typed text.
+    expect(screen.queryByTestId('batch-tags')).toBeNull();
     const lines = screen.getAllByTestId('batch-line');
     expect(lines).toHaveLength(2);
     expect(lines[0]).toHaveTextContent('W7001');

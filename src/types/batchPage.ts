@@ -83,7 +83,8 @@ export interface ReadOnlyHold {
   words: string;
 }
 
-/** Only the batch facts the read-only view prints (Fable, 8 Dec 2026). */
+/** Only the batch facts the read-only view prints (Fable, 8 Dec 2026). No
+ * tags (Fable on #480, 12 Dec 2026): an order's tags are text a person types. */
 export interface ReadOnlyBatchSummary {
   unit_id: string;
   batch_number: number | null;
@@ -98,7 +99,6 @@ export interface ReadOnlyBatchSummary {
   oldest_line_ref: string | null;
   oldest_line_age_seconds: number | null;
   business_entities: string[];
-  tags: string[];
   state_words: string;
   needs_attention: boolean;
   path: BatchSummary['path'];

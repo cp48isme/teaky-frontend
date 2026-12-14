@@ -181,7 +181,7 @@ const heldFacts = { ...facts, summary: heldBatch, audit: [
 const heldReadOnly: ReadOnlyBatchPage = {
   summary: {
     unit_id: 'u-101', batch_number: 101, scan_code: 'TK-101', stock: 'BC 120#', used: 8, capacity: 24, half: false, blanks: 16, orders: 3, lines: 8,
-    oldest_line_ref: 'W7001', oldest_line_age_seconds: 2 * 86400, business_entities: ['SSUS'], tags: ['rush'], state_words: 'Held: held by a person.', needs_attention: true,
+    oldest_line_ref: 'W7001', oldest_line_age_seconds: 2 * 86400, business_entities: ['SSUS'], state_words: 'Held: held by a person.', needs_attention: true,
     path: null, empty: false, cancelled: false, marked_done_at: null, holds: [{ words: 'held by a person' }],
   },
   changes_refused: null,

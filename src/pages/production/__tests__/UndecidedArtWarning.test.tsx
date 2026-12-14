@@ -43,7 +43,7 @@ const facts: BatchPageFacts = {
 const readOnlyFacts: ReadOnlyBatchPage = {
   summary: {
     unit_id: 'u-7', batch_number: 7, scan_code: 'TK-7', stock: '120#', used: 1, capacity: 24, half: false, blanks: 23, orders: 1, lines: 2,
-    oldest_line_ref: 'W700001', oldest_line_age_seconds: 60, business_entities: [], tags: [], state_words: '', needs_attention: false,
+    oldest_line_ref: 'W700001', oldest_line_age_seconds: 60, business_entities: [], state_words: '', needs_attention: false,
     path: null, empty: false, cancelled: false, marked_done_at: null, holds: [],
   },
   changes_refused: null,

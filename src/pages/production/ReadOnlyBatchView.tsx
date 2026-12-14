@@ -77,7 +77,6 @@ export default function ReadOnlyBatchView({ unitId }: { unitId: string }) {
               <Fact label="Orders · lines" value={`${b.orders} · ${b.lines}`} />
               <Fact label="Oldest line" value={b.oldest_line_age_seconds != null ? `${ageText(b.oldest_line_age_seconds)} · ${b.oldest_line_ref ?? ''}` : '—'} />
               <Fact label="Bills to" value={(b.business_entities ?? []).join(', ') || '—'} testId="entity" />
-              <Fact label="Tags" value={(b.tags ?? []).join(', ') || '—'} testId="batch-tags" />
               <Fact label="State" value={stateWords(b)} color={stateTone(b)} />
             </div>
             {b.path ? (
