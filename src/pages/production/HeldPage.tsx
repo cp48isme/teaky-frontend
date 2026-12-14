@@ -303,8 +303,7 @@ function WriteBlockedSection({ rows }: { rows: TaylorWriteBlockedRow[] }) {
       <div>
         {/* CANDIDATE (Clayton) */}
         <h2 id="held-not-written" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Not written to an order</h2>
-        {/* CANDIDATE (Clayton) */}
-        <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>Taylor lines the pull could not write. Nothing in Teaky can act on them yet; each pull tries again.</div>
+        <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>Taylor lines the pull could not write to an order. Each row says why. Nothing in Teaky can act on them yet.</div>
       </div>
       {rows.map((row) => (
         <div key={row.key} data-testid="held-write-blocked-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr) 80px', gap: 16, alignItems: 'baseline', padding: '10px 0', borderBottom: '1px solid var(--sg-surface-3)' }}>
@@ -431,7 +430,7 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
   const scopedTaylor = useMemo(() => (scope ? taylor.filter((l) => scope.refs.has(l.po)) : taylor), [taylor, scope]);
   const lists = useMemo(() => splitHeld(scopedEntries, orders, scopedTaylor), [scopedEntries, orders, scopedTaylor]);
 
-  // All Channel Orders' "Held · needs a person on Held" lands on the section once it is drawn.
+  // All Channel Orders' "Not written · on Held" lands on the section once it is drawn.
   const hasWriteBlocked = lists.taylorWriteBlocked.length > 0;
   useEffect(() => {
     if (!loading && hasWriteBlocked && location.hash === `#${WRITE_BLOCKED_ANCHOR}`) document.getElementById(WRITE_BLOCKED_ANCHOR)?.scrollIntoView?.({ block: 'start' });

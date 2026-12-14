@@ -255,7 +255,7 @@ export function rowsFromTaylor(lines: TaylorPoolLine[], now: Date): OrderRow[] {
       isTaylorStopped(l)
         ? `Not written · Taylor shows it ${l.taylor_stop}`
         : l.canonical_state === 'blocked'
-        ? 'Held · needs a person on Held'
+        ? 'Not written · on Held'
         : l.lane === 'stocked_goods'
           ? 'Stocked goods · pick and pack'
         : l.art_state === 'hold'

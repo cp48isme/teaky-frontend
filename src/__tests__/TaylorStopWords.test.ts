@@ -44,7 +44,7 @@ describe('a Taylor row Taylor shows stopped', () => {
   });
   it('a blocked row without a stop still reads as before', () => {
     const [row] = rowsFromTaylor([{ ...stoppedRow, taylor_stop: null }], NOW);
-    expect(row.status).toBe('Held · needs a person on Held');
+    expect(row.status).toBe('Not written · on Held');
     expect(row.statusKind).toBe('held');
   });
   it('a stop only counts while the row is blocked', () => {

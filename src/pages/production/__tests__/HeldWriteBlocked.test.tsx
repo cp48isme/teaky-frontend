@@ -10,7 +10,7 @@ import type { TaylorPoolLine } from '../../../types/production';
  * not write (the writer refused it, or the write raised) is listed on Held
  * with the server's sentence and no action, for every sign-in. A row Taylor
  * shows cancelled or shipped (path A) stays counted, not listed. All Channel
- * Orders' "Held · needs a person on Held" lands on that section. */
+ * Orders' "Not written · on Held" lands on that section. */
 
 const NOW = new Date('2026-12-12T18:00:00Z');
 const SENTENCE = 'Taylor sent line 2 with no product number, so its order was not written. The next pull tries again.';
@@ -141,9 +141,9 @@ describe('Held lists write-blocked Taylor rows', () => {
 });
 
 describe('All Channel Orders for a write-blocked Taylor row', () => {
-  it('says "Held · needs a person on Held" and links to the section on Held', () => {
+  it('says "Not written · on Held" and links to the section on Held', () => {
     const [row] = rowsFromTaylor([blocked], NOW);
-    expect(row.status).toBe('Held · needs a person on Held');
+    expect(row.status).toBe('Not written · on Held');
     expect(row.statusKind).toBe('held');
     expect(row.statusHref).toBe('/production/held#not-written');
   });
@@ -155,7 +155,7 @@ describe('All Channel Orders for a write-blocked Taylor row', () => {
         <AllChannelOrdersPage readOnly />
       </MemoryRouter>,
     );
-    const link = await screen.findByRole('link', { name: 'Held · needs a person on Held' });
+    const link = await screen.findByRole('link', { name: 'Not written · on Held' });
     expect(link).toHaveAttribute('href', '/production/held#not-written');
     expect(screen.getAllByTestId('status-link')).toHaveLength(1);
   });
