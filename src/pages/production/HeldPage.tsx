@@ -16,7 +16,7 @@ import PathStrip from '../../components/production/PathStrip';
 import ActionResult from '../../components/production/ActionResult';
 import { ageText } from '../../lib/production';
 import { releaseStateWords } from '../../lib/orderWords';
-import { inDocketManagerWords, onePressResolution, reasonMeta, splitHeld, stockChoices, taylorStoppedLine, type HeldRow } from '../../lib/held';
+import { inDocketManagerWords, onePressResolution, reasonMeta, splitHeld, stockChoices, taylorStoppedLine, WRITE_BLOCKED_ANCHOR, writeBlockedLabel, writeBlockedSentence, type HeldRow, type TaylorWriteBlockedRow } from '../../lib/held';
 import type { Order } from '../../types/order';
 import type { HeldCounts, OpenHold, ProductionSettings, SpecSuggestion, StockEvidence, TaylorPoolLine, TaylorPull } from '../../types/production';
 import type { HeldQueueEntry } from '../../types/releaseUnit';
@@ -293,6 +293,28 @@ export function personHoldOf(row: HeldRow, now: Date = new Date()): OpenHold {
   };
 }
 
+/** Blocked-write design note (12 Dec 2026): Taylor lines the pull could not
+ * write (the writer refused them, or the write raised; never Taylor's own
+ * stop). Nothing in Teaky acts on them yet, so every sign-in sees the same
+ * words and no button. The id is the anchor All Channel Orders links to. */
+function WriteBlockedSection({ rows }: { rows: TaylorWriteBlockedRow[] }) {
+  return (
+    <section style={card} id={WRITE_BLOCKED_ANCHOR} aria-labelledby="held-not-written" data-testid="held-write-blocked">
+      <div>
+        <h2 id="held-not-written" style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Not written to an order</h2>
+        <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>Taylor lines the pull could not write to an order. Each row says why. Nothing in Teaky can act on them yet.</div>
+      </div>
+      {rows.map((row) => (
+        <div key={row.key} data-testid="held-write-blocked-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr) 80px', gap: 16, alignItems: 'baseline', padding: '10px 0', borderBottom: '1px solid var(--sg-surface-3)' }}>
+          <div style={mono}>{writeBlockedLabel(row)}</div>
+          <div style={{ fontSize: 14 }} data-testid="held-write-blocked-sentence">{writeBlockedSentence(row)}</div>
+          <div style={{ ...mono, color: row.ageSeconds > 2 * 86400 ? 'var(--sg-danger)' : undefined }}>{ageText(row.ageSeconds)}</div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 /** The shadow_reader's view of the queue itself (dispatch 16 Nov 2026, item 5):
  * every unit with its ticket code, who it bills to and open holds, and the holds by
  * reason — what GET /release-units/queue returns, nothing added, no action. */
@@ -361,7 +383,8 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
   const [loading, setLoading] = useState(true);
   // Rev 48 walk (30 Nov 2026), item 3: `?batch=<unit id>` shows the held lines of
   // one batch only — the batch page's "N of M lines have art" sentence lands here.
-  const batchParam = new URLSearchParams(useLocation().search).get('batch');
+  const location = useLocation();
+  const batchParam = new URLSearchParams(location.search).get('batch');
   const [batch, setBatch] = useState<BatchPage | null>(null);
   const [batchMissing, setBatchMissing] = useState(false);
   // The note (batch-state-one-answer): the heading's "Orders held" is the server's count, one definition with
@@ -405,6 +428,12 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
   const scopedEntries = useMemo(() => (scope ? entries.filter((e) => Boolean(e.source_order_id) && scope.orderIds.has(e.source_order_id as string)) : entries), [entries, scope]);
   const scopedTaylor = useMemo(() => (scope ? taylor.filter((l) => scope.refs.has(l.po)) : taylor), [taylor, scope]);
   const lists = useMemo(() => splitHeld(scopedEntries, orders, scopedTaylor), [scopedEntries, orders, scopedTaylor]);
+
+  // All Channel Orders' "Not written · on Held" lands on the section once it is drawn.
+  const hasWriteBlocked = lists.taylorWriteBlocked.length > 0;
+  useEffect(() => {
+    if (!loading && hasWriteBlocked && location.hash === `#${WRITE_BLOCKED_ANCHOR}`) document.getElementById(WRITE_BLOCKED_ANCHOR)?.scrollIntoView?.({ block: 'start' });
+  }, [loading, hasWriteBlocked, location.hash]);
 
   useEffect(() => {
     if (readOnly) return;
@@ -580,6 +609,7 @@ export default function HeldPage({ readOnly = isShadowReader() }: { readOnly?: b
           <div style={{ color: 'var(--sg-muted)' }}>Nothing needs a decision.</div>
         )}
       </section>
+      {hasWriteBlocked ? <WriteBlockedSection rows={lists.taylorWriteBlocked} /> : null}
       </>
       )}
       {/* One home (overnight dispatch 26 Nov 2026, item 3): proposals are made and decided on the Batches page and each batch's page; this page points there. */}

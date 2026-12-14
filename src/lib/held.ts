@@ -91,13 +91,51 @@ export function inDocketManagerWords(entry: Pick<HeldQueueEntry, 'in_docketmanag
   return recorded.recorded_by ? `${number}, recorded by ${recorded.recorded_by}` : number;
 }
 
+/** A Taylor pool row whose order write was blocked for a reason other than
+ * Taylor's own stop (blocked-write design note, 12 Dec 2026, sections 0 and 3):
+ * the writer refused it, or the write raised. Nothing in Teaky acts on it yet,
+ * so the row carries words only, never an action. */
+export interface TaylorWriteBlockedRow {
+  key: string;
+  po: string;
+  lineNo: number;
+  /** Taylor's product number; '' when Taylor sent none. */
+  product: string;
+  /** The server's canonical_error, shown as given. */
+  sentence: string | null;
+  ageSeconds: number;
+}
+
 export interface HeldLists {
   waitingForFact: HeldRow[];
   needsDecision: HeldRow[];
   /** Backend #416: Taylor pool rows Taylor shows cancelled or shipped. Never written,
    * nothing to act on: counted, not listed, and not in counts.held. */
   taylorStopped: number;
+  /** Taylor pool rows blocked from being written for any other reason: listed
+   * (no action), oldest first, and not in counts.held (they are not holds). */
+  taylorWriteBlocked: TaylorWriteBlockedRow[];
   counts: { held: number; fact: number; onYou: number; onRule: number };
+}
+
+/** The anchor All Channel Orders links to for a write-blocked Taylor row. */
+export const WRITE_BLOCKED_ANCHOR = 'not-written';
+
+/** A blocked pool row that is not a Taylor stop (path A): the writer refused
+ * it or the write raised. `taylor_stop` is what tells them apart. */
+export function isTaylorWriteBlocked(line: Pick<TaylorPoolLine, 'taylor_stop' | 'canonical_state'>): boolean {
+  return line.canonical_state === 'blocked' && !isTaylorStopped(line);
+}
+
+/** "W799001 · line 2 · BB-STD-BC": the PO, the line, and the product when Taylor sent one. */
+export function writeBlockedLabel(row: Pick<TaylorWriteBlockedRow, 'po' | 'lineNo' | 'product'>): string {
+  return [row.po, `line ${row.lineNo}`, row.product].filter(Boolean).join(' · ');
+}
+
+/** The server's sentence as given; words of our own only when it sent none. */
+export function writeBlockedSentence(row: Pick<TaylorWriteBlockedRow, 'sentence'>): string {
+  // CANDIDATE (Clayton): shown only when canonical_error is empty.
+  return row.sentence?.trim() || 'The pull did not say why this line was not written.';
 }
 
 const SPEC_CASE_PREFIX = 'product_key:';
@@ -140,6 +178,7 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
   const byOrder = new Map(orders.map((o) => [o.id, o]));
   const rows: HeldRow[] = [];
   let taylorStopped = 0;
+  const taylorWriteBlocked: TaylorWriteBlockedRow[] = [];
   for (const entry of entries) {
     for (const hold of entry.open_holds) {
       const meta = reasonMeta(hold.reason);
@@ -178,6 +217,20 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
       taylorStopped += 1;
       continue;
     }
+    if (isTaylorWriteBlocked(line)) {
+      // Blocked-write design note (12 Dec 2026): a row the pull could not
+      // write is listed with the server's sentence, ahead of the art check: a
+      // row both blocked and art-held is a write block, not an art hold.
+      taylorWriteBlocked.push({
+        key: `taylor-blocked:${line.id}`,
+        po: line.po,
+        lineNo: line.line_no,
+        product: line.product.trim(),
+        sentence: line.canonical_error,
+        ageSeconds: Math.max(0, Math.floor((now.getTime() - new Date(line.received_at).getTime()) / 1000)),
+      });
+      continue;
+    }
     if (line.art_state !== 'hold') continue;
     const meta = REASONS.art_missing;
     rows.push({
@@ -206,12 +259,14 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
     });
   }
   rows.sort((a, b) => b.ageSeconds - a.ageSeconds);
+  taylorWriteBlocked.sort((a, b) => b.ageSeconds - a.ageSeconds);
   const waitingForFact = rows.filter((r) => r.kind === 'fact');
   const needsDecision = rows.filter((r) => r.kind === 'decision');
   return {
     waitingForFact,
     needsDecision,
     taylorStopped,
+    taylorWriteBlocked,
     counts: {
       held: rows.length,
       fact: waitingForFact.length,
