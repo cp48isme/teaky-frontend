@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 37e3b030351ae47e646930070b734b7714c74ab0160f39343d0cdebcef52b92d · backend 4fa17bae83c7dcf507626d5abbc31e19279296c0.
+// Document sha256 8edf3d94ef2659f916917cf53396c9b9ce25b6712dedb6ab8f99b3a32e40f9df · backend 0742c4f49ab1e327126e0bd1617ec03a60e1c98e.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -1205,6 +1205,11 @@ export interface paths {
          *     relayed Taylor session has since been found expired by a pull, so the
          *     bridge signs in again on the shop's machine and relays. Times and a
          *     status only; no cookie, no value, no login from Teaky.
+         *
+         *     14 Dec 2026: ``signal`` is the opaque id the bridge acts on — set from
+         *     the moment any Taylor request is answered signed out, or a staff member
+         *     drops the session, until a relay answers it. The six earlier fields are
+         *     unchanged.
          */
         get: operations["session_state_bridge_session_get"];
         put?: never;
@@ -1217,6 +1222,31 @@ export interface paths {
          *     until a new sign-in relays. Audited; no cookie, no value.
          */
         delete: operations["drop_session_bridge_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bridge/session/sign-in-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign In Report
+         * @description The bridge says what a sign-in attempt on the bridge PC came to, and
+         *     when it stops or is released (bridge session design, 14 Dec 2026).
+         *     Bridge token only. The body is the schema's ten fields and nothing
+         *     else: any other field is a 422, so no user name, password, cookie or
+         *     page text can arrive. Audited; the shop's staff are told once when the
+         *     bridge stops, and again when the stop changes kind.
+         */
+        post: operations["sign_in_report_bridge_session_sign_in_report_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2599,6 +2629,11 @@ export interface paths {
          * @description The shop's bridge relays the Taylor session PortalClient.cs saved;
          *     Teaky stores it in the secrets store under the shop. The cookie values
          *     are never logged or echoed; the answer is the count.
+         *
+         *     Bridge session design (14 Dec 2026): once the session is stored, a pull
+         *     of the shop that stopped on an expired session is started again, once,
+         *     with the cap it had (``resume_after_relay``; it never raises, and the
+         *     answer here is the relay's alone).
          */
         post: operations["relay_session_intake_taylor_session_post"];
         delete?: never;
@@ -8856,6 +8891,15 @@ export interface components {
          *     ``expired`` is true when that pull is newer than the last relay — the
          *     bridge's signal to sign in again, locally, and relay. No cookie, no value,
          *     no login from here.
+         *
+         *     Bridge session design (14 Dec 2026): ``signal`` is what the bridge acts
+         *     on — an opaque id that names one request to sign in. It is set while an
+         *     expiry (found by any Taylor request, at that moment) or a staff drop is
+         *     newer than the last relay, stays the same until a relay answers it, and
+         *     is ``None`` otherwise. ``expired`` is true whenever it is set.
+         *     ``expired_at`` is then the moment of the expiry (``None`` for a drop).
+         *     ``sign_in_stopped`` and ``sign_in_outcome`` are the bridge's own last
+         *     sign-in report, read back. The six fields above them are as before.
          */
         BridgeSessionState: {
             /**
@@ -8876,6 +8920,78 @@ export interface components {
             organization_id: string;
             /** Relayed At */
             relayed_at?: string | null;
+            sign_in_outcome?: components["schemas"]["SignInOutcome"] | null;
+            /**
+             * Sign In Stopped
+             * @default false
+             */
+            sign_in_stopped: boolean;
+            /** Signal */
+            signal?: string | null;
+        };
+        /**
+         * BridgeSignInReport
+         * @description POST /bridge/session/sign-in-report: what the bridge says after every
+         *     sign-in attempt, and when it stops or is released. These ten keys, every
+         *     one of them present, and nothing else — a body carrying any other key is
+         *     refused whole (422), so no user name, password, cookie or page text can
+         *     arrive under another name. Two enums, a flag, three counts, a window, a
+         *     time, a version, and one address.
+         *
+         *     ``count`` is the number in the sentence the bridge itself shows for this
+         *     report (Fable, 14 Dec 2026): the sign-ins that succeeded in ``window``
+         *     for ``limit_reached``, the submits of the failing streak for ``failed``,
+         *     1 for the four at-once stops. Teaky's notice takes its number from it and
+         *     from nothing else.
+         *
+         *     ``landed_on`` never costs a report (Fable, 14 Dec 2026): a value that is
+         *     not an address of ``LANDED_ON_SHAPE`` (a query, a fragment, a user name,
+         *     ``;``, ``=``, a sentence, anything over 200 characters, anything that is
+         *     not a string) is stored as null and the report is accepted, so the stop
+         *     it carries still reaches the shop's staff.
+         */
+        BridgeSignInReport: {
+            /** Attempts Last Hour */
+            attempts_last_hour: number;
+            /** Bridge Version */
+            bridge_version: string;
+            /** Count */
+            count: number;
+            /** Failures In A Row */
+            failures_in_a_row: number;
+            /** Landed On */
+            landed_on: string | null;
+            /** Next Attempt At */
+            next_attempt_at: string | null;
+            outcome: components["schemas"]["SignInOutcome"];
+            reason: components["schemas"]["SignInReason"];
+            /** Stopped */
+            stopped: boolean;
+            window: components["schemas"]["SignInWindow"] | null;
+        };
+        /**
+         * BridgeSignInReportResult
+         * @description What Teaky did with a sign-in report: recorded it (always), and told
+         *     the shop's staff when this report is the one that says the bridge has
+         *     stopped (``staff_told``; a later report of the same stop tells no one
+         *     again).
+         */
+        BridgeSignInReportResult: {
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Staff Told
+             * @default false
+             */
+            staff_told: boolean;
         };
         /** BridgeTokenCreate */
         BridgeTokenCreate: {
@@ -18373,6 +18489,29 @@ export interface components {
             auto_push_on_approval: boolean;
         };
         /**
+         * SignInOutcome
+         * @description What one sign-in attempt on the bridge PC came to (bridge session
+         *     design, 14 Dec 2026), or the stop its guard made. The values are the
+         *     contract with the bridge. ``limit_reached`` (Fable, 14 Dec 2026) is the
+         *     stop at the bridge's hourly or daily limit while its sign-ins succeed
+         *     and Taylor keeps ending the session: its own kind, never ``failed``.
+         * @enum {string}
+         */
+        SignInOutcome: "signed_in" | "rejected" | "password_change_required" | "code_requested" | "locked_out" | "failed" | "limit_reached";
+        /**
+         * SignInReason
+         * @description Why the bridge wanted a sign-in (the report's ``reason``).
+         * @enum {string}
+         */
+        SignInReason: "schedule" | "expired" | "no_saved_session" | "person";
+        /**
+         * SignInWindow
+         * @description The window the report's ``count`` was counted over, when it has one
+         *     (the bridge's hourly or daily sign-in limit).
+         * @enum {string}
+         */
+        SignInWindow: "hour" | "day";
+        /**
          * SignupAvailability
          * @description GET /auth/signup (t04, 18 Nov 2026): whether public self-signup is on,
          *     so the root page shows or hides "Create a free account". The backend
@@ -22325,6 +22464,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BridgeSessionDropped"];
+                };
+            };
+        };
+    };
+    sign_in_report_bridge_session_sign_in_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BridgeSignInReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeSignInReportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
