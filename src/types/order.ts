@@ -2,8 +2,11 @@ import type { components } from './generated/api';
 import type { CustomerEmailOutcome } from './portal';
 import type { ArtworkDisposition } from "./cart";
 
+/** closed (Clayton, 15 Dec 2026, item 9; backend e96o): a person ended a
+ * failed release with a reason; nothing retries or releases it until a
+ * person undoes the close. */
 export type ReleaseState =
-  "held_for_proof" | "releasing" | "released" | "retryable" | "needs_human";
+  "held_for_proof" | "releasing" | "released" | "retryable" | "needs_human" | "closed";
 export interface ShippingAddress {
   name: string;
   line1: string;

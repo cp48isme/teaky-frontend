@@ -176,6 +176,8 @@ export function unitHeadline(unit: ReleaseUnit): string {
       return "The release of this job failed before DocketManager made it. Release it again.";
     case "needs_human":
       return "The outcome of this job's release is unknown. Check DocketManager before anything resends.";
+    case "closed":
+      return `A person closed this job's failed release${unit.close_reason ? `: ${unit.close_reason}` : ""}. It is not retried or released until the close is undone.`;
     default:
       return "";
   }

@@ -91,6 +91,13 @@ export interface ReleaseUnit {
   total: string;
   cancelled_at: string | null;
   cancel_reason: string | null;
+  /** 15 Dec 2026 (item 9): a person closed the job's failed release — when,
+   * by whom, why, and the state an undo returns it to. Absent from an older
+   * backend. */
+  closed_at?: string | null;
+  closed_by_id?: string | null;
+  close_reason?: string | null;
+  closed_from_state?: ReleaseState | null;
   /** C1: the unit-level instants the table already held. */
   marked_done_at?: string | null;
   picked_at?: string | null;
