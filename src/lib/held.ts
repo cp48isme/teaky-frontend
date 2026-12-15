@@ -69,6 +69,11 @@ export interface HeldRow {
    * bring (the server's upload_offered) and whose line is written: staff add
    * the art here, as line art on that order line. Absent otherwise. */
   poolUpload?: { orderId: string; lineItemId: string } | null;
+  /** Bead 7u1s item 4 (15 Dec 2026): a Taylor pool line held because Taylor
+   * sent no art link. "Fetch now" is always refused for it (the backend's
+   * fetch_line_art: "This line has no art link in Taylor, so there is nothing
+   * to fetch"), so it is not offered. */
+  taylorNoArtUrl?: boolean;
   /** The order's portal and the product's name: the suggestion's same-customer and description evidence. */
   portalId: string | null;
   description: string;
@@ -139,6 +144,10 @@ export function writeBlockedSentence(row: Pick<TaylorWriteBlockedRow, 'sentence'
 }
 
 const SPEC_CASE_PREFIX = 'product_key:';
+
+/** The backend's ART_NO_URL (taylor_pull.py), which the pool read passes
+ * through as stored: the reason a Taylor line with no art link holds. */
+export const ART_NO_URL = 'no art URL on the line';
 
 /** Backend #416 (7 Dec 2026): a pool row Taylor's own page shows cancelled or
  * shipped is blocked and never written. Not waiting, not held. */
@@ -252,6 +261,7 @@ export function splitHeld(entries: HeldQueueEntry[], orders: Order[], taylor: Ta
       lineItemId: null,
       taylorLineId: line.id,
       poolUpload: line.upload_offered && line.order_id && line.line_item_id ? { orderId: line.order_id, lineItemId: line.line_item_id } : null,
+      taylorNoArtUrl: line.art_error === ART_NO_URL,
       portalId: null,
       description: line.product,
       path: null,
