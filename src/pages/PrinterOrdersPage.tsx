@@ -3,11 +3,10 @@ import { Link } from "react-router-dom";
 import { listPrinterOrders } from "../api/orders";
 import { listPortals } from "../api/portals";
 import type { Order } from "../types/order";
-import { describeRelease, isHeld } from "../lib/releaseCopy";
+import { describeRelease, isHeld, releaseLabel } from "../lib/releaseCopy";
 import { listHeldQueue } from "../api/releaseUnits";
 import { formatAge } from "../lib/releaseUnitCopy";
 import type { HeldQueueEntry } from "../types/releaseUnit";
-import { RELEASE_LABELS } from "../lib/releaseCopy";
 import { holdReasonWords } from "../lib/holds";
 import { useFloorOffered } from "../hooks/useFloorOffered";
 import Spinner from "../components/ui/Spinner";
@@ -74,14 +73,45 @@ export default function PrinterOrdersPage() {
     ]),
   );
 
+  // Clayton (16 Dec 2026): the queue also says what holds each order, so a
+  // held pill names it ("Held — product type unknown") and never says "for
+  // proof" of an order held for something else. Fetched on every filter
+  // change, so a stale list is never shown; until it has loaded, or when it
+  // failed, a held pill says "Held".
+  const [queueLoaded, setQueueLoaded] = useState(false);
   useEffect(() => {
-    // The queue renders only under the held filter, so a stale list is never
-    // shown; fetch when the filter is chosen.
-    if (statusFilter !== "held") return;
-    listHeldQueue()
-      .then(setQueue)
-      .catch(() => setQueue([]));
+    setQueueLoaded(false);
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => listHeldQueue())
+      .then((entries) => {
+        if (cancelled) return;
+        setQueue(entries);
+        setQueueLoaded(true);
+      })
+      .catch(() => {
+        if (!cancelled) setQueue([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [statusFilter]);
+
+  const holdReasonsByOrder = new Map<string, string[]>();
+  for (const entry of queue) {
+    if (!entry.source_order_id || entry.kind !== "shipment") continue;
+    const reasons = holdReasonsByOrder.get(entry.source_order_id) ?? [];
+    reasons.push(...entry.open_holds.map((h) => h.reason));
+    holdReasonsByOrder.set(entry.source_order_id, reasons);
+  }
+  // The pill: from the queue's holds when it loaded; "Held" when it did not.
+  const heldPill = (order: Order): string | null => {
+    if (!queueLoaded && order.release_state === "held_for_proof") return "Held";
+    return (
+      describeRelease(order, null, holdReasonsByOrder.get(order.id) ?? [])
+        ?.label ?? null
+    );
+  };
 
   useEffect(() => {
     setLoading(true);
@@ -208,7 +238,10 @@ export default function PrinterOrdersPage() {
                       </td>
                       <td className="py-1 pr-2">
                         {e.release_state
-                          ? RELEASE_LABELS[e.release_state]
+                          ? releaseLabel(
+                              e.release_state,
+                              e.open_holds.map((h) => h.reason),
+                            )
                           : "—"}
                       </td>
                       <td className="py-1 pr-2">{formatAge(e.age_seconds)}</td>
@@ -296,9 +329,9 @@ export default function PrinterOrdersPage() {
                       {order.status.replace(/_/g, " ")}
                     </span>
                     {/* Wording 7 (functional audit A-G22, 7 Dec 2026): a cancelled order is not held. */}
-                    {order.status !== "cancelled" && isHeld(order) && describeRelease(order)?.label && (
+                    {order.status !== "cancelled" && isHeld(order) && heldPill(order) && (
                       <span className="ml-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                        {describeRelease(order)?.label}
+                        {heldPill(order)}
                       </span>
                     )}
                   </td>
