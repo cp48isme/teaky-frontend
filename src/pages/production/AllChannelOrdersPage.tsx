@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NoFloorRole } from '../../components/production/ShopRefusal';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { rowOpenProps } from '../../lib/rowOpen';
 import { listPrinterOrders, listShopTags, updateOrder } from '../../api/orders';
 import { listBatches, listTaylorPool, listTaylorPulls } from '../../api/production';
 import { getHeldCounts, listHeldQueue } from '../../api/releaseUnits';
@@ -271,7 +272,14 @@ export function rowsFromTaylor(lines: TaylorPoolLine[], now: Date): OrderRow[] {
   }));
 }
 
+/** Where an order's row opens: its whereabouts, as its order link does. */
+function whereaboutsHref(orderId: string): string {
+  return `/production/orders/${orderId}/whereabouts`;
+}
+
 export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { readOnly?: boolean } = {}) {
+  // Bead e845 (Clayton, 15 Dec 2026): a click anywhere on a row opens its order.
+  const navigate = useNavigate();
   const shopTimezone = useShopTimezone();
   const [orders, setOrders] = useState<Order[]>([]);
   const [batches, setBatches] = useState<BatchSummary[]>([]);
@@ -497,7 +505,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
               </tr>
             ) : null}
             {rows.map((r) => (
-              <tr key={r.id} style={r.statusKind === 'held' ? { background: 'var(--sg-danger-tint)' } : undefined}>
+              <tr key={r.id} data-testid="order-row" {...rowOpenProps(r.orderId ? whereaboutsHref(r.orderId) : null, navigate)} style={{ ...(r.statusKind === 'held' ? { background: 'var(--sg-danger-tint)' } : {}), ...(r.orderId ? { cursor: 'pointer' } : {}) }}>
                 <td style={{ ...tdStyle, ...mono }}>{receivedText(r.received, shopTimezone)}</td>
                 <td style={{ ...tdStyle, ...(r.age > 2 * 86400 ? { color: 'var(--sg-danger)', fontWeight: 600 } : {}) }}>{ageText(r.age)}</td>
                 <td style={tdStyle}>
@@ -508,7 +516,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
                 </td>
                 <td style={{ ...tdStyle, ...mono }}>
                   {r.orderId ? (
-                    <Link to={`/production/orders/${r.orderId}/whereabouts`} style={{ color: 'var(--sg-ok)' }} title="Where did this order go" data-testid="whereabouts-link">
+                    <Link to={whereaboutsHref(r.orderId)} style={{ color: 'var(--sg-ok)' }} title="Where did this order go" data-testid="whereabouts-link">
                       {r.order}
                     </Link>
                   ) : (
