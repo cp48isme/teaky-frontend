@@ -207,6 +207,10 @@ export interface PushOutPreview {
   /** Clayton, 11 Dec 2026: one sentence per line printing its earlier file
    * while its Taylor art is undecided; computed by the server when read. */
   art_warnings?: string[];
+  /** Send once (backend send-batch-once, Clayton 15 Dec 2026): true only while
+   * sending is off, the person holds production:send_once and the shop is the
+   * configured one. The send checks everything again. */
+  send_once_offered?: boolean;
 }
 
 export interface PushOutResult {
@@ -219,6 +223,8 @@ export interface PushOutResult {
   reason: string | null;
   release_state: string | null;
   payload_sha256: string | null;
+  /** Send once: this push was sent while sending stayed off. */
+  send_once?: boolean;
 }
 
 /** What one run of the press-run placer did (POST /intake/taylor/place-pool). */
