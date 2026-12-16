@@ -83,6 +83,21 @@ export function ProductionSettingsPanel({ readOnly = isShadowReader() }: { readO
     }
   }
 
+  async function setPriceOverride(on: boolean) {
+    if (!settings) return;
+    setBusy(true);
+    setNotice(null);
+    setError(null);
+    try {
+      setSettings(await updateProductionSettings({ ...settings, price_override_enabled: on }));
+      setNotice(on ? 'On: the printer admin and the desk can change a placed order\'s line price, with a reason. This change is recorded.' : 'Off: no one can change a placed order\'s price in Teaky. This change is recorded.');
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'The setting was refused');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function setRule(i: number, patch: Partial<CustomerTagRule>) {
     setRules((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   }
@@ -112,6 +127,7 @@ export function ProductionSettingsPanel({ readOnly = isShadowReader() }: { readO
 
   const view: ProductionView = settings?.production_view ?? 'cards';
   const bridge = settings?.bridge_bundles_enabled ?? false;
+  const priceOverride = settings?.price_override_enabled ?? true;
   return (
     <>
       <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Production settings</h1>
@@ -144,6 +160,19 @@ export function ProductionSettingsPanel({ readOnly = isShadowReader() }: { readO
               ))}
             </div>
             <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>Off (the default): the bridge on the shop's PC is offered no batch files and writes nothing; it only keeps the Taylor session. Switching it on is a deliberate step taken together with the shop, and every change is recorded with who made it.</div>
+          </section>
+          <section style={card} aria-labelledby="price-override" data-testid="price-override-setting">
+            <h2 id="price-override" style={{ margin: 0, fontSize: 16 }}>Allow price override on a placed order</h2>
+            <div role="group" aria-label="Allow price override" style={{ display: 'flex', gap: 2 }}>
+              {([false, true] as const).map((on) => (
+                <button key={String(on)} type="button" aria-pressed={priceOverride === on} disabled={busy || !settings} onClick={() => setPriceOverride(on)} style={{ ...button, background: priceOverride === on ? 'var(--sg-brand-stem)' : 'var(--sg-surface)', color: priceOverride === on ? 'var(--sg-surface)' : 'var(--sg-ink)' }}>
+                  {on ? 'On' : 'Off'}
+                </button>
+              ))}
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--sg-muted)' }} data-testid="price-override-tax">
+              On (the default): the printer admin and the desk can change a line's price until the order ships, its invoice month is set or the batch is in DocketManager. No charge or refund is made; a paid order gets a "payment to settle" task. Tax on a price change: not recalculated, and the order page, the record and the task say so.
+            </div>
           </section>
           <section style={card} aria-labelledby="tag-rules" data-testid="tag-rules">
             <h2 id="tag-rules" style={{ margin: 0, fontSize: 16 }}>Tags by customer</h2>

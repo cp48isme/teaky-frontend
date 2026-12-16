@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 8edf3d94ef2659f916917cf53396c9b9ce25b6712dedb6ab8f99b3a32e40f9df · backend 0742c4f49ab1e327126e0bd1617ec03a60e1c98e.
+// Document sha256 d8c1f33e28e73e364eda38ce6b9265437d82b2701911733258b96fa99803fbf9 · backend 995a252177e9a5edb83c1ddd67d8d74641800203.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -3581,6 +3581,29 @@ export interface paths {
         patch: operations["update_line_item_costs_orders__order_id__line_items__line_item_id__costs_patch"];
         trace?: never;
     };
+    "/orders/{order_id}/line-items/{line_item_id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Override Line Price
+         * @description Price override on a placed order (Clayton 09:34, 16 Dec 2026): a
+         *     priced line's price changed with a reason, old→new audited. ``confirm``
+         *     false answers what would change and writes nothing. No Stripe,
+         *     QuickBooks, email or DocketManager call; the tax is not recalculated.
+         */
+        post: operations["override_line_price_orders__order_id__line_items__line_item_id__price_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{order_id}/mark-done": {
         parameters: {
             query?: never;
@@ -4020,7 +4043,8 @@ export interface paths {
          * Seed Press Run Config
          * @description Seed the caller's shop's press-run configuration from one handed in
          *     (ruling 11 Nov 2026). ``dry_run`` (the default) names the keys that would
-         *     change and writes nothing.
+         *     change and writes nothing; a real write that changes anything is audited
+         *     (``press_run_config_changed``: who, each changed key, old → new).
          */
         put: operations["seed_press_run_config_organizations_me_press_run_config_put"];
         post?: never;
@@ -12670,6 +12694,68 @@ export interface components {
             unit_price?: number | null;
         };
         /**
+         * LinePriceOverrideRequest
+         * @description The new price per pack (``quantity`` is packs) and why.
+         */
+        LinePriceOverrideRequest: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+            /** Reason */
+            reason: string;
+            /** Unit Price */
+            unit_price: number | string;
+        };
+        /**
+         * LinePriceOverrideResult
+         * @description What the override changes (``saved`` false: the preview, nothing
+         *     written) or changed (``saved`` true). ``sentence`` is what the screen
+         *     shows; ``settle_sentence`` is the "payment to settle" task's text when
+         *     the order was paid.
+         */
+        LinePriceOverrideResult: {
+            /**
+             * Line Item Id
+             * Format: uuid
+             */
+            line_item_id: string;
+            /** Line No */
+            line_no: number;
+            line_total: components["schemas"]["MoneyChange"];
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Number */
+            order_number: string;
+            /**
+             * Payment To Settle
+             * @default false
+             */
+            payment_to_settle: boolean;
+            /** Saved */
+            saved: boolean;
+            /** Sentence */
+            sentence: string;
+            /** Settle Sentence */
+            settle_sentence?: string | null;
+            subtotal: components["schemas"]["MoneyChange"];
+            /** Tax Amount */
+            tax_amount: number;
+            /** Tax Note */
+            tax_note?: string | null;
+            /**
+             * Tax Recalculated
+             * @default false
+             */
+            tax_recalculated: boolean;
+            total: components["schemas"]["MoneyChange"];
+            unit_price: components["schemas"]["MoneyChange"];
+        };
+        /**
          * LinesTakenOutOfBatching
          * @description What recording on an order did to its lines: they left the pool and the
          *     not-yet-pushed batches, into the order's own unit.
@@ -13221,6 +13307,16 @@ export interface components {
          * @enum {string}
          */
         MISSyncStatus: "success" | "failed" | "pending" | "needs_template" | "held" | "not_sent" | "needs_human";
+        /**
+         * MoneyChange
+         * @description One amount, before and after the override.
+         */
+        MoneyChange: {
+            /** After */
+            after: number;
+            /** Before */
+            before: number;
+        };
         /**
          * MovedLineFact
          * @description a27 item 2 (ruling 20 Nov 2026): a line a short run on a full batch
@@ -15439,6 +15535,13 @@ export interface components {
              * @default press_run
              */
             partition_strategy: string;
+            /**
+             * Price Override Enabled
+             * @default true
+             */
+            price_override_enabled: boolean;
+            /** @default unchanged_flag */
+            price_override_tax: components["schemas"]["PriceOverrideTax"];
             /** @default cards */
             production_view: components["schemas"]["ProductionView"];
             /**
@@ -15548,6 +15651,13 @@ export interface components {
              * @default press_run
              */
             partition_strategy: string;
+            /**
+             * Price Override Enabled
+             * @default true
+             */
+            price_override_enabled: boolean;
+            /** @default unchanged_flag */
+            price_override_tax: components["schemas"]["PriceOverrideTax"];
             /** @default cards */
             production_view: components["schemas"]["ProductionView"];
             /**
@@ -15765,6 +15875,17 @@ export interface components {
             /** Price Confirmed At */
             price_confirmed_at?: string | null;
         };
+        /**
+         * PriceOverrideTax
+         * @description What a price override does to the order's tax (Clayton 09:53, 16 Dec
+         *     2026; a per-shop setting in ``press_run_config``). One value for now:
+         *     the tax stays as it is and that is said on screen, in the audit row and
+         *     in the settle task. A recalculation would be a Stripe Tax call and is
+         *     not built; adding it is a new member here and a branch in
+         *     ``order_price_override.tax_after_override``.
+         * @enum {string}
+         */
+        PriceOverrideTax: "unchanged_flag";
         /**
          * PricingStrategy
          * @enum {string}
@@ -16036,6 +16157,13 @@ export interface components {
             /** Hold Age Days */
             hold_age_days: number;
             lane_routes?: components["schemas"]["LaneRoutes"];
+            /**
+             * Price Override Enabled
+             * @default true
+             */
+            price_override_enabled: boolean;
+            /** @default unchanged_flag */
+            price_override_tax: components["schemas"]["PriceOverrideTax"];
             /** @default cards */
             production_view: components["schemas"]["ProductionView"];
             /** Shop Name */
@@ -19968,6 +20096,13 @@ export interface components {
             /** Hold Age Days */
             hold_age_days: number;
             lane_routes?: components["schemas"]["LaneRoutes"];
+            /**
+             * Price Override Enabled
+             * @default true
+             */
+            price_override_enabled: boolean;
+            /** @default unchanged_flag */
+            price_override_tax: components["schemas"]["PriceOverrideTax"];
             /** @default cards */
             production_view: components["schemas"]["ProductionView"];
             /** Shop Name */
@@ -26006,6 +26141,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderCosts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    override_line_price_orders__order_id__line_items__line_item_id__price_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_item_id: string;
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinePriceOverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinePriceOverrideResult"];
                 };
             };
             /** @description Validation Error */

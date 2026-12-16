@@ -362,6 +362,10 @@ export interface ProductionSettings {
   production_view?: 'cards' | 'list';
   /** Ruling 20 Nov 2026: the bridge writes batch files to the job-tickets folder only while this is on; off by default, audited. */
   bridge_bundles_enabled?: boolean;
+  /** Clayton 09:53 (16 Dec 2026): "Allow price override" on a placed order; on by default, audited. */
+  price_override_enabled?: boolean;
+  /** What a price override does to the tax: 'unchanged_flag' only (the tax stays, and that is said). */
+  price_override_tax?: 'unchanged_flag';
 }
 
 /** Tags editing (t08, 19 Nov 2026): a customer → tags rule the intake applies
