@@ -4,6 +4,8 @@ import type {
   CancelOrderRequest,
   FinishCancelRequest,
   FinishCancelResult,
+  LinePriceOverrideRequest,
+  LinePriceOverrideResult,
   LinkDocketManagerOrderRequest,
   MarkShippedRequest,
   CreateOrderFromCartRequest,
@@ -182,6 +184,20 @@ export async function settleOrderTax(
   body: SettleTaxRequest,
 ): Promise<SettleTaxResult> {
   return apiRequest<SettleTaxResult>(`/orders/${orderId}/tax/settle`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+/** Price override on a placed order (backend, 16 Dec 2026): preview with
+ *  confirm false (nothing written), then save with confirm true. Refusals
+ *  come back as the server's sentence. */
+export async function overrideLinePrice(
+  orderId: string,
+  lineItemId: string,
+  body: LinePriceOverrideRequest,
+): Promise<LinePriceOverrideResult> {
+  return apiRequest<LinePriceOverrideResult>(`/orders/${orderId}/line-items/${lineItemId}/price`, {
     method: 'POST',
     body: JSON.stringify(body),
   });

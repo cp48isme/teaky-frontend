@@ -4,6 +4,7 @@ import { recipientText } from "../../lib/recipientText";
 import { staffArtworkLine } from "../../lib/artworkCopy";
 import { lineProof, PROOF_TONE_CLASS } from "../../lib/proofStatusCopy";
 import LineArtControl from "./LineArtControl";
+import LinePriceControl from "./LinePriceControl";
 
 interface Props {
   order: Order;
@@ -63,6 +64,9 @@ export default function OrderLinesPanel({ order, onChanged }: Props) {
               )}
               {onChanged ? (
                 <LineArtControl orderId={order.id} item={item} cancelled={order.status === "cancelled"} onChanged={onChanged} />
+              ) : null}
+              {onChanged ? (
+                <LinePriceControl orderId={order.id} item={item} cancelled={order.status === "cancelled"} onChanged={onChanged} />
               ) : null}
               {item.needs_proof && (
                 <span

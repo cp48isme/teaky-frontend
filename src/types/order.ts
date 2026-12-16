@@ -348,6 +348,38 @@ export interface SettleTaxRequest {
   reason?: string;
 }
 
+/** Price override on a placed order (backend, 16 Dec 2026): a priced
+ * line's price per pack changed by printer_admin or the desk, with a reason.
+ * confirm false previews and writes nothing. */
+export interface LinePriceOverrideRequest {
+  unit_price: string;
+  reason: string;
+  confirm?: boolean;
+}
+
+export interface MoneyChange {
+  before: number;
+  after: number;
+}
+
+export interface LinePriceOverrideResult {
+  order_id: string;
+  order_number: string;
+  line_item_id: string;
+  line_no: number;
+  saved: boolean;
+  unit_price: MoneyChange;
+  line_total: MoneyChange;
+  subtotal: MoneyChange;
+  total: MoneyChange;
+  tax_amount: number;
+  tax_recalculated: boolean;
+  tax_note: string | null;
+  payment_to_settle: boolean;
+  settle_sentence: string | null;
+  sentence: string;
+}
+
 export interface SettleTaxResult {
   order_id: string;
   way: TaxSettlementWay;
