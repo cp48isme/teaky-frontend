@@ -354,7 +354,7 @@ function ReadOnlyHeld({ entries, byReason }: { entries: HeldQueueEntry[]; byReas
                   ) : null}
                 </td>
                 <td style={{ padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>
-                  <div>{releaseStateWords(e.release_state) || 'Held'}</div>
+                  <div>{releaseStateWords(e.release_state, e.open_holds.map((h) => h.reason)) || 'Held'}</div>
                   <PathStrip path={e.path} compact testId="queue-row-path" />
                 </td>
                 <td style={{ ...mono, padding: '8px 10px', borderBottom: '1px solid var(--sg-surface-3)' }}>{ageText(e.age_seconds)}</td>

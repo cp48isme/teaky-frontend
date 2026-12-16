@@ -62,7 +62,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
         {data ? (
           <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
             {channelWords(data.channel)} · {data.customer || 'no customer named'} · placed {ageText(ageSeconds(data.placed_at))} ago · {orderStatusWords(data.status)}
-            {data.release_state ? ` · ${releaseStateWords(data.release_state)}` : ''}
+            {data.release_state ? ` · ${releaseStateWords(data.release_state, data.units.filter((u) => !u.cancelled_at).flatMap((u) => u.holds.filter((h) => !h.cleared_at).map((h) => h.reason)))}` : ''}
           </span>
         ) : null}
         {/* M7 (usability read, 5 Dec 2026): the order page is where holds are answered. */}

@@ -78,7 +78,8 @@ export default function DashboardPage() {
           value={summary?.pending_proof_count ?? 0}
         />
         <StatCard
-          label="Held for proof"
+          // Clayton (16 Dec 2026): every held order, whatever holds it, not only proofs.
+          label="Held"
           value={summary?.held_order_count ?? 0}
           subtitle={
             (summary?.ready_to_release_count ?? 0) > 0
