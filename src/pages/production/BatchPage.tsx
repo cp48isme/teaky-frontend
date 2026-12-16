@@ -11,6 +11,7 @@ import ProductionLayout, { colors } from '../../components/production/Production
 import ProposalsPanel from '../../components/production/ProposalsPanel';
 import BatchTagEditor from '../../components/production/BatchTagEditor';
 import MarkDoneDialog, { markedDoneText } from '../../components/production/MarkDoneDialog';
+import ReopenAfterDone, { reopenedText } from '../../components/production/ReopenAfterDone';
 import TagEditor from '../../components/production/TagEditor';
 import { stateText } from '../../lib/batchesList';
 import { billsToNames, stateTone } from '../../lib/batchState';
@@ -91,6 +92,7 @@ export const ACTION_WORDS: Record<string, string> = {
   release_unit_scan_refused: 'A scan was refused',
   release_unit_scan_undone: 'A scan was undone',
   release_unit_marked_done: 'Marked done',
+  release_unit_mark_done_reopened: 'Reopened after mark done',
   release_unit_half_batch: 'Made a half batch',
   release_unit_order_voided: 'An order in this batch was voided; its lines left',
   release_unit_order_voided_after_push: 'An order in this batch was voided after push-out; recorded, its lines stay',
@@ -293,7 +295,21 @@ function FullBatchPage({ readOnly }: { readOnly: boolean }) {
             <section style={card} aria-labelledby="actions-heading" data-testid="batch-actions">
               <h2 id="actions-heading" style={h2}>Actions</h2>
               {b.marked_done_at ? (
-                <ActionResult kind="done" testId="marked-done-line">{markedDoneLine(b, currentUserId(), shopTimezone)}</ActionResult>
+                <>
+                  <ActionResult kind="done" testId="marked-done-line">{markedDoneLine(b, currentUserId(), shopTimezone)}</ActionResult>
+                  {/* Reopen after mark done (backend, 16 Dec 2026; Q2): offered when the
+                      server would accept it and the viewer holds production:reopen. */}
+                  <ReopenAfterDone
+                    batch={b}
+                    canReopen={canReopenBatches()}
+                    readOnly={readOnly}
+                    onReopened={async (result) => {
+                      setRefusal(null);
+                      setNotice(reopenedText(result));
+                      await load();
+                    }}
+                  />
+                </>
               ) : refused.changes ? (
                 <>
                   <ActionResult kind="refused" testId="changes-refused">{refused.changes}</ActionResult>
