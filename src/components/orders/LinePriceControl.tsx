@@ -10,7 +10,11 @@ import type { LineItem, LinePriceOverrideResult } from '../../types/order';
  * nothing) and Save. Every refusal (shipped, invoice month set, already in
  * DocketManager, unpriced, the same price) is the server's sentence, shown
  * as it is. The tax is not recalculated, and the preview says so. No charge
- * or refund is made; a paid order gets a "payment to settle" task. */
+ * or refund is made; a paid order gets a "payment to settle" task.
+ *
+ * Clayton 10:08 (Q3): on a shipped or invoiced order the button shows
+ * disabled with the reason (``blocked``). A shop that turned "Allow price
+ * override" off (``enabled`` false) is offered no control. */
 
 export const PRICE_REASON_MIN = 3;
 
@@ -27,12 +31,18 @@ export default function LinePriceControl({
   orderId,
   item,
   cancelled = false,
+  enabled = true,
+  blocked = null,
   roles = currentRoles(),
   onChanged,
 }: {
   orderId: string;
   item: LineItem;
   cancelled?: boolean;
+  /** The shop's "Allow price override" (default on). */
+  enabled?: boolean;
+  /** Why this order's prices can't change (shipped, invoiced), or null. */
+  blocked?: string | null;
   roles?: string[];
   onChanged: () => void | Promise<void>;
 }) {
@@ -43,7 +53,19 @@ export default function LinePriceControl({
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   // A line with no price yet is priced from its hold, never here.
-  if (!canAnswerMoney(roles) || cancelled || item.unpriced || item.line_total == null) return null;
+  if (!enabled || !canAnswerMoney(roles) || cancelled || item.unpriced || item.line_total == null) return null;
+  if (blocked) {
+    return (
+      <div className="mt-2 space-y-1 text-xs" data-testid={`line-price-${item.id}`}>
+        <button type="button" disabled className="font-medium text-gray-400" data-testid="line-price-open">
+          Change price
+        </button>
+        <p className="text-gray-600" data-testid="line-price-blocked">
+          {blocked}
+        </p>
+      </div>
+    );
+  }
 
   const money = priceAmount(amount);
   const ready = money !== null && reason.trim().length >= PRICE_REASON_MIN && !busy;

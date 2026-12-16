@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import LinePriceControl, { priceAmount } from '../LinePriceControl';
+import { invoiceMonthWords, priceChangeBlocked } from '../../../lib/priceChange';
 import type { LineItem, LinePriceOverrideResult } from '../../../types/order';
 
 /** Price override on a placed order (backend, 16 Dec 2026): the staff line
@@ -102,5 +103,27 @@ describe('Change price on a staff line', () => {
     expect(priceAmount('0')).toBe('0.00');
     expect(priceAmount('-1')).toBeNull();
     expect(priceAmount('1.234')).toBeNull();
+  });
+
+  it('on a shipped or invoiced order shows Change price disabled with the reason (Clayton 10:08, Q3)', () => {
+    const shipped = priceChangeBlocked({ order_number: 'ORD-1', status: 'shipped', shipped_at: '2026-12-15T10:00:00Z' }, null);
+    expect(shipped).toBe("Order ORD-1 has shipped, so its prices can't be changed.");
+    const invoiced = priceChangeBlocked({ order_number: 'ORD-1', status: 'approved', shipped_at: null }, '2026-12-01');
+    expect(invoiced).toBe("Order ORD-1 has its invoice month set (December 2026), so its prices can't be changed.");
+    expect(priceChangeBlocked({ order_number: 'ORD-1', status: 'approved', shipped_at: null }, null)).toBeNull();
+    expect(invoiceMonthWords('2027-01-01')).toBe('January 2027');
+
+    const { rerender } = render(<LinePriceControl orderId="o1" item={line()} roles={['order_desk']} blocked={shipped} onChanged={vi.fn()} />);
+    expect(screen.getByTestId('line-price-open')).toBeDisabled();
+    expect(screen.getByTestId('line-price-blocked')).toHaveTextContent(shipped!);
+    rerender(<LinePriceControl orderId="o1" item={line()} roles={['printer_admin']} blocked={invoiced} onChanged={vi.fn()} />);
+    expect(screen.getByTestId('line-price-open')).toBeDisabled();
+    expect(screen.getByTestId('line-price-blocked')).toHaveTextContent(invoiced!);
+    expect(overrideLinePrice).not.toHaveBeenCalled();
+  });
+
+  it('is not offered when the shop turned Allow price override off', () => {
+    render(<LinePriceControl orderId="o1" item={line()} roles={['printer_admin']} enabled={false} onChanged={vi.fn()} />);
+    expect(screen.queryByTestId('line-price-open')).toBeNull();
   });
 });

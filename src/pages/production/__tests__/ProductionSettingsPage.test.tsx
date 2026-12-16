@@ -87,5 +87,20 @@ describe('ProductionSettingsPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('This change is recorded');
     expect(within(section).getByRole('button', { name: 'On' })).toHaveAttribute('aria-pressed', 'true');
   });
-});
 
+  it('Allow price override reads on by default, says the tax is not recalculated, and turns off with the whole resource', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ProductionSettingsPage readOnly={false} />
+      </MemoryRouter>,
+    );
+    const section = await screen.findByTestId('price-override-setting');
+    expect(within(section).getByRole('button', { name: 'On' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(section).getByTestId('price-override-tax')).toHaveTextContent('Tax on a price change: not recalculated');
+    await user.click(within(section).getByRole('button', { name: 'Off' }));
+    await waitFor(() => expect(updateProductionSettings).toHaveBeenLastCalledWith({ ...settings, price_override_enabled: false }));
+    expect(await screen.findByRole('status')).toHaveTextContent("Off: no one can change a placed order's price in Teaky. This change is recorded.");
+    expect(within(section).getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
