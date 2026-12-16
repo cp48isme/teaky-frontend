@@ -98,6 +98,10 @@ export interface ReleaseUnit {
   closed_by_id?: string | null;
   close_reason?: string | null;
   closed_from_state?: ReleaseState | null;
+  /** 16 Dec 2026 14:06 (ruling 3b (c)): on the buyer's read only, in place
+   * of a closed state — "Not going to production — Single Source will
+   * contact you." Absent on staff reads and from an older backend. */
+  production_notice?: string | null;
   /** C1: the unit-level instants the table already held. */
   marked_done_at?: string | null;
   picked_at?: string | null;

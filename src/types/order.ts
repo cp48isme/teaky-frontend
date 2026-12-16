@@ -140,6 +140,10 @@ export interface Order {
    * unknown; someone checks DocketManager and links the job or marks it absent.
    */
   release_state?: ReleaseState | null;
+  /** 16 Dec 2026 14:06 (ruling 3b (c)): on the buyer's read only, when a
+   * person closed the order's failed release (its release_state then reads
+   * null) — "Not going to production — Single Source will contact you." */
+  production_notice?: string | null;
   /** Release units (H v2): one per RGI order the lines are placed as; filled on the order detail read. */
   release_units?: import("./releaseUnit").ReleaseUnit[];
   released_at?: string | null;
