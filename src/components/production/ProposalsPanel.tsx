@@ -11,7 +11,7 @@ import { KIND_LABEL, factsText, nameOf, refusalWords, type TargetNames } from '.
 import PushAlonePlanView from './PushAlonePlanView';
 import type { ActionProposal, ActionProposalKind, ActionProposalTarget, PushAloneReason } from '../../types/proposals';
 import ActionResult from './ActionResult';
-import { MARK_DONE_IRREVERSIBLE } from './MarkDoneDialog';
+import { MARK_DONE_IRREVERSIBLE, ORDER_MARK_DONE_IRREVERSIBLE } from './MarkDoneDialog';
 import { PROPOSALS_CHANGED_EVENT } from '../../lib/proposalsEvents';
 import { keptBatchSentence, keptBatchesOf } from '../../lib/cancelCopy';
 import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
@@ -184,11 +184,9 @@ function ProposalCard({
             <div role="dialog" aria-modal="true" aria-label={`Mark ${name} done?`} style={overlay} data-testid="mark-done-dialog">
               <div style={dialogBox}>
                 <div style={{ fontSize: 18, fontWeight: 600 }}>Mark {name} done?</div>
-                {proposal.target_kind === 'release_unit' ? (
-                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--sg-danger)' }} data-testid="mark-done-irreversible">
-                    {MARK_DONE_IRREVERSIBLE}
-                  </div>
-                ) : null}
+                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--sg-danger)' }} data-testid="mark-done-irreversible">
+                  {proposal.target_kind === 'order' ? ORDER_MARK_DONE_IRREVERSIBLE : MARK_DONE_IRREVERSIBLE}
+                </div>
                 <div style={{ fontSize: 14, color: 'var(--sg-danger)' }} data-testid="approve-confirm-note">
                   Approving marks {name} done: every remaining route step is skipped by a person, with this reason kept. Nothing is printed by it.
                 </div>
