@@ -327,10 +327,11 @@ export interface SpecLibraryRow {
   product_name?: string;
   value: string;
   not_batched: boolean;
-  source: SpecSource;
+  /** Null on a product waiting to go on a sheet that has no stock yet (backend stock fix, 15 Dec 2026): nothing has been asserted. */
+  source: SpecSource | null;
   asserted_by_id: string | null;
   asserted_by: string | null;
-  asserted_at: string;
+  asserted_at: string | null;
   evidence: StockEvidence[];
   prior_units: number;
   agrees: boolean | null;
