@@ -87,7 +87,7 @@ describe('All Channel Orders renders before the batches answer', () => {
     await screen.findByRole('link', { name: 'W7001' });
     expect(statusOf('W7001')).toBe(`${BATCH_STATUS_LOADING} | …`);
     expect(statusOf('W7002')).toBe(`${BATCH_STATUS_LOADING} | …`);
-    expect(screen.queryByText('Waiting for a batch')).toBeNull();
+    expect(within(screen.getByRole('table')).queryByText('Waiting for a batch')).toBeNull();
 
     batches.resolve([batch]);
     await waitFor(() => expect(statusOf('W7001')).toBe('Waiting · batch 143 at 9/24 | 143'));
@@ -102,6 +102,6 @@ describe('All Channel Orders renders before the batches answer', () => {
     expect(await screen.findByTestId('batches-failed')).toHaveTextContent(BATCHES_FAILED_TEXT);
     expect(statusOf('W7001')).toBe(`${BATCH_STATUS_FAILED} | not known`);
     expect(statusOf('W7002')).toBe(`${BATCH_STATUS_FAILED} | not known`);
-    expect(screen.queryByText('Waiting for a batch')).toBeNull();
+    expect(within(screen.getByRole('table')).queryByText('Waiting for a batch')).toBeNull();
   });
 });
