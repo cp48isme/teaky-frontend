@@ -120,14 +120,22 @@ export function buyerGroupTitle(
  * is the authority for "waiting"; the lines say which proof. "Sent to the
  * printer" is the unit's frozen_at (it left Teaky); nothing says held/released.
  */
+/** Clayton, 16 Dec 2026 14:06 (ruling 3b (c)): what a hotel reads when a
+ * person closed a failed release. Never "closed", no reason, no person. */
+export const CLOSED_RELEASE_BUYER_NOTICE =
+  "Not going to production — Single Source will contact you.";
+
 export function buyerGroupStatus(
-  unit: Pick<ReleaseUnit, "holds" | "frozen_at" | "cancelled_at">,
+  unit: Pick<ReleaseUnit, "holds" | "frozen_at" | "cancelled_at" | "production_notice">,
   lines: LineItem[],
   orderCancelled = false,
 ): string {
   // Deploy 5: an order cancelled before its groups were closed still reads
   // "Cancelled.", never "Waiting for your proof".
   if (unit.cancelled_at || orderCancelled) return "Cancelled.";
+  // 16 Dec 2026 14:06: the group's job was closed by a person (the backend
+  // sends the notice, never the state, the reason or the person).
+  if (unit.production_notice) return CLOSED_RELEASE_BUYER_NOTICE;
   const s = proofSummary(lines);
   if (s.declined.length) {
     return `Proof declined for ${names(s.declined)} — a new proof will come to you.`;

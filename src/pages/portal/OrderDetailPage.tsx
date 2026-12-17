@@ -11,7 +11,7 @@ import { useAction } from '../../hooks/useAction';
 import { humanize, countryName } from '../../lib/labels';
 import { packQuantityLabel } from '../../lib/pricing';
 import { isInvoiceOrder, FREIGHT_NOTE } from '../../lib/paymentTerms';
-import { buyerGroupStatus, buyerGroupTitle, buyerGroups } from '../../lib/proofStatusCopy';
+import { CLOSED_RELEASE_BUYER_NOTICE, buyerGroupStatus, buyerGroupTitle, buyerGroups } from '../../lib/proofStatusCopy';
 import type { LineItem } from '../../types/order';
 
 const STATUS_STEPS = [
@@ -146,6 +146,14 @@ export default function OrderDetailPage() {
           </span>
         </div>
       </div>
+
+      {/* 16 Dec 2026 14:06 (ruling 3b (c)): a person closed the order's
+          failed release; the hotel reads this sentence, never "closed". */}
+      {order.production_notice && (
+        <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900" data-testid="buyer-production-notice">
+          {CLOSED_RELEASE_BUYER_NOTICE}
+        </p>
+      )}
 
       {/* Your reference */}
       <div className="mt-4 rounded-lg border bg-white p-4 text-sm">

@@ -2,8 +2,11 @@ import type { components } from './generated/api';
 import type { CustomerEmailOutcome } from './portal';
 import type { ArtworkDisposition } from "./cart";
 
+/** closed (Clayton, 15 Dec 2026, item 9; backend e96o): a person ended a
+ * failed release with a reason; nothing retries or releases it until a
+ * person undoes the close. */
 export type ReleaseState =
-  "held_for_proof" | "releasing" | "released" | "retryable" | "needs_human";
+  "held_for_proof" | "releasing" | "released" | "retryable" | "needs_human" | "closed";
 export interface ShippingAddress {
   name: string;
   line1: string;
@@ -137,6 +140,10 @@ export interface Order {
    * unknown; someone checks DocketManager and links the job or marks it absent.
    */
   release_state?: ReleaseState | null;
+  /** 16 Dec 2026 14:06 (ruling 3b (c)): on the buyer's read only, when a
+   * person closed the order's failed release (its release_state then reads
+   * null) — "Not going to production — Single Source will contact you." */
+  production_notice?: string | null;
   /** Release units (H v2): one per RGI order the lines are placed as; filled on the order detail read. */
   release_units?: import("./releaseUnit").ReleaseUnit[];
   released_at?: string | null;
