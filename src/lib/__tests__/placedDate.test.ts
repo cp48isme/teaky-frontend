@@ -55,7 +55,7 @@ describe('ages', () => {
     expect(ageText(ageSeconds(SHOP_MIDNIGHT, now))).toBe('13 h');
     expect(ageText(ageSeconds(LEGACY_UTC_MIDNIGHT, now))).toBe('19 h');
     // a day later, the shop midnight is "1 d"
-    expect(ageText(ageSeconds(SHOP_MIDNIGHT, new Date('2026-12-17T18:43:00Z')))).toBe('1 d');
+    expect(ageText(ageSeconds(SHOP_MIDNIGHT, new Date('2026-12-17T08:00:00Z')))).toBe('1 d');
   });
 });
 
