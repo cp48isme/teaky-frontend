@@ -246,6 +246,17 @@ export async function markPicked(unitId: string, confirm: boolean): Promise<Mark
 /** The batch's job ticket (PDF) opened in a new tab: fetched with the
  * session's token (a plain link would carry none). */
 export async function openJobTicket(unitId: string, win: Pick<Window, 'open' | 'location'> = window): Promise<void> {
+  return openPdfInTab(`/release-units/${unitId}/ticket`, 'the job ticket', win);
+}
+
+/** The batch's master PO (PDF): one work order per order, in slot order,
+ * each order on its own page(s) because orders are split after cutting
+ * (Andrew, 16 Dec 2026). Opened as the job ticket is. */
+export async function openMasterPo(unitId: string, win: Pick<Window, 'open' | 'location'> = window): Promise<void> {
+  return openPdfInTab(`/release-units/${unitId}/master-po`, 'the master PO', win);
+}
+
+async function openPdfInTab(path: string, what: string, win: Pick<Window, 'open' | 'location'>): Promise<void> {
   // D7 (5 Dec 2026): Safari blocks a tab opened after a network wait, so the
   // tab opens now, inside the tap, and the ticket loads into it when it
   // arrives. If no tab can open, the ticket opens in this one.
@@ -254,14 +265,14 @@ export async function openJobTicket(unitId: string, win: Pick<Window, 'open' | '
   // token is refreshed and retried like every other request.
   let response: Response;
   try {
-    response = await authenticatedFetch(`/release-units/${unitId}/ticket`);
+    response = await authenticatedFetch(path);
   } catch (e) {
     tab?.close();
     throw e;
   }
   if (!response.ok) {
     tab?.close();
-    throw new Error(fetchFailureWords('the job ticket', response.status));
+    throw new Error(fetchFailureWords(what, response.status));
   }
   const url = URL.createObjectURL(await response.blob());
   if (tab) {
