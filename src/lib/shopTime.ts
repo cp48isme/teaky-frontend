@@ -1,3 +1,5 @@
+import type { components } from '../types/generated/api';
+
 /** Shop-local dates (Clayton's Deploy 5 walk, 8 Dec 2026: batch 113, cancelled
  * at 21:44 CST on 8 Dec, read "Cancelled 9 Dec"). A stored instant is said in
  * the shop's zone — ProductionShell.shop_timezone, held by ShopTimezoneContext
@@ -94,6 +96,52 @@ export function shopLocale(
     // An unknown zone name: say nothing rather than guess a zone.
     return '';
   }
+}
+
+/** How much of an order's placed_at its channel sent (backend date fix,
+ * 16 Dec 2026): 'day' for Taylor, whose Created is a calendar date. */
+export type PlacedAtPrecision = components['schemas']['PlacedAtPrecision'];
+
+const HALF_DAY_MS = 12 * 60 * 60 * 1000;
+
+/** The calendar date a day-precision instant names, said as
+ * toLocaleDateString says it, with no clock time (date fix, 16 Dec 2026:
+ * Taylor's 16 Dec read "15 Dec 6:00 PM" in Chicago). Read at noon of the
+ * day, so the date is the same whether the backend held it as midnight in
+ * the shop's zone (new rows) or as midnight UTC (rows written before the
+ * fix): either way noon falls inside the named day for any zone within
+ * ±12 h. '' with no zone or an unreadable instant. */
+export function shopCalendarDate(
+  iso: string,
+  tz: string | null,
+  locales?: Intl.LocalesArgument,
+  options?: Intl.DateTimeFormatOptions,
+): string {
+  const at = Date.parse(iso);
+  if (Number.isNaN(at)) return '';
+  return shopLocale(new Date(at + HALF_DAY_MS).toISOString(), tz, 'date', locales, options);
+}
+
+/** "16 Dec 2026": the calendar date a day-precision instant names, read at
+ * noon of it as shopCalendarDate is; '' with no zone. */
+export function shopCalendarDayLong(iso: string, tz: string | null): string {
+  const at = Date.parse(iso);
+  if (Number.isNaN(at)) return '';
+  return shopDayLong(new Date(at + HALF_DAY_MS).toISOString(), tz);
+}
+
+/** placed_at as the order page says it: the date alone for a day-precision
+ * channel, else the date and clock as toLocaleString says them; both in the
+ * shop's zone, '' with none. */
+export function shopPlacedText(
+  iso: string,
+  precision: PlacedAtPrecision | null | undefined,
+  tz: string | null,
+  locales?: Intl.LocalesArgument,
+  options?: Intl.DateTimeFormatOptions,
+): string {
+  if (precision === 'day') return shopCalendarDate(iso, tz, locales, options);
+  return shopLocale(iso, tz, 'dateTime', locales, options);
 }
 
 /** True when both instants fall on the same day in the shop's zone. */

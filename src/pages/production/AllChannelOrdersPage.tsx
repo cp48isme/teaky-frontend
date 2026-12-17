@@ -178,6 +178,18 @@ export function heldLinesOf(queue: HeldQueueEntry[]): { byLine: Map<string, stri
   return { byLine, byOrder };
 }
 
+/** When Teaky first saw the order (Clayton, 16 Dec 2026, Q5): its earliest
+ * line's received_at, as the order's path reads it — never placed_at, which
+ * for a Taylor order is the date Taylor names, not a receipt. placed_at only
+ * when no line carries one (an older backend). */
+export function orderReceivedAt(order: Pick<Order, 'placed_at' | 'line_items'>): string {
+  const times = order.line_items
+    .map((li) => li.received_at)
+    .filter((at): at is string => Boolean(at) && !Number.isNaN(Date.parse(at as string)));
+  if (!times.length) return order.placed_at;
+  return times.reduce((a, b) => (Date.parse(a) <= Date.parse(b) ? a : b));
+}
+
 export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Date, held: { byLine: Map<string, string>; byOrder: Map<string, string> } = { byLine: new Map(), byOrder: new Map() }): OrderRow[] {
   // A line's batch is the production unit that lists it (the batches list carries the ids).
   const byLine = new Map<string, BatchSummary>();
@@ -187,6 +199,7 @@ export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Da
   for (const b of batches) for (const c of b.fill_candidates ?? []) for (const id of c.line_item_ids ?? []) stockByLine.set(id, c.stock);
   const rows: OrderRow[] = [];
   for (const order of orders) {
+    const received = orderReceivedAt(order);
     for (const li of order.line_items) {
       const batch = byLine.get(li.id) ?? null;
       const production = batch ? { id: batch.unit_id, release_state: batch.release_state, ordinal: batch.batch_number } : null;
@@ -211,7 +224,7 @@ export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Da
               : 'Placed';
       rows.push({
         id: li.id,
-        received: order.placed_at,
+        received,
         age: ageSeconds(order.placed_at, now),
         channel: channelLabel(order.channel),
         // Item 1a (23 Nov 2026): the stored lane; a line written before the backfill is a press run.

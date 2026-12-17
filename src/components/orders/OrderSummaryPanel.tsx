@@ -1,7 +1,7 @@
 import type { Order } from "../../types/order";
 import { formatNeededBy } from "../../lib/neededBy";
 import { useShopTimezone } from "../../contexts/ShopTimezoneContext";
-import { shopLocale } from "../../lib/shopTime";
+import { shopPlacedText } from "../../lib/shopTime";
 
 interface Props {
   order: Order;
@@ -31,7 +31,8 @@ export default function OrderSummaryPanel({ order, portalName, placedBy }: Props
         </dd>
         <dt className="text-gray-500">Placed</dt>
         <dd className="text-gray-900">
-          {shopLocale(order.placed_at, shopTimezone, "dateTime") || "—"}
+          {/* A Taylor order's date alone: its channel sent no clock time. */}
+          {shopPlacedText(order.placed_at, order.placed_at_precision, shopTimezone) || "—"}
         </dd>
       </dl>
     </div>

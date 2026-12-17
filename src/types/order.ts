@@ -112,6 +112,9 @@ export interface Order {
   unpriced_lines?: number;
   placed_by_id: string | null;
   placed_at: string;
+  /** 'day' when the channel sent only a date (Taylor's Created): say the
+   * date alone (backend date fix, 16 Dec 2026). Absent from an older backend. */
+  placed_at_precision?: components['schemas']['PlacedAtPrecision'];
   approved_at: string | null;
   shipped_at: string | null;
   delivered_at: string | null;
