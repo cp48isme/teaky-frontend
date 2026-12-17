@@ -53,7 +53,8 @@ describe('the Master PO button', () => {
   it('opens the master PO for this batch in a new tab', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       calls.push(url);
-      return new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { status: 200 });
+      // A string body, not a Blob: under jsdom the global Blob is jsdom's (no .stream()), which Node 22's Response cannot read.
+      return new Response('%PDF-1.4', { status: 200, headers: { 'Content-Type': 'application/pdf' } });
     }));
     renderBlock();
     await userEvent.click(screen.getByTestId('open-master-po'));
@@ -80,7 +81,8 @@ describe('the Master PO button', () => {
   it('asks the master-po route, never the ticket', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       calls.push(url);
-      return new Response(new Blob(['%PDF-1.4']), { status: 200 });
+      // A string body, not a Blob: under jsdom the global Blob is jsdom's (no .stream()), which Node 22's Response cannot read.
+      return new Response('%PDF-1.4', { status: 200 });
     }));
     await openMasterPo('u-9', window);
     expect(calls).toEqual(['/api/release-units/u-9/master-po']);
