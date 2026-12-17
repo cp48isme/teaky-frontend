@@ -20,7 +20,7 @@ const STATUS_FILTERS = [
   // Client-side: orders nobody has given an RGI order number yet (ruling 2026-10-20).
   { label: "Missing RGI order #", value: "missing_rgi" },
   // Client-side: orders held in Teaky (ruling 2026-10-20), whatever their status.
-  { label: "Held for proof", value: "held" },
+  { label: "Held", value: "held" },
   { label: "Submitted", value: "submitted" },
   { label: "Pending Approval", value: "pending_approval" },
   { label: "Approved", value: "approved" },
