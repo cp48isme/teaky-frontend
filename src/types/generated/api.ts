@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 8edf3d94ef2659f916917cf53396c9b9ce25b6712dedb6ab8f99b3a32e40f9df · backend 0742c4f49ab1e327126e0bd1617ec03a60e1c98e.
+// Document sha256 453fa62c49c1a14b0d164276970b277e3fceee223abab4a544a9a1308572a094 · backend 1f613902381eee5f08f1f25dc0048ac225dbe710.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -4020,7 +4020,8 @@ export interface paths {
          * Seed Press Run Config
          * @description Seed the caller's shop's press-run configuration from one handed in
          *     (ruling 11 Nov 2026). ``dry_run`` (the default) names the keys that would
-         *     change and writes nothing.
+         *     change and writes nothing; a real write that changes anything is audited
+         *     (``press_run_config_changed``: who, each changed key, old → new).
          */
         put: operations["seed_press_run_config_organizations_me_press_run_config_put"];
         post?: never;
@@ -13567,6 +13568,9 @@ export interface components {
              * Format: date-time
              */
             placed_at: string;
+            /** @description ``day`` when the channel sent only a date (Taylor's Created, held
+             *     as midnight in the shop's timezone): a screen says the date alone. */
+            readonly placed_at_precision: components["schemas"]["PlacedAtPrecision"];
             /** Placed By Id */
             placed_by_id?: string | null;
             /** Po Number */
@@ -13861,6 +13865,8 @@ export interface components {
              * Format: date-time
              */
             placed_at: string;
+            /** @description ``day`` when the channel sent only a date (date fix, 16 Dec 2026). */
+            readonly placed_at_precision: components["schemas"]["PlacedAtPrecision"];
             /** Pushes */
             pushes?: components["schemas"]["WhereaboutsPush"][];
             /** Release State */
@@ -14462,6 +14468,15 @@ export interface components {
             unit_id: string;
         };
         /**
+         * PlacedAtPrecision
+         * @description How much of an order's ``placed_at`` is known (date fix, 16 Dec 2026):
+         *     an instant, or only the day — Taylor's Created is a calendar date, held
+         *     as midnight in the shop's timezone, so a screen says the date alone and
+         *     never a clock time the channel did not send.
+         * @enum {string}
+         */
+        PlacedAtPrecision: "instant" | "day";
+        /**
          * PlacePoolResult
          * @description What one explicit run of the press-run placer over the shop's pool did
          *     (dispatch 16 Nov 2026): the placer's counts, nothing else. ``changed``
@@ -14987,6 +15002,9 @@ export interface components {
              * Format: date-time
              */
             placed_at: string;
+            /** @description ``day`` when the channel sent only a date (Taylor's Created, held
+             *     as midnight in the shop's timezone): a screen says the date alone. */
+            readonly placed_at_precision: components["schemas"]["PlacedAtPrecision"];
             /** Po Number */
             po_number?: string | null;
             /**

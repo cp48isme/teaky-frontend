@@ -13,7 +13,7 @@ import PageSentence from '../../components/PageSentence';
 import { holdWords, orderStatusWords, releaseStateWords, unitKindWords } from '../../lib/orderWords';
 import { billsToName } from '../../lib/billsTo';
 import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
-import { shopLocale } from '../../lib/shopTime';
+import { shopCalendarDayLong, shopLocale } from '../../lib/shopTime';
 
 /** Where did this order go (dispatch 17–18 Nov 2026, items 1 and 2): one
  * read — the order's lines, its units at both levels, where each stands on
@@ -42,6 +42,16 @@ function Fact({ label, value, isMono = false }: { label: string; value: string; 
   );
 }
 
+/** "placed 16 Dec 2026" for a day-precision order (Taylor's Created is a
+ * date: an age from a midnight reads a day off), else "placed 3 h ago". */
+export function placedWords(data: Pick<OrderWhereabouts, 'placed_at' | 'placed_at_precision'>, tz: string | null, now: Date = new Date()): string {
+  if (data.placed_at_precision === 'day') {
+    const day = shopCalendarDayLong(data.placed_at, tz);
+    if (day) return `placed ${day}`;
+  }
+  return `placed ${ageText(ageSeconds(data.placed_at, now))} ago`;
+}
+
 export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readOnly?: boolean } = {}) {
   const { orderId = '' } = useParams();
   const shopTimezone = useShopTimezone();
@@ -61,7 +71,7 @@ export default function WhereaboutsPage({ readOnly = isShadowReader() }: { readO
         <PageSentence page="whereabouts" />
         {data ? (
           <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
-            {channelWords(data.channel)} · {data.customer || 'no customer named'} · placed {ageText(ageSeconds(data.placed_at))} ago · {orderStatusWords(data.status)}
+            {channelWords(data.channel)} · {data.customer || 'no customer named'} · {placedWords(data, shopTimezone)} · {orderStatusWords(data.status)}
             {data.release_state ? ` · ${releaseStateWords(data.release_state)}` : ''}
           </span>
         ) : null}

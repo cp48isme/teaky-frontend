@@ -90,6 +90,8 @@ export interface OrderWhereabouts {
    * code, stored name); "Bills to" prints the name. Absent from an older backend. */
   business_entity_ref?: components['schemas']['BusinessEntityRef'] | null;
   placed_at: string;
+  /** 'day' for a Taylor order: placed_at names a date, not a clock time. */
+  placed_at_precision?: components['schemas']['PlacedAtPrecision'];
   status: string;
   release_state: string | null;
   tags: string[];
