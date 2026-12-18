@@ -30,7 +30,7 @@ For RGI's administrator, signed in as the shop's **Printer Admin**: the portals,
 1. Press **Orders**. Every hotel's orders are in one list: **Order**, **RGI #**, **Portal**, **Date**, **Items**, **Total**, **Status**.
 2. **Search by order #, RGI # or portal** to find one hotel's orders.
 3. **Missing RGI order #** lists the orders nobody has given an RGI number yet ("none" in amber). Open the order, type the **RGI order #** under **Details** and press **Save**.
-4. **Held for proof** lists what waits on the desk: **Groups waiting on the desk — oldest first, unknown outcomes on top**, with **Order**, **Group**, **State**, **Waiting** and **Why**.
+4. **Held** lists what waits on the desk: **Groups waiting on the desk — oldest first, unknown outcomes on top**, with **Order**, **Group**, **State**, **Waiting** and **Why**.
 5. The other filters are the statuses: **Submitted**, **Pending Approval**, **Approved**, **In Production**, **Quality Check**, **Shipped**, **Delivered**, **Completed**, **Cancelled**.
 6. On an order, **Order** shows **Portal**, **Placed by**, **Customer PO**, **Needed by**, **Proofs go to** and **Placed**; **Line Items** shows each line, its artwork note and "Proof: needed / approved / rejected"; **Shipping Address** and **Tracking** sit beside **Details**.
 7. **New Order** places an order on a hotel's behalf; it is marked "Staff-assisted order (placed on behalf of customer)".
