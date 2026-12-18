@@ -192,8 +192,11 @@ export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Da
       const production = batch ? { id: batch.unit_id, release_state: batch.release_state, ordinal: batch.batch_number } : null;
       const cards = li.quantity * (li.pack_size ?? 1);
       const proofHeld = (order.release_state ?? '') === 'held_for_proof';
-      const heldTitle = held.byLine.get(li.id) ?? held.byOrder.get(order.id) ?? (proofHeld ? reasonMeta('awaiting_proof').title : null);
-      const isHeld = heldTitle != null;
+      // Clayton (16 Dec 2026): a held order whose hold the queue did not name
+      // reads "Held", never "Proof not approved" — held_for_proof is the
+      // stored state of every held group, whatever holds it.
+      const heldTitle = held.byLine.get(li.id) ?? held.byOrder.get(order.id) ?? null;
+      const isHeld = heldTitle != null || proofHeld;
       const released = production?.release_state === 'released';
       // M10 (usability read, 5 Dec 2026): a stocked-goods line is picked and
       // packed, never batched; it has no stock to be unknown.
@@ -203,7 +206,7 @@ export function rowsFromOrders(orders: Order[], batches: BatchSummary[], now: Da
         : released
         ? `Pushed out${batch?.docket_number ? ` · Docket ${batch.docket_number}` : ''}`
         : isHeld
-          ? `Held · ${heldTitle}`
+          ? heldTitle ? `Held · ${heldTitle}` : 'Held'
           : batch == null
             ? 'Waiting for a batch'
             : !batch.full

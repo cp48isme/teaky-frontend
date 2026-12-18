@@ -40,8 +40,8 @@ One line per thing a person can see, from rev 43 to rev 48: what you are looking
 
 | What you are looking for | Shell | Page (how you get there) | Who sees it |
 |---|---|---|---|
-| **Dashboard** counts: Active Portals, Orders, Revenue, Pending Proofs, **Held for proof** | the shop side | **Dashboard** | every staff role |
-| Hotel orders: search by **order #, RGI # or portal**; **Missing RGI order #**; **Held for proof** | the shop side | **Dashboard** → the **Orders** card, or a hotel's portal → its orders (the menu says **Orders** when the shop has no floor) | every staff role |
+| **Dashboard** counts: Active Portals, Orders, Revenue, Pending Proofs, **Held** | the shop side | **Dashboard** | every staff role |
+| Hotel orders: search by **order #, RGI # or portal**; **Missing RGI order #**; **Held** | the shop side | **Dashboard** → the **Orders** card, or a hotel's portal → its orders (the menu says **Orders** when the shop has no floor) | every staff role |
 | **RGI order #**, **Download order summary**, the order's tags | the shop side | the hotel order → **Details** | staff |
 | **Proofs**: Submit Proof, Approve with Signature, Reject | the shop side | the hotel order → **Proofs** | printer admin, sales roles |
 | **Costs and gross profit** | the shop side | the hotel order → the costs panel | staff with costs (never buyers) |
