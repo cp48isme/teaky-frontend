@@ -67,11 +67,18 @@ export function orderLine(preview: PushOutPreview): string {
   return `Named ${p.order_name} in Docket (item ${p.item_code})`;
 }
 
-export function resultText(result: PushOutResult): string {
+export function resultText(result: PushOutResult, batchNumber?: number): string {
   if (result.sent && result.docket_number) return `Pushed out and sent. Docket order ${result.docket_number} recorded on the batch.`;
   // Demo fix D1 (5 Dec 2026, L11): sending off reads in words, never the setting's name.
   // Send once is sent with sending off: never "recorded, not sent".
   if (!result.sent && !result.docket_send_enabled && !result.send_once) return RECORDED_NOT_SENT;
+  // Guardian 18 Dec 2026 15:10, item 6, and Clayton 18 Dec 22:49: a push
+  // (Send once or ordinary) whose answer never came back (a timeout) may or
+  // may not be in DocketManager; the person checks there first, and the page
+  // says neither "sent" nor "not sent". sent=true keeps "Sent, but …".
+  if (result.needs_human && !result.sent) {
+    return `DocketManager's answer didn't come back. Check DocketManager for ${batchNumber === undefined ? 'this batch' : `batch ${batchNumber}`} before doing anything else: it may or may not have arrived.`;
+  }
   if (result.needs_human) return `Sent, but DocketManager's answer needs a person: ${result.reason}`;
   return `Not sent: ${result.reason}`;
 }
@@ -239,7 +246,7 @@ export default function PushOutConfirmPage() {
           </div>
           {result ? (
             <ActionResult kind="done" testId="push-result">
-              <div style={{ fontWeight: 500, color: result.needs_human ? 'var(--sg-danger)' : undefined }}>{resultText(result)}</div>
+              <div style={{ fontWeight: 500, color: result.needs_human ? 'var(--sg-danger)' : undefined }}>{resultText(result, preview.batch_number)}</div>
               {!result.sent && !result.docket_send_enabled && !result.send_once ? <div data-testid="where-to-turn-on">{WHERE_TO_TURN_ON}</div> : null}
               <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
                 Payload sha256 <span style={mono}>{result.payload_sha256}</span> ·{' '}

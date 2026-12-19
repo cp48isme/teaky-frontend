@@ -126,6 +126,42 @@ describe('Send this batch once', () => {
   });
 });
 
+describe('a send-once whose answer did not come back (Guardian 18 Dec 15:10, item 6)', () => {
+  const timedOut: PushOutResult = { ...sent, sent: false, docket_number: null, needs_human: true, reason: 'the send raised before an answer was read: ReadTimeout: timed out', release_state: 'needs_human' };
+
+  it('the confirm page tells the person to check DocketManager first, and says neither sent nor not sent', async () => {
+    sendOnce.mockImplementationOnce(() => Promise.resolve(timedOut));
+    renderPage();
+    const button = await screen.findByTestId('send-once-button');
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId('send-once-number'), '139');
+    await waitFor(() => expect(button).not.toBeDisabled());
+    await user.click(button);
+    const result = await screen.findByTestId('push-result');
+    const first = result.firstElementChild as HTMLElement;
+    expect(first).toHaveTextContent(
+      "DocketManager's answer didn't come back. Check DocketManager for batch 139 before doing anything else: it may or may not have arrived.",
+    );
+    expect(first.textContent ?? '').toMatch(/^DocketManager's answer didn't come back\. Check DocketManager/);
+    expect(result.textContent ?? '').not.toMatch(/\bsent\b/i);
+    expect(screen.queryByTestId('where-to-turn-on')).toBeNull();
+  });
+
+  it('the ordinary push-out texts: unchanged, except an answer that did not come back (Clayton 18 Dec 22:49)', () => {
+    const base: PushOutResult = { unit_id: 'u', attempted_at: 'now', sent: false, docket_send_enabled: true, docket_number: null, needs_human: false, reason: null, release_state: null, payload_sha256: 'x' };
+    expect(resultText({ ...base, sent: true, docket_number: '18502', release_state: 'released' }, 139)).toBe('Pushed out and sent. Docket order 18502 recorded on the batch.');
+    expect(resultText({ ...base, docket_send_enabled: false }, 139)).toBe('Recorded, not sent. Sending to DocketManager is off for this shop.');
+    expect(resultText({ ...base, needs_human: true, reason: 'the send raised before an answer was read: ReadTimeout: timed out', release_state: 'needs_human' }, 139)).toBe(
+      "DocketManager's answer didn't come back. Check DocketManager for batch 139 before doing anything else: it may or may not have arrived.",
+    );
+    expect(resultText({ ...base, sent: true, needs_human: true, reason: 'Customer not found.', release_state: 'needs_human' }, 139)).toBe("Sent, but DocketManager's answer needs a person: Customer not found.");
+    expect(resultText({ ...base, reason: 'boom' }, 139)).toBe('Not sent: boom');
+    expect(resultText({ ...base, send_once: false, needs_human: true, reason: 'r', release_state: 'needs_human' }, 139)).toBe(
+      "DocketManager's answer didn't come back. Check DocketManager for batch 139 before doing anything else: it may or may not have arrived.",
+    );
+  });
+});
+
 describe('the result texts', () => {
   it('a typed number matches only exactly', () => {
     expect(sendOnceMatches('139', 139)).toBe(true);
@@ -136,8 +172,8 @@ describe('the result texts', () => {
   });
 
   it('a send-once that needs a person never reads as recorded, not sent', () => {
-    expect(resultText({ ...sent, sent: false, docket_number: null, needs_human: true, reason: 'the send raised before an answer was read: boom', release_state: 'needs_human' })).toBe(
-      "Sent, but DocketManager's answer needs a person: the send raised before an answer was read: boom",
+    expect(resultText({ ...sent, sent: false, docket_number: null, needs_human: true, reason: 'the send raised before an answer was read: boom', release_state: 'needs_human' }, 139)).toBe(
+      "DocketManager's answer didn't come back. Check DocketManager for batch 139 before doing anything else: it may or may not have arrived.",
     );
     expect(resultText({ ...sent, docket_number: null, needs_human: true, reason: 'Customer not found.', release_state: 'needs_human' })).toBe("Sent, but DocketManager's answer needs a person: Customer not found.");
   });
