@@ -205,6 +205,12 @@ describe('W7: a batch past push-out is never "Next to push" and offers no Push o
     expect(pushable(batch)).toBe(false);
   });
 
+  it('bead mnno: a batch pushed out on its path only because it was recorded with sending off is not past push-out (the gate is unchanged)', () => {
+    const recorded = { ...base, path: { step: 'pushed_out', since: null, waiting_on: [{ what: 'a send to DocketManager (recorded, not sent)', since: null, on_whom: 'a person' }], recorded_not_sent: true } } as typeof base;
+    expect(pastPushOut(recorded)).toBe(false);
+    expect(pushable(recorded)).toBe(true);
+  });
+
   it('a batched batch, not yet pushed, is open and pushable', () => {
     const batch = { ...base, path: { step: 'batched', since: null, waiting_on: [] } } as typeof base;
     expect(pastPushOut(batch)).toBe(false);
