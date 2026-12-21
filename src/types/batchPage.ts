@@ -25,6 +25,12 @@ export interface BatchPageLine {
   /** The server's answer to whether this page offers "Return to the pool"
    * for the line (the return's own refusals applied). */
   return_to_pool_offered?: boolean;
+  /** Bead 70ge (Clayton, 15 Dec 2026): the file this line prints from, named
+   * as push-out's confirm lists it, and its stored address (`/uploads/…`,
+   * opened through AuthedDownloadLink under the upload route's own access
+   * check). Null for a line with no print file; absent from an older backend. */
+  art_filename?: string | null;
+  art_url?: string | null;
 }
 
 export interface BatchPageFile {
