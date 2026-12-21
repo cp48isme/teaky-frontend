@@ -88,9 +88,19 @@ export interface ProposeAdminActionRequest {
   reason: string;
   new_role?: string;
   note?: string;
+  /** One-admin mode (ruling 30 Nov 2026 night): the confirm button's flag — the
+   * shop's only active admin applies the act at once; the same proposal is
+   * created and approved in one request. Refused when a second admin exists. */
+  confirm_single?: boolean;
 }
+
+/** How admin acts apply for the caller, derived by the server per request and
+ * never stored: `single` when they are the shop's only active admin. */
+export type AdminMode = 'single' | 'dual';
 
 export interface AdminSettings {
   require_second_approver_floor: boolean;
   require_second_approver_admin: boolean;
+  /** Absent on an older server: read as `dual` (propose, another admin approves). */
+  admin_mode?: AdminMode;
 }
