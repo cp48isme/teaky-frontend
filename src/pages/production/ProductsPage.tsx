@@ -95,6 +95,11 @@ export function closeStockLine(typed: string, existing: string): string {
   return `${typed.trim()} is close to ${existing}, which this shop already uses. `;
 }
 
+/** What pressing Use it does beyond this row: the stock is in force at once,
+ * and an open batch holding this product's lines on another stock refuses at
+ * Push out until the line is moved or the stock put back (#527). */
+export const TYPED_STOCK_EFFECT = 'A typed stock is written at once and can make an open batch refuse at Push out.';
+
 function AnotherStock({ productKey, options, busy, onUse }: { productKey: string; options: string[]; busy: boolean; onUse: (stock: string) => void }) {
   const [other, setOther] = useState('');
   const close = closeStock(other, options);
@@ -110,6 +115,13 @@ function AnotherStock({ productKey, options, busy, onUse }: { productKey: string
           <button type="button" disabled={busy} onClick={() => onUse(close)} style={{ all: 'unset', color: colors.vein, cursor: 'pointer' }}>
             Use {close}?
           </button>
+        </span>
+      ) : null}
+      {/* Guardian 22 Dec 2026 08:40 item 7 (review 50 FLAG 2): said where the
+       * stock is typed, before Use it is pressed. */}
+      {other.trim() ? (
+        <span data-testid="typed-stock-effect" style={{ flexBasis: '100%', fontSize: 13, color: 'var(--sg-muted)' }}>
+          {TYPED_STOCK_EFFECT}
         </span>
       ) : null}
     </div>
