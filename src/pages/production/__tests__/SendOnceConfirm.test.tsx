@@ -185,10 +185,14 @@ describe('the reason on a second line (Guardian 22 Dec 2026 08:40, item 7)', () 
   const neverConnected: PushOutResult = { ...refused, reason: 'the send raised before an answer was read: ConnectError: refused', delivery: 'not_sent' };
   const unknown: PushOutResult = { ...refused, reason: 'the send raised before an answer was read: ReadTimeout: timed out', delivery: 'unknown', sent: null };
 
+  // Clayton's word, 22 Dec 2026 16:28 Central: a connection never made
+  // (delivery not_sent) says nothing reached DocketManager.
+  const nothingReached = 'Nothing reached DocketManager for batch 139. A person needs to clear it before it can be sent again.';
+
   it.each([
-    ['a refusal', refused],
-    ['a connection never made', neverConnected],
-  ])('%s: the sentence first, the reason on the line below', async (_name, answer) => {
+    ['a refusal', refused, sentence],
+    ['a connection never made', neverConnected, nothingReached],
+  ])('%s: the sentence first, the reason on the line below', async (_name, answer, expected) => {
     sendOnce.mockImplementationOnce(() => Promise.resolve(answer));
     renderPage();
     const button = await screen.findByTestId('send-once-button');
@@ -198,7 +202,7 @@ describe('the reason on a second line (Guardian 22 Dec 2026 08:40, item 7)', () 
     await user.click(button);
     const result = await screen.findByTestId('push-result');
     const [first, second] = Array.from(result.children) as HTMLElement[];
-    expect(first).toHaveTextContent(sentence);
+    expect(first.textContent).toBe(expected);
     expect(second).toHaveAttribute('data-testid', 'push-result-reason');
     expect(second).toHaveTextContent(answer.reason as string);
   });
@@ -224,6 +228,13 @@ describe('the reason on a second line (Guardian 22 Dec 2026 08:40, item 7)', () 
     expect(resultReasonLine({ ...refused, sent: true })).toBeNull();
     expect(resultReasonLine({ ...refused, needs_human: false })).toBeNull();
     expect(resultReasonLine(sent)).toBeNull();
+  });
+
+  it('a connection never made reads "Nothing reached DocketManager", on Send once and on an ordinary push', () => {
+    expect(resultText(neverConnected, 139)).toBe(nothingReached);
+    expect(resultText({ ...neverConnected, send_once: false, docket_send_enabled: true }, 139)).toBe(nothingReached);
+    expect(resultText(refused, 139)).toBe(sentence);
+    expect(resultText(unknown, 139)).toBe(sentence);
   });
 });
 

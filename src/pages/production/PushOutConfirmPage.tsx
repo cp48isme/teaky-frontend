@@ -76,6 +76,12 @@ export function resultText(result: PushOutResult, batchNumber?: number): string 
   // (Send once or ordinary) whose answer never came back (a timeout) may or
   // may not be in DocketManager; the person checks there first, and the page
   // says neither "sent" nor "not sent". sent=true keeps "Sent, but …".
+  // Clayton's word, 22 Dec 2026 16:28 Central: a connection never made
+  // (the server's ``delivery`` not_sent) says nothing reached DocketManager;
+  // the reason stays on the line below (``resultReasonLine``).
+  if (result.delivery === 'not_sent' && !result.sent) {
+    return `Nothing reached DocketManager for ${batchNumber === undefined ? 'this batch' : `batch ${batchNumber}`}. A person needs to clear it before it can be sent again.`;
+  }
   if (result.needs_human && !result.sent) {
     return `DocketManager's answer didn't come back. Check DocketManager for ${batchNumber === undefined ? 'this batch' : `batch ${batchNumber}`} before doing anything else: it may or may not have arrived.`;
   }
@@ -84,8 +90,9 @@ export function resultText(result: PushOutResult, batchNumber?: number): string 
 }
 
 /** Guardian 22 Dec 2026 08:40, item 7 (Fable review 57, FLAG 2): under the
- * "didn't come back" sentence, DocketManager's refusal or the connection that
- * was never made is printed on a second line, in the server's own reason
+ * "didn't come back" sentence (a refusal) or the "Nothing reached
+ * DocketManager" sentence (a connection never made), the reason is printed
+ * on a second line, in the server's own reason
  * (the server's ``delivery``, backend #514). An answer that did not come back
  * (``unknown``) gets no second line. */
 export function resultReasonLine(result: PushOutResult): string | null {
