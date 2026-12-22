@@ -13,7 +13,15 @@ import { shopLocale } from '../../lib/shopTime';
  * stock writes the ruling against the product (a person's assertion; the
  * previous row stays as history); "not batched" is a choice too; the
  * provenance (source, who, when, evidence, history) sits collapsed behind
- * Details. A value is never thrown away; a correction supersedes. */
+ * Details. A value is never thrown away; a correction supersedes.
+ *
+ * The stock fix (Clayton, 14 Dec 2026 batch item 8; 15 Dec batch 2 item 2):
+ * the server also lists every product waiting to go on a sheet that has no
+ * stock (no value, no source), so Push alone's "Set the stock for {product}
+ * on Products" always has a row to act on; and each row takes a typed
+ * "Another stock" with "Use it", as Held does, with one line when the typed
+ * stock is close to one the shop already uses. A blank is refused by the
+ * server in its own words. */
 
 const SRC: Record<SpecSource, { background: string; color: string; what: string }> = {
   person: { background: 'var(--sg-ok-bg)', color: 'var(--sg-ok)', what: 'someone answered a hold or edited here' },
@@ -28,7 +36,8 @@ const td: React.CSSProperties = { padding: '11px 12px', borderBottom: '1px solid
 const btn: React.CSSProperties = { padding: '9px 14px', borderRadius: 6, border: '1px solid var(--sg-line-2)', background: 'var(--sg-surface)', fontWeight: 500, minHeight: 44, font: 'inherit', cursor: 'pointer' };
 const lbl: React.CSSProperties = { fontSize: 12, color: 'var(--sg-muted)', textTransform: 'uppercase', letterSpacing: '.02em' };
 
-export function SourcePill({ source }: { source: SpecSource }) {
+export function SourcePill({ source }: { source: SpecSource | null }) {
+  if (source === null) return <span style={{ color: 'var(--sg-muted)' }}>—</span>;
   const s = SRC[source] ?? SRC.import;
   return (
     <span title={s.what} style={{ ...pill, background: s.background, color: s.color }}>
@@ -37,7 +46,8 @@ export function SourcePill({ source }: { source: SpecSource }) {
   );
 }
 
-function when(iso: string, tz: string | null): string {
+function when(iso: string | null, tz: string | null): string {
+  if (iso === null) return '';
   return [
     shopLocale(iso, tz, 'date', 'en-US', { month: 'short', day: 'numeric' }),
     shopLocale(iso, tz, 'time', 'en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
@@ -46,7 +56,8 @@ function when(iso: string, tz: string | null): string {
     .join(' ');
 }
 
-function who(row: { asserted_by: string | null; source: SpecSource }): string {
+function who(row: { asserted_by: string | null; source: SpecSource | null }): string {
+  if (row.source === null) return '—';
   if (row.source === 'import') return 'Imported table';
   if (row.source === 'history') return 'the batches';
   if (row.source === 'docket') return 'Docket';
@@ -67,6 +78,59 @@ export function stockOptions(rows: SpecLibraryRow[], shopStocks: string[]): stri
   for (const s of shopStocks) if (s.trim()) seen.add(s.trim());
   for (const r of rows) if (r.value && r.value !== 'unknown' && !r.not_batched) seen.add(r.value);
   return Array.from(seen).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
+/** A typed stock written differently from one the shop already uses: the
+ * same letters and digits once case, spaces and punctuation are set aside
+ * ("80 #" beside "80#"). The first such stock, or null when the typed one is
+ * new or is exactly an existing one. */
+export function closeStock(typed: string, existing: string[]): string | null {
+  const shape = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const want = typed.trim();
+  if (!want || existing.includes(want) || !shape(want)) return null;
+  return existing.find((s) => shape(s) === shape(want)) ?? null;
+}
+
+export function closeStockLine(typed: string, existing: string): string {
+  return `${typed.trim()} is close to ${existing}, which this shop already uses. `;
+}
+
+/** What pressing Use it does beyond this row: the stock is in force at once,
+ * and an open batch holding this product's lines on another stock refuses at
+ * Push out until the line is moved or the stock put back (#527). Guardian
+ * 22 Dec 2026 15:20 G5: worded so nobody reads it as saved while typing. */
+export const TYPED_STOCK_EFFECT = 'A typed stock is saved when you press Use it, and can make an open batch refuse at Push out.';
+
+/** Guardian 22 Dec 2026 15:20 G5: the dropdown writes on change, with the
+ * same effect on open batches as a typed stock (#527). */
+export const DROPDOWN_STOCK_EFFECT = 'Changing a stock here is saved at once and can make an open batch refuse at Push out.';
+
+function AnotherStock({ productKey, options, busy, onUse }: { productKey: string; options: string[]; busy: boolean; onUse: (stock: string) => void }) {
+  const [other, setOther] = useState('');
+  const close = closeStock(other, options);
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 8 }}>
+      <input aria-label={`Another stock for ${productKey}`} value={other} onChange={(e) => setOther(e.target.value)} placeholder="another stock" style={{ padding: '7px 10px', border: '1px solid var(--sg-line-2)', borderRadius: 6, font: 'inherit', minHeight: 40, width: 160 }} />
+      <button type="button" disabled={busy} onClick={() => onUse(other)} style={{ ...btn, minHeight: 40, padding: '7px 12px' }}>
+        Use it
+      </button>
+      {close ? (
+        <span data-testid="close-stock" style={{ fontSize: 13 }}>
+          {closeStockLine(other, close)}
+          <button type="button" disabled={busy} onClick={() => onUse(close)} style={{ all: 'unset', color: colors.vein, cursor: 'pointer' }}>
+            Use {close}?
+          </button>
+        </span>
+      ) : null}
+      {/* Guardian 22 Dec 2026 08:40 item 7 (review 50 FLAG 2): said where the
+       * stock is typed, before Use it is pressed. */}
+      {other.trim() ? (
+        <span data-testid="typed-stock-effect" style={{ flexBasis: '100%', fontSize: 13, color: 'var(--sg-muted)' }}>
+          {TYPED_STOCK_EFFECT}
+        </span>
+      ) : null}
+    </div>
+  );
 }
 
 export function currentChoice(r: SpecLibraryRow): string {
@@ -131,8 +195,8 @@ export default function ProductsPage() {
     }
   }
 
-  async function rule(key: string, choice: string) {
-    if (choice === '') return; // "unknown" is not a ruling; the row stays as it is
+  async function rule(key: string, choice: string, typed = false) {
+    if (choice === '' && !typed) return; // "unknown" is not a ruling; the row stays as it is
     setBusy(key);
     setNotice(null);
     setError(null);
@@ -141,8 +205,9 @@ export default function ProductsPage() {
         await markNotBatched(key, RULED_NOTE);
         setNotice(`${key}: not batched — recorded against the product; the previous row is kept as history.`);
       } else {
+        // A typed stock goes as typed: the server trims it and refuses a blank in its own words.
         await correctStock(key, choice, RULED_NOTE);
-        setNotice(`${key}: stock ${choice} — recorded against the product as your ruling; the previous row is kept as history.`);
+        setNotice(`${key}: stock ${choice.trim()} — recorded against the product as your ruling; the previous row is kept as history.`);
       }
       setHistory((h) => ({ ...h, [key]: undefined as unknown as SpecHistoryEntry[] }));
       await load();
@@ -218,6 +283,10 @@ export default function ProductsPage() {
                       ))}
                       <option value={NOT_BATCHED}>{NOT_BATCHED}</option>
                     </select>
+                    <div data-testid="dropdown-stock-effect" style={{ fontSize: 13, color: 'var(--sg-muted)', marginTop: 4 }}>
+                      {DROPDOWN_STOCK_EFFECT}
+                    </div>
+                    <AnotherStock productKey={r.product_key} options={options} busy={busy === r.product_key} onUse={(stock) => rule(r.product_key, stock, true)} />
                   </td>
                   <td style={td}>
                     <button type="button" aria-expanded={Boolean(open[r.product_key])} aria-label={`Details of ${r.product_key}`} onClick={() => toggle(r.product_key)} style={{ all: 'unset', color: colors.vein, cursor: 'pointer' }}>
