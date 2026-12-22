@@ -84,6 +84,11 @@ export interface BatchSummary {
   marked_done_by_id?: string | null;
   /** Rev 48.1 walk (30 Nov 2026), item 2: the name of the person who marked it done (display name or email), from the backend when it carries it. */
   marked_done_by_name?: string | null;
+  /** Reopen after mark done (backend, 16 Dec 2026): the batch is marked done
+   * and the server would accept a reopen now (not cancelled, no order on it
+   * shipped). Who may reopen is production:reopen's (canReopenBatches).
+   * Absent on an older backend: nothing is offered. */
+  can_reopen_done?: boolean;
   fill_candidates: FillCandidateSummary[];
   fillable_slots: number;
   line_item_ids: string[];
@@ -501,6 +506,29 @@ export interface MarkDoneResult {
   applied: boolean;
   reason: string;
   units: { unit_id: string; batch_number: number; steps_remaining: number; steps_skipped: number; marked_done_at?: string | null }[];
+}
+
+/** Reopen after mark done (backend, 16 Dec 2026): one step mark done skipped,
+ * and the state reopening gives it back (from the mark-done record, else the
+ * step's own timestamps). */
+export interface ReopenedStep {
+  position: number;
+  name: string;
+  from: string;
+  to: string;
+  source: 'mark_done_record' | 'timestamps';
+}
+
+/** confirm false: the plan, nothing written (applied false); confirm true: applied. */
+export interface ReopenAfterDoneResult {
+  applied: boolean;
+  reason: string;
+  unit_id: string;
+  batch_number: number;
+  steps: ReopenedStep[];
+  marked_done_at: string;
+  marked_done_by_id: string | null;
+  reopened_at: string | null;
 }
 
 /** Stocked goods end to end (dispatch 23 Nov 2026, item 1): a pick-and-pack

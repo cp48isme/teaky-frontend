@@ -10,8 +10,9 @@ import { colors } from './ProductionLayout';
  * button was. Nothing is written before "Yes". */
 
 /** Guardian 16 Dec 2026 (09:33 A): said before the person confirms, on every
- * screen that marks a batch done. */
-export const MARK_DONE_IRREVERSIBLE = "This can't be undone: it skips the batch's remaining steps and closes it.";
+ * screen that marks a batch done. Guardian 09:48: since reopen after mark done
+ * (backend, printer admin only, with a reason), it names that way back. */
+export const MARK_DONE_IRREVERSIBLE = "This skips the batch's remaining steps and closes it. Only a printer admin can reopen it, with a reason.";
 
 export function markedDoneText(batchNumber: number, result: MarkDoneResult): string {
   const skipped = result.units[0]?.steps_skipped ?? 0;
