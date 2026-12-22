@@ -30,6 +30,16 @@ export async function pushOut(unitId: string): Promise<PushOutResult> {
   return apiRequest<PushOutResult>(`/release-units/${unitId}/push-out`, { method: 'POST' });
 }
 
+/** Send this batch once (Clayton 15 Dec 2026): one named batch sent to
+ * DocketManager while sending stays off; the typed number is checked again
+ * by the server. */
+export async function sendOnce(unitId: string, confirmBatchNumber: number): Promise<PushOutResult> {
+  return apiRequest<PushOutResult>(`/release-units/${unitId}/send-once`, {
+    method: 'POST',
+    body: JSON.stringify({ confirm_batch_number: confirmBatchNumber }),
+  });
+}
+
 /** Clayton, 8 Dec 2026 (item 4 (a)): a person returns a line placed on a
  * note to the pool, with a reason (audited). The line leaves the batch and is
  * held again for what the note had cleared. */

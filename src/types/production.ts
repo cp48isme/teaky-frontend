@@ -207,18 +207,32 @@ export interface PushOutPreview {
   /** Clayton, 11 Dec 2026: one sentence per line printing its earlier file
    * while its Taylor art is undecided; computed by the server when read. */
   art_warnings?: string[];
+  /** Send once (backend send-batch-once, Clayton 15 Dec 2026): true only while
+   * sending is off, the person holds production:send_once and the shop is the
+   * configured one. The send checks everything again. */
+  send_once_offered?: boolean;
 }
+
+/** What the call to DocketManager is known to have done (backend #514,
+ * the attempt's audit row's ``delivery``). */
+export type DocketDelivery = 'accepted' | 'refused' | 'unknown' | 'not_sent';
 
 export interface PushOutResult {
   unit_id: string;
   attempted_at: string;
-  sent: boolean;
+  /** Null where delivery is unknown, as the audit row (backend #514). */
+  sent: boolean | null;
   docket_send_enabled: boolean;
   docket_number: string | null;
   needs_human: boolean;
   reason: string | null;
   release_state: string | null;
   payload_sha256: string | null;
+  /** Send once: this push was sent while sending stayed off. */
+  send_once?: boolean;
+  /** Backend #514 (Guardian 22 Dec 2026 08:40, item 6); absent on a
+   * backend without it, null when no call was made. */
+  delivery?: DocketDelivery | null;
 }
 
 /** What one run of the press-run placer did (POST /intake/taylor/place-pool). */

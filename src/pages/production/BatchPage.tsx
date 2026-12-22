@@ -98,6 +98,7 @@ export const ACTION_WORDS: Record<string, string> = {
   release_unit_cancelled: 'Batch cancelled',
   release_unit_released: 'Released to production',
   docket_send_attempted: 'Push-out',
+  docket_send_once: 'Sent once to DocketManager, with sending off',
   push_out: 'Push-out',
 };
 
