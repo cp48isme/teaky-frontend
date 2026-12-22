@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { reasonMeta } from "../../lib/held";
 import { holdFix } from "../../lib/holds";
-import { isDeskOnly } from "../../lib/roles";
+import { canCancelOrders, isDeskOnly } from "../../lib/roles";
 
 /** S3 (5 Dec 2026; re-scoped 6 Dec 2026, Clayton's ruling, option (b), backend
  * #395): the holds a note alone never clears; the fact clears them. Only the
@@ -348,10 +348,12 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
             </button>
           </div>
         )}
-        {/* 15 Dec 2026 (item 9): Admin's (order:cancel), hidden for Desk. A
-            failed release is closed with a reason; a closed one is undone
-            with a reason. Both are on the audit trail. */}
-        {!isDeskOnly() &&
+        {/* 15 Dec 2026 (item 9): Admin's (order:cancel). A failed release is
+            closed with a reason; a closed one is undone with a reason. Both
+            are on the audit trail. Guardian 22 Dec 2026 08:40 item 7: shown
+            only to holders of order:cancel (printer_admin, super_admin), the
+            permission both routes require; every other role is refused. */}
+        {canCancelOrders() &&
           !job.cancelled_at &&
           (job.release_state === "retryable" ||
             job.release_state === "needs_human" ||

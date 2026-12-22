@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearSession, setSession } from "../../../api/client";
 import ReleaseUnitsPanel from "../ReleaseUnitsPanel";
 import { closeRelease, undoCloseRelease } from "../../../api/releaseClose";
 import type { Order } from "../../../types/order";
@@ -42,8 +43,19 @@ function renderWith(production: ReleaseUnit, onChanged = vi.fn(async () => {})) 
   return onChanged;
 }
 
+// Guardian 22 Dec 2026 08:40 item 7: the control is shown only to holders of
+// order:cancel, so these tests sign in as the printer_admin (setup only).
+function token(roles: string[]): string {
+  const payload = btoa(JSON.stringify({ sub: "u-me", roles, org: "o" })).replace(/=+$/, "");
+  return `h.${payload}.s`;
+}
+
 describe("ReleaseUnitsPanel, close a failed release with a reason", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setSession({ access_token: token(["printer_admin"]), token_type: "bearer", expires_in: 900 });
+  });
+  afterEach(() => clearSession());
 
   it("offers Close with a reason on a failed job, only once a reason is typed", async () => {
     const onChanged = renderWith(job({ release_state: "retryable" }));
