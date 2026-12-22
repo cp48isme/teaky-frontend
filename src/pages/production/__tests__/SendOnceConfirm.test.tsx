@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import PushOutConfirmPage, { resultText, sendOnceMatches } from '../PushOutConfirmPage';
+import PushOutConfirmPage, { resultReasonLine, resultText, sendOnceMatches } from '../PushOutConfirmPage';
 import type { PushOutPreview, PushOutResult } from '../../../types/production';
 import type { BatchPage as BatchPageFacts } from '../../../types/batchPage';
 
@@ -176,5 +176,73 @@ describe('the result texts', () => {
       "DocketManager's answer didn't come back. Check DocketManager for batch 139 before doing anything else: it may or may not have arrived.",
     );
     expect(resultText({ ...sent, docket_number: null, needs_human: true, reason: 'Customer not found.', release_state: 'needs_human' })).toBe("Sent, but DocketManager's answer needs a person: Customer not found.");
+  });
+});
+
+describe('the reason on a second line (Guardian 22 Dec 2026 08:40, item 7)', () => {
+  const sentence = "DocketManager's answer didn't come back. Check DocketManager for batch 139 before doing anything else: it may or may not have arrived.";
+  const refused: PushOutResult = { ...sent, sent: false, docket_number: null, needs_human: true, reason: 'the send raised before an answer was read: DocketHttpError: DocketManager answered HTTP 401: unauthorised', release_state: 'needs_human', delivery: 'refused' };
+  const neverConnected: PushOutResult = { ...refused, reason: 'the send raised before an answer was read: ConnectError: refused', delivery: 'not_sent' };
+  const unknown: PushOutResult = { ...refused, reason: 'the send raised before an answer was read: ReadTimeout: timed out', delivery: 'unknown', sent: null };
+
+  it.each([
+    ['a refusal', refused],
+    ['a connection never made', neverConnected],
+  ])('%s: the sentence first, the reason on the line below', async (_name, answer) => {
+    sendOnce.mockImplementationOnce(() => Promise.resolve(answer));
+    renderPage();
+    const button = await screen.findByTestId('send-once-button');
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId('send-once-number'), '139');
+    await waitFor(() => expect(button).not.toBeDisabled());
+    await user.click(button);
+    const result = await screen.findByTestId('push-result');
+    const [first, second] = Array.from(result.children) as HTMLElement[];
+    expect(first).toHaveTextContent(sentence);
+    expect(second).toHaveAttribute('data-testid', 'push-result-reason');
+    expect(second).toHaveTextContent(answer.reason as string);
+  });
+
+  it('an answer that did not come back has no second line', async () => {
+    sendOnce.mockImplementationOnce(() => Promise.resolve(unknown));
+    renderPage();
+    const button = await screen.findByTestId('send-once-button');
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId('send-once-number'), '139');
+    await waitFor(() => expect(button).not.toBeDisabled());
+    await user.click(button);
+    const result = await screen.findByTestId('push-result');
+    expect((result.firstElementChild as HTMLElement).textContent).toBe(sentence);
+    expect(screen.queryByTestId('push-result-reason')).toBeNull();
+  });
+
+  it('only a refusal or a connection never made, and only while it needs a person and was not sent', () => {
+    expect(resultReasonLine(refused)).toBe(refused.reason);
+    expect(resultReasonLine(neverConnected)).toBe(neverConnected.reason);
+    expect(resultReasonLine(unknown)).toBeNull();
+    expect(resultReasonLine({ ...refused, delivery: undefined })).toBeNull();
+    expect(resultReasonLine({ ...refused, sent: true })).toBeNull();
+    expect(resultReasonLine({ ...refused, needs_human: false })).toBeNull();
+    expect(resultReasonLine(sent)).toBeNull();
+  });
+});
+
+describe('the button while a send is in flight (Guardian 22 Dec 2026 08:40, item 7)', () => {
+  it('is disabled until the answer comes back, and a second press sends nothing', async () => {
+    let answer: (value: PushOutResult) => void = () => undefined;
+    sendOnce.mockImplementationOnce(() => new Promise<PushOutResult>((resolve) => { answer = resolve; }));
+    renderPage();
+    const button = await screen.findByTestId('send-once-button');
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId('send-once-number'), '139');
+    await waitFor(() => expect(button).not.toBeDisabled());
+    await user.dblClick(button);
+    await waitFor(() => expect(button).toBeDisabled());
+    expect(button).toHaveTextContent('Sending…');
+    await user.click(button);
+    expect(sendOnce).toHaveBeenCalledTimes(1);
+    answer(sent);
+    await screen.findByTestId('push-result');
+    expect(sendOnce).toHaveBeenCalledTimes(1);
   });
 });

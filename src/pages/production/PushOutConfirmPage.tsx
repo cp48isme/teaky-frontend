@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import NotePlacedLines from '../../components/production/NotePlacedLines';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getBatchPage, getPushOutPreview, pushOut, sendOnce } from '../../api/production';
@@ -83,6 +83,16 @@ export function resultText(result: PushOutResult, batchNumber?: number): string 
   return `Not sent: ${result.reason}`;
 }
 
+/** Guardian 22 Dec 2026 08:40, item 7 (Fable review 57, FLAG 2): under the
+ * "didn't come back" sentence, DocketManager's refusal or the connection that
+ * was never made is printed on a second line, in the server's own reason
+ * (the server's ``delivery``, backend #514). An answer that did not come back
+ * (``unknown``) gets no second line. */
+export function resultReasonLine(result: PushOutResult): string | null {
+  if (!result.needs_human || result.sent || !result.reason) return null;
+  return result.delivery === 'refused' || result.delivery === 'not_sent' ? result.reason : null;
+}
+
 /** Send once (Clayton 15 Dec 2026): the button stays off until the typed
  * number is the batch's number; the server checks it again. */
 export function sendOnceMatches(typed: string, batchNumber: number): boolean {
@@ -104,6 +114,8 @@ export default function PushOutConfirmPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PushOutResult | null>(null);
   const [typedNumber, setTypedNumber] = useState('');
+  // A send in flight: set synchronously on the press, before React re-renders.
+  const inFlight = useRef(false);
 
   const loadFacts = useCallback(() => getBatchPage(unitId).then(setFacts).catch(() => setFacts(null)), [unitId]);
   const loadPreview = useCallback(() => {
@@ -141,7 +153,10 @@ export default function PushOutConfirmPage() {
   );
 
   async function confirmSendOnce() {
-    if (!canSendOnce || !preview) return;
+    // Fable review 57, FLAG 4: two presses inside one render both pass
+    // canSendOnce; the ref is set at once, so the second press is dropped.
+    if (!canSendOnce || !preview || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -149,18 +164,21 @@ export default function PushOutConfirmPage() {
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Send once was refused');
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
 
   async function confirm() {
-    if (!canConfirm) return;
+    if (!canConfirm || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     try {
       setResult(await pushOut(unitId));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'The push-out was refused');
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -247,6 +265,7 @@ export default function PushOutConfirmPage() {
           {result ? (
             <ActionResult kind="done" testId="push-result">
               <div style={{ fontWeight: 500, color: result.needs_human ? 'var(--sg-danger)' : undefined }}>{resultText(result, preview.batch_number)}</div>
+              {resultReasonLine(result) ? <div data-testid="push-result-reason">{resultReasonLine(result)}</div> : null}
               {!result.sent && !result.docket_send_enabled && !result.send_once ? <div data-testid="where-to-turn-on">{WHERE_TO_TURN_ON}</div> : null}
               <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
                 Payload sha256 <span style={mono}>{result.payload_sha256}</span> ·{' '}
