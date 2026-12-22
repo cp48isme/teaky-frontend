@@ -14,7 +14,9 @@ import OrderConfirmationPage from '../OrderConfirmationPage';
 //   now'. 'Proof: pending' is hidden while the notice shows. Reorder stays."
 // - "Only some jobs closed: the status and step tracker STAY, and only the
 //   closed group shows the notice."
-// - "A page never says 'In production' and 'Not going to production' together."
+// (Not Clayton's words: the "never says In production with Not going to
+// production" tests below hold for the every-job-closed case only, where the
+// status reading is dropped; a partly closed order keeps its status, per Q5.)
 // The notice is the API's production_notice, printed as sent; the order-level
 // notice is present only when every production unit is closed (backend #507).
 

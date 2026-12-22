@@ -126,8 +126,11 @@ export default function OrderDetailPage() {
   // sends the order-level production_notice only then): the page shows the
   // notice and drops the status reading and the step tracker; Reorder stays.
   // Only some jobs closed: no order-level notice, so the status and tracker
-  // stay and only the closed group reads its notice. A page never says
-  // "In production" and "Not going to production" together.
+  // stay and only the closed group reads its notice (Q5, Clayton, 22 Dec
+  // 2026: a fully closed order drops the pill and tracker; a partly closed one
+  // keeps them). On a partly closed order the page can therefore read
+  // "In production" beside one group's "Not going to production"; both are
+  // true, the first of the order and the second of that group.
   const notGoingToProduction = Boolean(order.production_notice);
 
   const currentStepIndex = order.status === 'cancelled'

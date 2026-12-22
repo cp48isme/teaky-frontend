@@ -50,9 +50,11 @@ export default function OrderConfirmationPage() {
   // Clayton, 22 Dec 2026 (item 5): reopened for an order whose every job
   // closed (the API sends the order-level production_notice only then), the
   // page shows the notice and drops "It goes straight to the printer as
-  // ordered" and "go to the printer now". A page never says "In production"
-  // and "Not going to production" together, so the notice stands in place
-  // of the status.
+  // ordered" and "go to the printer now". The notice stands in place of the
+  // status because, with every job closed, the status reading would no longer
+  // be true. On a partly closed order there is no order-level notice, so the
+  // status and these sentences stay (Q5, Clayton, 22 Dec 2026: a fully
+  // closed order drops the pill and tracker; a partly closed one keeps them).
   const notGoingToProduction = Boolean(order.production_notice);
 
   return (
