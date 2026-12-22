@@ -89,7 +89,12 @@ describe('All Channel Orders when the held queue cannot be read', () => {
     // The batch and stock are still known; only whether the line is held is not.
     expect(tailOf('W7001')).toBe(`16 C2S | ${QUEUE_STATUS_FAILED} | 143`);
     expect(tailOf('W7002')).toBe(`unknown | ${QUEUE_STATUS_FAILED} | —`);
-    expect(within(screen.getByRole('table')).queryByText('Waiting for a batch')).toBeNull();
+    // Clayton 22 Dec 2026 (item 1): the order rows (pinned above) do not read
+    // "Waiting for a batch"; the pool line W9001 does, since its state comes
+    // from the pool, not from the held queue.
+    expect(within(screen.getByText('W7001').closest('tr') as HTMLElement).queryByText('Waiting for a batch')).toBeNull();
+    expect(within(screen.getByText('W7002').closest('tr') as HTMLElement).queryByText('Waiting for a batch')).toBeNull();
+    expect(within(screen.getByText('W9001').closest('tr') as HTMLElement).getByText('Waiting for a batch')).toBeInTheDocument();
     expect(within(screen.getByRole('table')).queryByText(/^Waiting · batch/)).toBeNull();
     const tile = waitingTile();
     expect(tile).toHaveTextContent('not known');
