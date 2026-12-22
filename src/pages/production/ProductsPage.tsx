@@ -97,8 +97,13 @@ export function closeStockLine(typed: string, existing: string): string {
 
 /** What pressing Use it does beyond this row: the stock is in force at once,
  * and an open batch holding this product's lines on another stock refuses at
- * Push out until the line is moved or the stock put back (#527). */
-export const TYPED_STOCK_EFFECT = 'A typed stock is written at once and can make an open batch refuse at Push out.';
+ * Push out until the line is moved or the stock put back (#527). Guardian
+ * 22 Dec 2026 15:20 G5: worded so nobody reads it as saved while typing. */
+export const TYPED_STOCK_EFFECT = 'A typed stock is saved when you press Use it, and can make an open batch refuse at Push out.';
+
+/** Guardian 22 Dec 2026 15:20 G5: the dropdown writes on change, with the
+ * same effect on open batches as a typed stock (#527). */
+export const DROPDOWN_STOCK_EFFECT = 'Changing a stock here is saved at once and can make an open batch refuse at Push out.';
 
 function AnotherStock({ productKey, options, busy, onUse }: { productKey: string; options: string[]; busy: boolean; onUse: (stock: string) => void }) {
   const [other, setOther] = useState('');
@@ -278,6 +283,9 @@ export default function ProductsPage() {
                       ))}
                       <option value={NOT_BATCHED}>{NOT_BATCHED}</option>
                     </select>
+                    <div data-testid="dropdown-stock-effect" style={{ fontSize: 13, color: 'var(--sg-muted)', marginTop: 4 }}>
+                      {DROPDOWN_STOCK_EFFECT}
+                    </div>
                     <AnotherStock productKey={r.product_key} options={options} busy={busy === r.product_key} onUse={(stock) => rule(r.product_key, stock, true)} />
                   </td>
                   <td style={td}>
