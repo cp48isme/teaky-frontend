@@ -91,6 +91,17 @@ export interface ReleaseUnit {
   total: string;
   cancelled_at: string | null;
   cancel_reason: string | null;
+  /** 15 Dec 2026 (item 9): a person closed the job's failed release — when,
+   * by whom, why, and the state an undo returns it to. Absent from an older
+   * backend. */
+  closed_at?: string | null;
+  closed_by_id?: string | null;
+  close_reason?: string | null;
+  closed_from_state?: ReleaseState | null;
+  /** 16 Dec 2026 14:06 (ruling 3b (c)): on the buyer's read only, in place
+   * of a closed state — "Not going to production — Single Source will
+   * contact you." Absent on staff reads and from an older backend. */
+  production_notice?: string | null;
   /** C1: the unit-level instants the table already held. */
   marked_done_at?: string | null;
   picked_at?: string | null;

@@ -121,13 +121,17 @@ export function buyerGroupTitle(
  * printer" is the unit's frozen_at (it left Teaky); nothing says held/released.
  */
 export function buyerGroupStatus(
-  unit: Pick<ReleaseUnit, "holds" | "frozen_at" | "cancelled_at">,
+  unit: Pick<ReleaseUnit, "holds" | "frozen_at" | "cancelled_at" | "production_notice">,
   lines: LineItem[],
   orderCancelled = false,
 ): string {
   // Deploy 5: an order cancelled before its groups were closed still reads
   // "Cancelled.", never "Waiting for your proof".
   if (unit.cancelled_at || orderCancelled) return "Cancelled.";
+  // 16 Dec 2026 14:06: the group's job was closed by a person (the backend
+  // sends the notice, never the state, the reason or the person). Guardian
+  // 22 Dec 2026 08:40 item 7: the group reads the API's text as sent.
+  if (unit.production_notice) return unit.production_notice;
   const s = proofSummary(lines);
   if (s.declined.length) {
     return `Proof declined for ${names(s.declined)} — a new proof will come to you.`;

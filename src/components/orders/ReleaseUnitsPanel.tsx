@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { reasonMeta } from "../../lib/held";
 import { holdFix } from "../../lib/holds";
-import { isDeskOnly } from "../../lib/roles";
+import { canCancelOrders, isDeskOnly } from "../../lib/roles";
 
 /** S3 (5 Dec 2026; re-scoped 6 Dec 2026, Clayton's ruling, option (b), backend
  * #395): the holds a note alone never clears; the fact clears them. Only the
@@ -22,6 +22,7 @@ import {
   releaseUnit,
   unitNotFound,
 } from "../../api/releaseUnits";
+import { closeRelease, undoCloseRelease } from "../../api/releaseClose";
 import type { Order } from "../../types/order";
 import {
   LEAD_TIME_BANDS,
@@ -57,6 +58,7 @@ const TONES: Record<string, string> = {
   released: "border-green-300 bg-green-50",
   retryable: "border-red-300 bg-red-50",
   needs_human: "border-purple-300 bg-purple-50",
+  closed: "border-gray-300 bg-gray-100",
   cancelled: "border-gray-300 bg-gray-100",
   sent: "border-gray-200 bg-white",
 };
@@ -92,6 +94,9 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
     Record<string, HoldResolution>
   >({});
   const [cancelReason, setCancelReason] = useState("");
+  // 15 Dec 2026 (item 9): the reason a person closes (or undoes the close of)
+  // a job's failed release with, per job.
+  const [closeReasons, setCloseReasons] = useState<Record<string, string>>({});
 
   const release = useAction("Release", (id: string) => releaseUnit(id), {
     success: "Released to production",
@@ -120,12 +125,24 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
       success: "Held groups cancelled",
     },
   );
+  const closeAction = useAction(
+    "Close the release",
+    (id: string, r: string) => closeRelease(id, r),
+    { success: "Release closed; the reason is on the record" },
+  );
+  const undoClose = useAction(
+    "Undo the close",
+    (id: string, r: string) => undoCloseRelease(id, r),
+    { success: "Close undone; the job is back where it was" },
+  );
   const busy =
     release.pending ||
     link.pending ||
     notFound.pending ||
     clear.pending ||
-    cancel.pending;
+    cancel.pending ||
+    closeAction.pending ||
+    undoClose.pending;
 
   const shipments = units
     .filter((u) => u.kind === "shipment")
@@ -331,6 +348,63 @@ export default function ReleaseUnitsPanel({ order, units, onChanged }: Props) {
             </button>
           </div>
         )}
+        {/* 15 Dec 2026 (item 9): Admin's (order:cancel). A failed release is
+            closed with a reason; a closed one is undone with a reason. Both
+            are on the audit trail. Guardian 22 Dec 2026 08:40 item 7: shown
+            only to holders of order:cancel (printer_admin, super_admin), the
+            permission both routes require; every other role is refused. */}
+        {canCancelOrders() &&
+          !job.cancelled_at &&
+          (job.release_state === "retryable" ||
+            job.release_state === "needs_human" ||
+            job.release_state === "closed") && (
+            <div className="flex flex-wrap items-end gap-2" data-testid="close-release">
+              <div className="grow">
+                <label className="block text-xs font-medium" htmlFor={`close-reason-${job.id}`}>
+                  {job.release_state === "closed"
+                    ? "Undo the close (why)"
+                    : "Close this failed release (why)"}
+                </label>
+                <input
+                  id={`close-reason-${job.id}`}
+                  type="text"
+                  value={closeReasons[job.id] ?? ""}
+                  onChange={(e) =>
+                    setCloseReasons({ ...closeReasons, [job.id]: e.target.value })
+                  }
+                  placeholder={
+                    job.release_state === "closed"
+                      ? "e.g. closed the wrong job"
+                      : "e.g. test order, not for production"
+                  }
+                  className="mt-1 w-full rounded border border-gray-300 px-2 py-1 text-sm"
+                />
+              </div>
+              <button
+                onClick={async () => {
+                  const reason = (closeReasons[job.id] ?? "").trim();
+                  const updated =
+                    job.release_state === "closed"
+                      ? await undoClose.run(job.id, reason)
+                      : await closeAction.run(job.id, reason);
+                  if (updated) {
+                    setCloseReasons({ ...closeReasons, [job.id]: "" });
+                    await onChanged();
+                  }
+                }}
+                disabled={busy || (closeReasons[job.id] ?? "").trim().length < 3}
+                className="rounded border border-gray-400 px-3 py-1.5 text-xs font-medium disabled:opacity-50"
+              >
+                {job.release_state === "closed" ? "Undo the close" : "Close with a reason"}
+              </button>
+              <RequiredHint
+                when={!busy && (closeReasons[job.id] ?? "").trim().length < 3}
+                testId="close-release-hint"
+              >
+                Add the reason (3 characters or more).
+              </RequiredHint>
+            </div>
+          )}
       </div>
     );
   };
