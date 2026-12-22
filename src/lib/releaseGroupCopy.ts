@@ -12,6 +12,8 @@ export interface GroupSentence {
   heading: string;
   lines: string;
   note: string | null;
+  /** The heading says the group goes to the printer now. */
+  goesNow: boolean;
 }
 
 function liveUnits(order: Pick<Order, "release_units">): ReleaseUnit[] {
@@ -44,12 +46,14 @@ export function groupSentences(
           heading: `${count} item${count === 1 ? "" : "s"} wait for your proof.`,
           lines: names,
           note: `A proof will come${supportName ? ` from ${supportName}` : ""}; nothing in this group prints until you approve it.`,
+          goesNow: false,
         }
       : {
           unitId: unit.id,
           heading: `${count} item${count === 1 ? "" : "s"} go to the printer now.`,
           lines: names,
           note: null,
+          goesNow: true,
         };
   });
   return {

@@ -29,17 +29,25 @@ export function staffArtworkLine(li: LineItem): string {
  * loop runs through the printer — the buyer does not approve in the portal.
  * No company name is written here (30 Oct 2026); it comes from the portal.
  */
-export function artworkSentence(li: LineItem, proofEmail: string | null, printerName: string): string {
+export function artworkSentence(
+  li: LineItem,
+  proofEmail: string | null,
+  printerName: string,
+  notGoingToProduction = false,
+): string {
   const name = li.product_name;
+  // Clayton, 22 Dec 2026 (item 5): with every job on the order closed, the
+  // reopened confirmation page drops "It goes straight to the printer".
+  const toPrinter = (words: string) => (notGoingToProduction ? '' : ` ${words}`);
   switch (li.artwork_disposition) {
     case 'changes_new_proof':
       return `${name}: you asked for changes, so a proof will come from ${printerName}${
         proofEmail ? ` (sent to ${proofEmail})` : ''
       }. Nothing prints until it is approved.`;
     case 'reuse_unchanged':
-      return `${name}: you asked for an exact reprint of the artwork you approved last time, so no new proof is sent. It goes straight to the printer.`;
+      return `${name}: you asked for an exact reprint of the artwork you approved last time, so no new proof is sent.${toPrinter('It goes straight to the printer.')}`;
     case 'no_artwork':
     default:
-      return `${name}: no artwork is involved, so no proof is needed. It goes straight to the printer as ordered.`;
+      return `${name}: no artwork is involved, so no proof is needed.${toPrinter('It goes straight to the printer as ordered.')}`;
   }
 }
