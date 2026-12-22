@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  CLOSED_RELEASE_BUYER_NOTICE,
   awaitingProofHoldOpen,
   buyerGroupStatus,
   buyerGroupTitle,
@@ -68,7 +67,6 @@ describe("buyerGroupStatus (buyer words, no held/released)", () => {
   });
   it("reads a closed job as the hotel's sentence, never closed (Clayton, 16 Dec 2026 14:06)", () => {
     const passes = line("b", "Passes", false, null);
-    expect(CLOSED_RELEASE_BUYER_NOTICE).toBe("Not going to production — Single Source will contact you.");
     const notice = { production_notice: "Not going to production — Single Source will contact you." };
     expect(buyerGroupStatus(unit({ ...notice, frozen_at: "2026-11-03" }), [passes])).toBe(
       "Not going to production — Single Source will contact you.",

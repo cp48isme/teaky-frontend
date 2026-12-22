@@ -120,14 +120,6 @@ export function buyerGroupTitle(
  * is the authority for "waiting"; the lines say which proof. "Sent to the
  * printer" is the unit's frozen_at (it left Teaky); nothing says held/released.
  */
-/** Clayton, 16 Dec 2026 14:06 (ruling 3b (c)): what a hotel reads when a
- * person closed a failed release. Never "closed", no reason, no person.
- * Not rendered: the pages print the API's production_notice (Guardian 22 Dec
- * 2026 08:40 item 7). Kept only because an existing test asserts it;
- * removing it waits for that test's change to be authorized. */
-export const CLOSED_RELEASE_BUYER_NOTICE =
-  "Not going to production — Single Source will contact you.";
-
 export function buyerGroupStatus(
   unit: Pick<ReleaseUnit, "holds" | "frozen_at" | "cancelled_at" | "production_notice">,
   lines: LineItem[],
