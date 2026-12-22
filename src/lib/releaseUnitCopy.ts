@@ -4,7 +4,7 @@
  * as one job), the holds that keep a group from releasing, and what the
  * DocketManager number on a production group is evidence of.
  */
-import { RELEASE_LABELS } from "./releaseCopy";
+import { releaseLabel } from "./releaseCopy";
 import { holdReasonWords } from "./holds";
 import { shopDayLong } from "./shopTime";
 import {
@@ -144,7 +144,11 @@ export function unitStateLabel(unit: ReleaseUnit): string {
       return dmOrderNumber(unit) ? "Sent at placement" : NOT_SENT_LABEL;
     return unit.frozen_at ? "Sent to production" : "Ready";
   }
-  return RELEASE_LABELS[unit.release_state];
+  // Clayton (16 Dec 2026): a held group says what holds it.
+  return releaseLabel(
+    unit.release_state,
+    unit.holds.filter((h) => !h.cleared_at).map((h) => h.reason),
+  );
 }
 
 export function unitHeadline(unit: ReleaseUnit): string {

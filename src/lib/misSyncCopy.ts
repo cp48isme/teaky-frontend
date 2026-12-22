@@ -58,7 +58,7 @@ export function describeSync(status: OrderSyncStatus | null | undefined): SyncDe
     return {
       tone: 'hold',
       headline: 'Held in Teaky: nothing has been sent to DocketManager.',
-      next: 'A changed order reaches DocketManager only when a person releases it, after the buyer approves the proof.',
+      next: 'A held order reaches DocketManager only when a person releases it, once its holds are cleared (for a changed order, once the buyer approves the proof).',
       reason: null,
     };
   }
