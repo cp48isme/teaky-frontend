@@ -25,6 +25,7 @@ import {
 } from '../../types/mis';
 import type { QuickBooksStatus } from '../../types/quickbooks';
 import Spinner from '../../components/ui/Spinner';
+import { ApiError } from '../../api/client';
 import { currentOrganizationId, docketWebhookUrl } from '../../lib/roles';
 import { resolveAutoPushForProvider } from '../../lib/autoPush';
 import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
@@ -38,6 +39,13 @@ const MIS_PROVIDERS = [
   { value: 'generic_csv', label: 'Manual / CSV Export' },
   { value: 'generic_webhook', label: 'Webhook Integration' },
 ];
+
+/** The server's sentence for a failed connection test (`details.error`), or
+ * null when it gave none (23 Dec 2026). */
+function connectionErrorText(details: Record<string, unknown> | null): string | null {
+  const text = details?.error;
+  return typeof text === 'string' && text.trim() !== '' ? text : null;
+}
 
 const TEAKY_STATUSES = [
   'submitted',
@@ -56,7 +64,11 @@ export default function IntegrationsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<{ connected: boolean; message: string } | null>(null);
+  const [testResult, setTestResult] = useState<{
+    connected: boolean;
+    message: string;
+    detail: string | null;
+  } | null>(null);
   const [provider, setProvider] = useState('');
   const [error, setError] = useState('');
   const [reason, setReason] = useState('');
@@ -199,8 +211,14 @@ export default function IntegrationsPage() {
       });
       setSettings(updated);
       setReason('');
-    } catch {
-      setError('Failed to save settings');
+    } catch (err) {
+      // A refused save (422) carries the server's reason; `apiRequest` has
+      // already turned its detail, string or validation list, into text.
+      setError(
+        err instanceof ApiError && err.status === 422
+          ? `Failed to save settings: ${err.message}`
+          : 'Failed to save settings',
+      );
     } finally {
       setSaving(false);
     }
@@ -214,9 +232,10 @@ export default function IntegrationsPage() {
       setTestResult({
         connected: result.connected,
         message: result.connected ? 'Connection successful!' : 'Connection failed',
+        detail: result.connected ? null : connectionErrorText(result.details),
       });
     } catch {
-      setTestResult({ connected: false, message: 'Connection test failed' });
+      setTestResult({ connected: false, message: 'Connection test failed', detail: null });
     } finally {
       setTesting(false);
     }
@@ -525,7 +544,14 @@ export default function IntegrationsPage() {
                 testResult.connected ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
               }`}
             >
-              {testResult.connected ? '\u2713' : '\u2717'} {testResult.message}
+              <p>
+                {testResult.connected ? '\u2713' : '\u2717'} {testResult.message}
+              </p>
+              {testResult.detail !== null && (
+                <p data-testid="connection-error-detail" className="mt-1">
+                  {testResult.detail}
+                </p>
+              )}
             </div>
           )}
         </div>
