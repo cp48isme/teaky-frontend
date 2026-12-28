@@ -21,6 +21,7 @@ import ProposalsPage from './pages/production/ProposalsPage';
 import StockedGoodsPage from './pages/production/StockedGoodsPage';
 import ProductsPage from './pages/production/ProductsPage';
 import FloorPage from './pages/production/FloorPage';
+import MailReviewPage from './pages/production/MailReviewPage';
 import PortalLayout from './components/layout/PortalLayout';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
@@ -262,6 +263,23 @@ function App() {
             element={
               <ProtectedRoute>
                 <FloorPage />
+              </ProtectedRoute>
+            }
+          />
+          {/* C3 (Guardian, 28 Dec 2026): the PageDNA mail review list and one copy; intake:pull. */}
+          <Route
+            path="/production/mail-review"
+            element={
+              <ProtectedRoute>
+                <MailReviewPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/production/mail-review/:name"
+            element={
+              <ProtectedRoute>
+                <MailReviewPage />
               </ProtectedRoute>
             }
           />
