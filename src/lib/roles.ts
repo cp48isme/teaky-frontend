@@ -42,6 +42,17 @@ export function hasProductionRules(roles: string[] = currentRoles()): boolean {
   return roles.some((r) => PRODUCTION_RULES_ROLES.has(r));
 }
 
+/** Roles that hold intake:pull in the backend's auth/permissions.py:
+ * super_admin (every permission), printer_admin and order_desk; never Floor,
+ * the shadow reader or a buyer. The mail review list's two routes are
+ * intake:pull. Mirrored here only to decide what to render; the server
+ * refuses everyone else (403). */
+const INTAKE_PULL_ROLES = new Set(['super_admin', 'printer_admin', 'order_desk']);
+
+export function hasIntakePull(roles: string[] = currentRoles()): boolean {
+  return roles.some((r) => INTAKE_PULL_ROLES.has(r));
+}
+
 /** Walk t07/t09 (20 Nov 2026): a role with a floor grant — staff who may act
  * on production (order:release), or the read-only shadow reader
  * (production:shadow_read) — gets Production in the admin sidebar. Once

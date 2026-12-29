@@ -7,7 +7,7 @@ import { PROPOSALS_CHANGED_EVENT } from '../../lib/proposalsEvents';
 import AccountMenu from '../layout/AccountMenu';
 import SiteFooter from '../layout/SiteFooter';
 import HelpLink from '../layout/HelpLink';
-import { FLOOR_LANDING, isDeskOnly, isFloorOnly, isShadowReader } from '../../lib/roles';
+import { FLOOR_LANDING, hasIntakePull, isDeskOnly, isFloorOnly, isShadowReader } from '../../lib/roles';
 import { useProductionShell } from '../../hooks/useProductionShell';
 import { themeAttribute, useThemePreference } from '../../lib/theme';
 import { useMaxWidth } from '../../hooks/useMaxWidth';
@@ -24,7 +24,7 @@ const TEAKY_WORDMARK = '/production/teaky-wordmark-white.png';
 const INK = '#1c1917'; // the header and nav stay brand-dark on both themes
 const LEAF = '#7cb342';
 
-const NAV: { to: string; label: string; built: boolean }[] = [
+const NAV: { to: string; label: string; built: boolean; intakeOnly?: boolean }[] = [
   { to: '/production/orders', label: 'All Channel Orders', built: true },
   { to: '/production/batches', label: 'Batches', built: true },
   { to: '/production/held', label: 'Held', built: true },
@@ -33,6 +33,8 @@ const NAV: { to: string; label: string; built: boolean }[] = [
   { to: '/production/stocked-goods', label: 'Stocked goods', built: true },
   { to: '/production/products', label: 'Products', built: true },
   { to: '/production/floor', label: 'Floor', built: true },
+  // C3 (Guardian, 28 Dec 2026): PageDNA mail the intake did not take, for holders of intake:pull only.
+  { to: '/production/mail-review', label: 'Mail review', built: true, intakeOnly: true },
   // Navigation 1c (28 Nov 2026): the production settings are Settings → Floor in the one hub (the avatar menu's Settings).
 ];
 
@@ -52,7 +54,8 @@ export default function ProductionLayout({ children, footnote, readOnly = isShad
   const floorOnly = isFloorOnly();
   const deskOnly = isDeskOnly();
   const location = useLocation();
-  const nav = floorOnly ? NAV.filter((item) => item.to === FLOOR_LANDING) : readOnly ? NAV.filter((item) => READ_ONLY_NAV.has(item.to)) : NAV;
+  const intake = hasIntakePull();
+  const nav = floorOnly ? NAV.filter((item) => item.to === FLOOR_LANDING) : readOnly ? NAV.filter((item) => READ_ONLY_NAV.has(item.to)) : NAV.filter((item) => !item.intakeOnly || intake);
   const staffSide = !readOnly && !floorOnly && !deskOnly;
   // The proposals waiting for a decision, on the nav item (staff only: the proposals routes are production:act).
   const waiting = useProposalsWaiting(!readOnly && !floorOnly);
