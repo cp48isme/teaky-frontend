@@ -27,9 +27,10 @@ import type { MailReviewCopy, MailReviewItem } from '../../types/mailReview';
 
 export const MAIL_REVIEW_PATH = '/production/mail-review';
 
-function errorParts(e: unknown): { status: number | null; detail: string } {
-  if (e instanceof ApiError) return { status: e.status, detail: e.message };
-  return { status: null, detail: e instanceof Error ? e.message : 'no answer from the server' };
+/** Only the status is kept: the server's detail and the browser's error
+ * never reach the page (Guardian 18:15 B1). */
+function errorStatus(e: unknown): number | null {
+  return e instanceof ApiError ? e.status : null;
 }
 
 const muted = { color: 'var(--sg-muted)', fontSize: 14 } as const;
@@ -39,6 +40,9 @@ export default function MailReviewPage({ allowed = hasIntakePull(), now = new Da
   const { name } = useParams<{ name?: string }>();
   return (
     <ProductionLayout>
+      {/* display: contents keeps the layout as it was; the wrapper only marks
+          the page's own content apart from the shell around it. */}
+      <div data-testid="mail-review-content" style={{ display: 'contents' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Mail review</h1>
       </div>
@@ -54,6 +58,7 @@ export default function MailReviewPage({ allowed = hasIntakePull(), now = new Da
           {name ? <MailReviewDetail name={name} now={now} /> : <MailReviewList now={now} />}
         </>
       )}
+      </div>
     </ProductionLayout>
   );
 }
@@ -71,8 +76,7 @@ function MailReviewList({ now }: { now: Date }) {
       })
       .catch((e: unknown) => {
         if (!alive) return;
-        const { status, detail } = errorParts(e);
-        setError(loadErrorSentence(status, detail));
+        setError(loadErrorSentence(errorStatus(e)));
       });
     return () => {
       alive = false;
@@ -130,8 +134,7 @@ function MailReviewDetail({ name, now }: { name: string; now: Date }) {
       })
       .catch((e: unknown) => {
         if (!alive) return;
-        const { status, detail } = errorParts(e);
-        setError(detailErrorSentence(status, detail));
+        setError(detailErrorSentence(errorStatus(e)));
       });
     return () => {
       alive = false;

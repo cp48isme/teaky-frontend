@@ -84,15 +84,17 @@ export const EMPTY_SENTENCE =
   'No mail is waiting for review. Mail the PageDNA intake does not take shows here for 7 days; if you expected an order that is not in All Channel Orders, ask PageDNA or the sender to send it again.';
 
 /** The error state: what is wrong and what to do. A 409 is the server saying
- * the shop's PageDNA mail store is not set up or cannot be read. */
-export function loadErrorSentence(status: number | null, detail: string): string {
-  if (status === 409) return `The mail review list could not be read: the shop's PageDNA mail store is not set up or cannot be reached (${detail}). Tell the Teaky operator; nothing here can fix it.`;
+ * the shop's PageDNA mail store is not set up or cannot be read. The page's
+ * own fixed sentences only: no server detail and no browser error is ever
+ * shown (Guardian 18:15 B1), so a bucket name or exception text cannot leak. */
+export function loadErrorSentence(status: number | null): string {
+  if (status === 409) return "The mail review list could not be read: the shop's PageDNA mail store is not set up or cannot be reached. Tell the Teaky operator; nothing here can fix it.";
   if (status === 403) return "You don't have the intake role on this shop, so the mail review list is not yours to read. Ask the shop's admin if you need it.";
-  return `The mail review list could not be read (${detail}). Try again in a minute; if it keeps failing, tell the Teaky operator.`;
+  return 'The mail review list could not be read. Try again in a minute; if it keeps failing, tell the Teaky operator.';
 }
 
 /** The detail's error state. */
-export function detailErrorSentence(status: number | null, detail: string): string {
+export function detailErrorSentence(status: number | null): string {
   if (status === 404) return 'This mail is no longer here: it was deleted after 7 days, or it belongs to another shop. Go back to the list to see what is kept now.';
-  return loadErrorSentence(status, detail).replace('The mail review list could not be read', 'This mail could not be read');
+  return loadErrorSentence(status).replace('The mail review list could not be read', 'This mail could not be read');
 }

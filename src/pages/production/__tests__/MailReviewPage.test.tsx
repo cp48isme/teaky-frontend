@@ -112,11 +112,16 @@ describe('the mail review list', () => {
     expect(second.getByTestId('mail-review-withheld-flag')).toHaveTextContent('payment details');
   });
 
-  it('offers no way to make an order and no delete', async () => {
+  // expectation changed: Clayton's word, 28 Dec 18:20
+  // (was: no button whose words name order/delete/remove/accept/take;
+  // now: no button and no form at all in the page's own content)
+  it('has no button and no form in its own content, on the list', async () => {
     vi.mocked(listMailReviews).mockResolvedValue(items);
     renderAt('/production/mail-review');
     await screen.findAllByTestId('mail-review-item');
-    expect(screen.queryAllByRole('button').filter((b) => /order|delete|remove|accept|take/i.test(b.textContent ?? ''))).toHaveLength(0);
+    const content = screen.getByTestId('mail-review-content');
+    expect(within(content).queryAllByRole('button')).toHaveLength(0);
+    expect(content.querySelectorAll('button, form, input, select, textarea, [role="button"]')).toHaveLength(0);
   });
 
   it('says so when no mail is kept, with what to do', async () => {
@@ -133,7 +138,10 @@ describe('the mail review list', () => {
     renderAt('/production/mail-review');
     const error = await screen.findByTestId('mail-review-error');
     expect(error).toHaveAttribute('role', 'alert');
-    expect(error).toHaveTextContent("the shop's PageDNA mail store is not set up or cannot be reached (no PageDNA inbound bucket configured)");
+    // expectation changed: Clayton's word, 28 Dec 18:20
+    // (was: the sentence carried the server's detail in brackets; now the page's own fixed sentence, no server detail)
+    expect(error).toHaveTextContent("The mail review list could not be read: the shop's PageDNA mail store is not set up or cannot be reached. Tell the Teaky operator; nothing here can fix it.");
+    expect(error).not.toHaveTextContent('no PageDNA inbound bucket configured');
     expect(error).toHaveTextContent('Tell the Teaky operator');
     expect(screen.queryByTestId('mail-review-list')).toBeNull();
   });
@@ -141,7 +149,32 @@ describe('the mail review list', () => {
   it('says to try again when the server does not answer', async () => {
     vi.mocked(listMailReviews).mockRejectedValue(new TypeError('Failed to fetch'));
     renderAt('/production/mail-review');
-    expect(await screen.findByTestId('mail-review-error')).toHaveTextContent('could not be read (Failed to fetch). Try again in a minute');
+    // expectation changed: Clayton's word, 28 Dec 18:20
+    // (was: the sentence carried the browser's error "(Failed to fetch)"; now the page's own fixed sentence, no browser error)
+    const error = await screen.findByTestId('mail-review-error');
+    expect(error).toHaveTextContent('The mail review list could not be read. Try again in a minute; if it keeps failing, tell the Teaky operator.');
+    expect(error).not.toHaveTextContent('Failed to fetch');
+  });
+
+  it("never shows a bucket name from the server's detail, on the list or on one mail", async () => {
+    const bucket = 'teaky-prod-pagedna-inbound-123456789012';
+    const detail = `An error occurred (AccessDenied) when calling the ListObjectsV2 operation on bucket ${bucket}: arn:aws:s3:::${bucket}/inbound/`;
+    for (const status of [409, 500, 502, 503]) {
+      vi.mocked(listMailReviews).mockRejectedValue(new ApiError(status, detail));
+      const list = renderAt('/production/mail-review');
+      await screen.findByTestId('mail-review-error');
+      expect(document.body.textContent).not.toContain(bucket);
+      expect(document.body.textContent).not.toContain('AccessDenied');
+      expect(document.body.textContent).not.toContain('arn:aws');
+      list.unmount();
+      vi.mocked(getMailReview).mockRejectedValue(new ApiError(status, detail));
+      const one = renderAt('/production/mail-review/msg-b.json');
+      await screen.findByTestId('mail-review-error');
+      expect(document.body.textContent).not.toContain(bucket);
+      expect(document.body.textContent).not.toContain('AccessDenied');
+      expect(document.body.textContent).not.toContain('arn:aws');
+      one.unmount();
+    }
   });
 });
 
@@ -184,6 +217,17 @@ describe('one mail for review', () => {
     expect(withheld).toHaveTextContent('Held back: it looked like it carried payment details (it showed a billing block, a card number).');
     expect(screen.queryByTestId('mail-review-body')).toBeNull();
     expect(screen.getByTestId('mail-review-subject')).toHaveTextContent('(subject held back)');
+  });
+
+  // expectation changed: Clayton's word, 28 Dec 18:20 (part of the replaced
+  // "no way to make an order and no delete" test: the same check on the detail)
+  it('has no button and no form in its own content, on one mail', async () => {
+    vi.mocked(getMailReview).mockResolvedValue(copyWith({}));
+    renderAt('/production/mail-review/msg-b.json');
+    await screen.findByTestId('mail-review-detail');
+    const content = screen.getByTestId('mail-review-content');
+    expect(within(content).queryAllByRole('button')).toHaveLength(0);
+    expect(content.querySelectorAll('button, form, input, select, textarea, [role="button"]')).toHaveLength(0);
   });
 
   it('says the mail is gone when the copy is no longer there', async () => {
