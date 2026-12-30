@@ -8,7 +8,7 @@ For RGI's administrator, signed in as the shop's **Printer Admin**: the portals,
 
 1. On the **Sign in** card type your **Email** and **Password** and press **Sign in**.
 2. You land on the floor's **Batches**. Press the mark at the top left, or **← Dashboard**, for the shop side; press **Production** in the shop side's menu to come back to the floor.
-3. **Dashboard** shows **Active Portals**, **Orders**, **Revenue**, **Pending Proofs** and **Held for proof** ("N approved — ready to release" when something waits for you).
+3. **Dashboard** shows **Active Portals**, **Orders**, **Revenue**, **Pending Proofs** and **Held** ("N approved — ready to release" when something waits for you).
 
 ## Your hotels: the portals
 
@@ -30,7 +30,7 @@ For RGI's administrator, signed in as the shop's **Printer Admin**: the portals,
 1. Press **Orders**. Every hotel's orders are in one list: **Order**, **RGI #**, **Portal**, **Date**, **Items**, **Total**, **Status**.
 2. **Search by order #, RGI # or portal** to find one hotel's orders.
 3. **Missing RGI order #** lists the orders nobody has given an RGI number yet ("none" in amber). Open the order, type the **RGI order #** under **Details** and press **Save**.
-4. **Held for proof** lists what waits on the desk: **Groups waiting on the desk — oldest first, unknown outcomes on top**, with **Order**, **Group**, **State**, **Waiting** and **Why**.
+4. **Held** lists what waits on the desk: **Groups waiting on the desk — oldest first, unknown outcomes on top**, with **Order**, **Group**, **State**, **Waiting** and **Why**.
 5. The other filters are the statuses: **Submitted**, **Pending Approval**, **Approved**, **In Production**, **Quality Check**, **Shipped**, **Delivered**, **Completed**, **Cancelled**.
 6. On an order, **Order** shows **Portal**, **Placed by**, **Customer PO**, **Needed by**, **Proofs go to** and **Placed**; **Line Items** shows each line, its artwork note and "Proof: needed / approved / rejected"; **Shipping Address** and **Tracking** sit beside **Details**.
 7. **New Order** places an order on a hotel's behalf; it is marked "Staff-assisted order (placed on behalf of customer)".
@@ -60,7 +60,7 @@ For RGI's administrator, signed in as the shop's **Printer Admin**: the portals,
 
 ## Reports
 
-1. **Dashboard**: **Active Portals**, **Orders**, **Revenue**, **Pending Proofs**, **Held for proof**; **View detailed analytics →**.
+1. **Dashboard**: **Active Portals**, **Orders**, **Revenue**, **Pending Proofs**, **Held**; **View detailed analytics →**.
 2. **Analytics**: pick the dates and the grain at the top right; the cards are **Total Revenue**, **Total Orders**, **Avg Order Value** and **Pending Proofs**, followed by revenue over time, orders over time, the top products by revenue and by quantity, portal performance per hotel, and fulfilment.
 3. **Settings** → **Audit Trail**: filter by **Action**, **Resource Type**, **Start Date**, **End Date**; **Export CSV** or **Export JSON**.
 4. The floor's **All Channel Orders** counts **Waiting for a batch**, **In open batches**, **Held** and **Order → received** across every channel, and **Where did … go** on any order shows its units, scans, lines and pushes to Docket.

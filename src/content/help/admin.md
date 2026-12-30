@@ -11,7 +11,7 @@ For the shop's administrator: the person who sets the shop up, keeps the team an
 3. The shop side's menu on the left: **Dashboard**, **Production** (for a sign-in with a floor role), **Portals**, **Orders**, **Quotes**, **Analytics**, **Agents**, **Messages**, **Settings**. (**Equipment** appears only on a self-serve shop with no portal yet.)
 4. The bell at the top right lists **Notifications**: press **Read** on one, **Mark all read**, or **View all notifications**.
 5. The round button with your initials opens **Account**, **Settings** and **Sign out**.
-6. **Dashboard** shows **Active Portals**, **Orders**, **Revenue**, **Pending Proofs** and **Held for proof** ("N approved — ready to release", or "Not yet in DocketManager"), with **View detailed analytics →**.
+6. **Dashboard** shows **Active Portals**, **Orders**, **Revenue**, **Pending Proofs** and **Held** ("N approved — ready to release", or "Not yet in DocketManager"), with **View detailed analytics →**.
 
 ## Portals: one per hotel
 
@@ -39,9 +39,9 @@ For the shop's administrator: the person who sets the shop up, keeps the team an
 ## Orders
 
 1. Press **Orders**. **New Order** opens a form to place an order on a hotel's behalf. **Search by order #, RGI # or portal**.
-2. The filters: **All**, **Missing RGI order #**, **Held for proof**, **Submitted**, **Pending Approval**, **Approved**, **In Production**, **Quality Check**, **Shipped**, **Delivered**, **Completed**, **Cancelled**.
-3. The columns: **Order**, **RGI #** ("none" in amber when not yet assigned), **Portal**, **Date**, **Items**, **Total**, **Status**. A held order carries "Held for proof", "Releasing…", "Release failed — retry" or "Check DocketManager" beside its status.
-4. Under **Held for proof**, the box **Groups waiting on the desk — oldest first, unknown outcomes on top** lists **Order**, **Group**, **State**, **Waiting** and **Why**.
+2. The filters: **All**, **Missing RGI order #**, **Held**, **Submitted**, **Pending Approval**, **Approved**, **In Production**, **Quality Check**, **Shipped**, **Delivered**, **Completed**, **Cancelled**.
+3. The columns: **Order**, **RGI #** ("none" in amber when not yet assigned), **Portal**, **Date**, **Items**, **Total**, **Status**. A held order carries "Held for proof" (or what holds it, such as "Held — product type unknown"), "Releasing…", "Release failed — retry" or "Check DocketManager" beside its status.
+4. Under **Held**, the box **Groups waiting on the desk — oldest first, unknown outcomes on top** lists **Order**, **Group**, **State**, **Waiting** and **Why**.
 5. Press an order number. The page shows the number, its production status and status pills, then the panels below.
 6. **Release to production** (or one card per group when the order has groups): the headline says where it stands — "Held for a proof. Nothing has been sent to DocketManager.", "Proof approved. Nothing has been sent to DocketManager yet.", "Released: in DocketManager as order #…", "Release attempt N did not make the job…" or "The release outcome is unknown…". Press **Release to production** (or **Release again**) when it is offered. When the outcome is unknown, check DocketManager and either type the **DocketManager order number** and press **It is there — record the number**, or press **Not there — allow a new release** (on a group card: **It is not there**).
 7. A group's open hold reads, for example, "Waiting for proof approval: …". To clear it by hand choose **Approved how** (by email, by phone, in person, other), type "who approved, and when", and press **Record the approval and clear this hold**. A missing lead time asks for **Lead time** and **Set the lead time and clear this hold**. "Last time this came up (date) the answer was …" shows a remembered answer. **Release this group to production** sends the group. **Cancel the held groups only (the released ones stay)** with a reason and **Cancel held groups** drops what is still held.

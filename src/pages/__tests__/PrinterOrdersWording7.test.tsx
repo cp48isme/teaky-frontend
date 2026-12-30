@@ -41,7 +41,7 @@ describe('the orders list', () => {
   it('the held queue says each hold in words', async () => {
     renderPage();
     await screen.findByText('ORD-CANCELLED');
-    await userEvent.click(screen.getByRole('button', { name: 'Held for proof' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Held' }));
     const queue = await screen.findByTestId('held-queue');
     expect(queue).toHaveTextContent('Proof not approved yet: Menu');
     expect(queue).not.toHaveTextContent('awaiting_proof');
