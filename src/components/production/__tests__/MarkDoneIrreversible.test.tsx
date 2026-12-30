@@ -9,9 +9,11 @@ import type { BatchSummary } from '../../../types/production';
 import { serverOpen } from '../../../__tests__/fixtures/batchState';
 
 /** Guardian 16 Dec 2026 (09:33 A): every confirm step that marks a batch done
- * says it cannot be undone, before the person presses Yes. */
+ * says what it does, before the person presses Yes. Guardian 09:48: since
+ * reopen after mark done, the sentence names the way back (a planned text
+ * change, not a loosened assertion). */
 
-const SENTENCE = "This can't be undone: it skips the batch's remaining steps and closes it.";
+const SENTENCE = "This skips the batch's remaining steps and closes it. Only a printer admin can reopen it, with a reason.";
 
 const markBatchDone = vi.fn();
 vi.mock('../../../api/production', async (importOriginal) => ({
@@ -52,7 +54,7 @@ beforeEach(() => {
   approveProposal.mockReset();
 });
 
-describe("Mark done says it can't be undone before the person confirms", () => {
+describe('Mark done says what it closes, and who can reopen it, before the person confirms', () => {
   it('the batch dialog (batch page and Batches card): the sentence is on the confirm step, beside Yes and Not now, before anything is called', async () => {
     render(<MarkDoneDialog batch={batch()} onApplied={vi.fn()} onRefused={vi.fn()} onCancel={vi.fn()} />);
     const dialog = screen.getByRole('dialog', { name: 'Mark Batch 143 done' });

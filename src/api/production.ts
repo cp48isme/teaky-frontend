@@ -1,7 +1,7 @@
 import { apiRequest, authenticatedFetch } from './client';
 import { fetchFailureWords } from '../lib/fetchWords';
 import type { BatchPage, ReadOnlyBatchPage } from '../types/batchPage';
-import type { BatchSummary, MarkDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, ScanUndoResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine, TaylorPull, PlacePoolResult, ReturnToPoolResult,
+import type { BatchSummary, MarkDoneResult, ReopenAfterDoneResult, ProductionSettings, PushOutPreview, PushOutResult, ScanResult, ScanUndoResult, SpecAssertion, SpecHistoryEntry, SpecLibraryRow, SpecSuggestion, StationHoldResult, StationScan, StationView, TagRules, TaylorPoolLine, TaylorPull, PlacePoolResult, ReturnToPoolResult,
   MarkPickedResult,
   StockedGoodsUnit,
   BarcodeResolution,
@@ -65,6 +65,11 @@ export async function markHalfBatch(unitId: string): Promise<PushOutPreview> {
 /** Mark done (D4; on the card since the walk of 20 Nov 2026): confirm false answers with the plan and writes nothing; confirm true skips the remaining route steps and marks the batch done. */
 export async function markBatchDone(unitId: string, reason: string, confirm: boolean): Promise<MarkDoneResult> {
   return apiRequest<MarkDoneResult>(`/release-units/${unitId}/mark-done`, { method: 'POST', body: JSON.stringify({ reason, confirm }) });
+}
+
+/** Reopen after mark done (backend, 16 Dec 2026; printer admin only, a reason required): confirm false answers with each step and where it goes back to, and writes nothing; confirm true clears the mark and puts the steps back. Refused (409, the server's sentence) once any order on the batch has shipped. */
+export async function reopenAfterDone(unitId: string, reason: string, confirm: boolean): Promise<ReopenAfterDoneResult> {
+  return apiRequest<ReopenAfterDoneResult>(`/release-units/${unitId}/reopen-after-done`, { method: 'POST', body: JSON.stringify({ reason, confirm }) });
 }
 
 export async function listSpecLibrary(): Promise<SpecLibraryRow[]> {
