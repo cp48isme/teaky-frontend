@@ -47,6 +47,16 @@ export default function OrderConfirmationPage() {
     );
   }
 
+  // Clayton, 22 Dec 2026 (item 5): reopened for an order whose every job
+  // closed (the API sends the order-level production_notice only then), the
+  // page shows the notice and drops "It goes straight to the printer as
+  // ordered" and "go to the printer now". The notice stands in place of the
+  // status because, with every job closed, the status reading would no longer
+  // be true. On a partly closed order there is no order-level notice, so the
+  // status and these sentences stay (Q5, Clayton, 22 Dec 2026: a fully
+  // closed order drops the pill and tracker; a partly closed one keeps them).
+  const notGoingToProduction = Boolean(order.production_notice);
+
   return (
     <div className="mx-auto max-w-4xl px-6 py-12 text-center">
       <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
@@ -76,9 +86,15 @@ export default function OrderConfirmationPage() {
         <div className="space-y-3 text-sm">
           <div className="flex justify-between">
             <span className="text-gray-500">Status</span>
-            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
-              {humanize(order.status)}
-            </span>
+            {order.production_notice ? (
+              <span className="ml-4 text-right text-amber-900" data-testid="buyer-production-notice">
+                {order.production_notice}
+              </span>
+            ) : (
+              <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800" data-testid="order-status">
+                {humanize(order.status)}
+              </span>
+            )}
           </div>
           <div className="flex justify-between">
             <span className="text-gray-500">Items</span>
@@ -118,7 +134,7 @@ export default function OrderConfirmationPage() {
             if (!split) {
               return order.line_items.map((li) => (
                 <li key={li.id}>
-                  {artworkSentence(li, order.proof_email ?? null, support?.support_name || 'the printer')}
+                  {artworkSentence(li, order.proof_email ?? null, support?.support_name || 'the printer', notGoingToProduction)}
                 </li>
               ));
             }
@@ -126,7 +142,8 @@ export default function OrderConfirmationPage() {
               <>
                 {split.groups.map((g) => (
                   <li key={g.unitId}>
-                    <strong>{g.heading}</strong> {g.lines}.
+                    {notGoingToProduction && g.goesNow ? null : <><strong>{g.heading}</strong>{' '}</>}
+                    {g.lines}.
                     {g.note ? ` ${g.note}` : ""}
                   </li>
                 ))}

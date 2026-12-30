@@ -25,6 +25,7 @@ export const RELEASE_LABELS: Record<ReleaseState, string> = {
   released: 'Released',
   retryable: 'Release failed — retry',
   needs_human: 'Check DocketManager',
+  closed: 'Release closed',
 };
 
 export function isHeld(order: Pick<Order, 'release_state'>): boolean {
@@ -120,6 +121,17 @@ export function describeRelease(
         next: 'Check DocketManager first. If the job is there, enter its order number here. If it is not, mark it not found and release again. Teaky will not resend on its own.',
         canRelease: false,
         needsHuman: true,
+      };
+    case 'closed':
+      // 15 Dec 2026 (item 9): a person closed the failed release with a reason.
+      return {
+        state,
+        tone: 'hold',
+        label: RELEASE_LABELS[state],
+        headline: 'A person closed this failed release. Nothing waits on it.',
+        next: 'It is not retried or released until a person undoes the close, with a reason, on the job below.',
+        canRelease: false,
+        needsHuman: false,
       };
   }
 }

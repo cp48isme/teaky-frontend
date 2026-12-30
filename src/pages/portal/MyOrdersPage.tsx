@@ -95,13 +95,23 @@ export default function MyOrdersPage() {
                   </p>
                 </div>
                 <div className="text-right">
+                  {/* Clayton, 22 Dec 2026 (item 5): every job on the order
+                      closed: the list shows the API's production_notice in
+                      place of the status. */}
+                  {order.production_notice ? (
+                    <p className="max-w-xs text-xs text-amber-900" data-testid="order-production-notice">
+                      {order.production_notice}
+                    </p>
+                  ) : (
                   <span
                     className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
                       STATUS_COLORS[order.status] || 'bg-gray-100 text-gray-800'
                     }`}
+                    data-testid="order-status"
                   >
                     {humanize(order.status)}
                   </span>
+                  )}
                   <p className="mt-1 text-sm font-medium text-gray-900">
                     ${Number(order.total).toFixed(2)}
                   </p>

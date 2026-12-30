@@ -46,8 +46,11 @@ export function buyerProof(orderStatus: string, proofStatus: string | null | und
   return { words: proofStatus ?? '', className: proofStatus === 'rejected' ? 'text-red-600' : 'text-yellow-600' };
 }
 
-function LineRow({ item, orderStatus }: { item: LineItem; orderStatus: string }) {
+/** Clayton, 22 Dec 2026 (item 5): "'Proof: pending' is hidden while the
+ * notice shows" (the order-level notice: every job on the order closed). */
+function LineRow({ item, orderStatus, notGoingToProduction }: { item: LineItem; orderStatus: string; notGoingToProduction: boolean }) {
   const proof = buyerProof(orderStatus, item.proof_status);
+  const showProof = item.needs_proof && !(notGoingToProduction && item.proof_status === 'pending');
   return (
             <div key={item.id} className="flex items-center justify-between rounded-lg border bg-white p-4">
               <div>
@@ -57,7 +60,7 @@ function LineRow({ item, orderStatus }: { item: LineItem; orderStatus: string })
                   {item.price_option && <span>{item.price_option}</span>}
                 {item.size && <span>Size: {item.size}</span>}
                   {item.color && <span>Color: {item.color}</span>}
-                  {item.needs_proof && (
+                  {showProof && (
                     <span className={proof.className} data-testid="line-proof">
                       Proof: {proof.words}
                     </span>
@@ -119,6 +122,17 @@ export default function OrderDetailPage() {
     );
   }
 
+  // Clayton, 22 Dec 2026 (item 5): every job on the order closed (the API
+  // sends the order-level production_notice only then): the page shows the
+  // notice and drops the status reading and the step tracker; Reorder stays.
+  // Only some jobs closed: no order-level notice, so the status and tracker
+  // stay and only the closed group reads its notice (Q5, Clayton, 22 Dec
+  // 2026: a fully closed order drops the pill and tracker; a partly closed one
+  // keeps them). On a partly closed order the page can therefore read
+  // "In production" beside one group's "Not going to production"; both are
+  // true, the first of the order and the second of that group.
+  const notGoingToProduction = Boolean(order.production_notice);
+
   const currentStepIndex = order.status === 'cancelled'
     ? -1
     : STATUS_STEPS.indexOf(order.status);
@@ -131,7 +145,8 @@ export default function OrderDetailPage() {
 
       <div className="mt-4 flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">{order.order_number}</h1>
-        <div className="flex items-center gap-2">
+        {!notGoingToProduction && (
+        <div className="flex items-center gap-2" data-testid="order-status-reading">
           {order.production_status && (
             <span className="rounded-full bg-purple-50 px-3 py-1 text-xs font-medium text-purple-700">
               {humanize(order.production_status)}
@@ -145,7 +160,18 @@ export default function OrderDetailPage() {
             {humanize(order.status)}
           </span>
         </div>
+        )}
       </div>
+
+      {/* 16 Dec 2026 14:06 (ruling 3b (c)): a person closed the order's
+          failed release; the hotel reads the server's sentence, never
+          "closed". Guardian 22 Dec 2026 08:40 item 7: the text is the API's
+          production_notice as sent, not a frontend copy. */}
+      {order.production_notice && (
+        <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900" data-testid="buyer-production-notice">
+          {order.production_notice}
+        </p>
+      )}
 
       {/* Your reference */}
       <div className="mt-4 rounded-lg border bg-white p-4 text-sm">
@@ -213,8 +239,8 @@ export default function OrderDetailPage() {
       )}
 
       {/* Status Timeline */}
-      {order.status !== 'cancelled' && (
-        <div className="mt-6 flex gap-1">
+      {order.status !== 'cancelled' && !notGoingToProduction && (
+        <div className="mt-6 flex gap-1" data-testid="order-step-tracker">
           {STATUS_STEPS.map((step, i) => (
             <div
               key={step}
@@ -244,7 +270,7 @@ export default function OrderDetailPage() {
               </p>
               <div className="mt-3 space-y-3">
                 {lines.map((item) => (
-                  <LineRow key={item.id} item={item} orderStatus={order.status} />
+                  <LineRow key={item.id} item={item} orderStatus={order.status} notGoingToProduction={notGoingToProduction} />
                 ))}
               </div>
             </section>
@@ -254,7 +280,7 @@ export default function OrderDetailPage() {
             <h2 className="text-lg font-semibold text-gray-900">Items</h2>
             <div className="mt-3 space-y-3">
               {order.line_items.map((item) => (
-                <LineRow key={item.id} item={item} orderStatus={order.status} />
+                <LineRow key={item.id} item={item} orderStatus={order.status} notGoingToProduction={notGoingToProduction} />
               ))}
             </div>
           </>
