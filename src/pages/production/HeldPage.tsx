@@ -1,4 +1,5 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { rowOpenProps } from '../../lib/rowOpen';
 import RequiredHint from '../../components/ui/RequiredHint';
 import { NoFloorRole } from '../../components/production/ShopRefusal';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -55,15 +56,33 @@ function ProposeLink({ row }: { row: HeldRow }) {
   );
 }
 
+/** Bead e845 (Clayton, 15 Dec 2026): the order a Held row opens — the queue
+ * hold's order, or a written Taylor line's; none for a line not yet written,
+ * and none for a read-only sign-in (the order page is not its to read). */
+function heldRowHref(row: HeldRow, readOnly: boolean): string | null {
+  if (readOnly) return null;
+  const orderId = row.orderId ?? row.poolUpload?.orderId ?? null;
+  return orderId ? `/production/orders/${orderId}` : null;
+}
+
 function FactRow({ row, onFetchNow, fetching, readOnly = false, onAnswered, onPoolArtAdded }: { row: HeldRow; onFetchNow: () => void; fetching: boolean; readOnly?: boolean; onAnswered?: () => void | Promise<void>; onPoolArtAdded?: (sentence: string) => void | Promise<void> }) {
+  const navigate = useNavigate();
+  const href = heldRowHref(row, readOnly);
+  const open = rowOpenProps(href, navigate);
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr) 80px 170px', gap: 16, alignItems: 'baseline', padding: '10px 0', borderBottom: '1px solid var(--sg-surface-3)' }}>
+    <div data-testid="held-fact-row" onClick={open.onClick} data-row-href={open['data-row-href']} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 3fr) 80px 170px', gap: 16, alignItems: 'baseline', padding: '10px 0', borderBottom: '1px solid var(--sg-surface-3)', ...open.style }}>
       <div>
         <div style={{ fontWeight: 500 }} data-testid="held-title">{row.title}</div>
         <div style={{ fontSize: 13 }} data-testid="held-next-step">{row.nextStep}</div>
         {row.inDocketManager ? <div style={{ fontSize: 13, color: 'var(--sg-muted)' }} data-testid="held-in-docketmanager">{row.inDocketManager}</div> : null}
         <div style={{ display: 'flex', gap: 12, alignItems: 'baseline' }}>
-          <span style={mono}>{row.order}</span>
+          {href ? (
+            <Link to={href} style={{ ...mono, color: colors.vein }} data-testid="held-order-link" title={`Open order ${row.order}`}>
+              {row.order}
+            </Link>
+          ) : (
+            <span style={mono}>{row.order}</span>
+          )}
           {readOnly ? null : <ProposeLink row={row} />}
         </div>
         <div style={{ color: 'var(--sg-muted)', fontSize: 13 }}>{row.summary}</div>
@@ -87,13 +106,13 @@ function FactRow({ row, onFetchNow, fetching, readOnly = false, onAnswered, onPo
       </div>
       {/* Held facts (7 Dec 2026, item 5): a written line's missing art is uploaded here. */}
       {!readOnly && row.reason === 'art_missing' && row.unitId && row.holdId && onAnswered ? (
-        <div style={{ gridColumn: '1 / -1' }}>
+        <div style={{ gridColumn: '1 / -1' }} data-row-open="ignore">
           <HeldFactAnswer reason="art_missing" unitId={row.unitId} holdId={row.holdId} onAnswered={onAnswered} />
         </div>
       ) : null}
       {/* Clayton, 11 Dec 2026 (17:07): a Taylor pool line whose art no pull can bring takes staff's file, as line art on its written order line. */}
       {!readOnly && row.poolUpload && onPoolArtAdded ? (
-        <div style={{ gridColumn: '1 / -1' }}>
+        <div style={{ gridColumn: '1 / -1' }} data-row-open="ignore">
           <PoolArtUpload orderId={row.poolUpload.orderId} lineItemId={row.poolUpload.lineItemId} onAdded={onPoolArtAdded} />
         </div>
       ) : null}
