@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { openJobTicket } from '../../api/production';
 import { colors } from './ProductionLayout';
 import ActionResult from './ActionResult';
-import type { BatchPage as BatchPageFacts, BatchPageFile } from '../../types/batchPage';
+import AuthedDownloadLink from '../ui/AuthedDownloadLink';
+import type { BatchPage as BatchPageFacts, BatchPageFile, BatchPageLine } from '../../types/batchPage';
 import { useShopTimezone } from '../../contexts/ShopTimezoneContext';
 import { shopLocale } from '../../lib/shopTime';
 
@@ -21,7 +22,7 @@ export function artText(withArt: number, lines: number): string {
   return withArt === lines ? `${withArt} of ${lines} ${noun} ${verb} art` : `${withArt} of ${lines} ${noun} ${verb} art — ${lines - withArt} without; art comes with the line from its channel, or is held on All Channel Orders`;
 }
 
-export default function GoesWithIt({ unitId, facts, readOnly = false, onChanged, heading = true }: { unitId: string; facts: BatchPageFacts | null; readOnly?: boolean; onChanged?: () => Promise<void> | void; heading?: boolean }) {
+export default function GoesWithIt({ unitId, facts, readOnly = false, onChanged, heading = true, artLines = false }: { unitId: string; facts: BatchPageFacts | null; readOnly?: boolean; onChanged?: () => Promise<void> | void; heading?: boolean; artLines?: boolean }) {
   const [ticketBusy, setTicketBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
 
@@ -81,12 +82,62 @@ export default function GoesWithIt({ unitId, facts, readOnly = false, onChanged,
               </Link>
             ) : null}
           </Row>
+          {artLines && facts.lines.length ? <ArtLines lines={facts.lines} /> : null}
         </div>
       ) : (
         <div style={{ color: 'var(--sg-muted)', fontSize: 14 }}>Reading the batch…</div>
       )}
       {refusal ? <ActionResult kind="refused" testId="ticket-refusal" compact>Refused: {refusal}</ActionResult> : null}
     </section>
+  );
+}
+
+/** Bead 70ge (Clayton, 15 Dec 2026): push-out's art count opens into each
+ * line with the file it prints from and a link to view it — the batch page's
+ * own read, so the same caller sees the same files. */
+function ArtLines({ lines }: { lines: BatchPageLine[] }) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingLeft: 122 }}>
+      <button type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)} style={{ ...btnSmall, alignSelf: 'flex-start' }} data-testid="art-lines-toggle">
+        {open ? 'Hide each line’s file' : `Show each line’s file (${lines.length})`}
+      </button>
+      {open ? (
+        <ul id={listId} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }} data-testid="art-lines">
+          {lines.map((line) => (
+            <li key={line.line_item_id} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'baseline' }} data-testid="art-line">
+              <span style={mono}>{line.order_ref}</span>
+              <span style={{ color: 'var(--sg-muted)' }}>{line.product}</span>
+              <span>·</span>
+              <ArtLineFile line={line} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function ArtLineFile({ line }: { line: BatchPageLine }) {
+  if (line.art_filename && line.art_url) {
+    return (
+      <>
+        <span style={mono} data-testid="art-line-file">{line.art_filename}</span>
+        <AuthedDownloadLink href={line.art_url} filename={line.art_filename} style={{ color: colors.stem }} data-testid="art-line-view" aria-label={`View ${line.art_filename} (${line.order_ref}, new tab)`}>
+          View
+        </AuthedDownloadLink>
+      </>
+    );
+  }
+  if (line.art_files) {
+    // An older backend counts the file but does not name it.
+    return <span data-testid="art-line-file">has art; its name is on the order's files</span>;
+  }
+  return (
+    <span style={{ color: 'var(--sg-danger)' }} data-testid="art-line-file">
+      no art
+    </span>
   );
 }
 
