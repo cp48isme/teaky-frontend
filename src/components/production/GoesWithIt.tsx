@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { openJobTicket } from '../../api/production';
+import { openJobTicket, openMasterPo } from '../../api/production';
 import { colors } from './ProductionLayout';
 import ActionResult from './ActionResult';
 import type { BatchPage as BatchPageFacts, BatchPageFile } from '../../types/batchPage';
@@ -24,6 +24,20 @@ export function artText(withArt: number, lines: number): string {
 export default function GoesWithIt({ unitId, facts, readOnly = false, onChanged, heading = true }: { unitId: string; facts: BatchPageFacts | null; readOnly?: boolean; onChanged?: () => Promise<void> | void; heading?: boolean }) {
   const [ticketBusy, setTicketBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+
+  const [masterPoBusy, setMasterPoBusy] = useState(false);
+
+  async function showMasterPo() {
+    setMasterPoBusy(true);
+    setRefusal(null);
+    try {
+      await openMasterPo(unitId);
+    } catch (e: unknown) {
+      setRefusal(e instanceof Error ? e.message : 'The master PO could not be opened. Try again; if it keeps failing, tell Teaky support.');
+    } finally {
+      setMasterPoBusy(false);
+    }
+  }
 
   async function showTicket() {
     setTicketBusy(true);
@@ -64,6 +78,16 @@ export default function GoesWithIt({ unitId, facts, readOnly = false, onChanged,
               </>
             )}
           </Row>
+          {readOnly ? null : (
+            <Row label="Master PO">
+              {/* Andrew, 16 Dec 2026: one PO page per order, in sheet order —
+                  orders are split after cutting, so no page holds two orders. */}
+              <span>One page per order, in the order they sit on the sheet.</span>
+              <button type="button" onClick={showMasterPo} disabled={masterPoBusy} style={btnSmall} data-testid="open-master-po">
+                Open the master PO (PDF, new tab)
+              </button>
+            </Row>
+          )}
           <Row label="Imposed sheet">{facts.sheet ? <FileText file={facts.sheet} /> : <span>Not imposed yet.</span>}</Row>
           <Row label="Art">
             {/* Rev 48 walk (30 Nov 2026), item 3: the sentence itself links to the held
