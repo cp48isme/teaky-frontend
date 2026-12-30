@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import NotePlacedLines from '../../components/production/NotePlacedLines';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getBatchPage, getPushOutPreview, pushOut } from '../../api/production';
+import { getBatchPage, getPushOutPreview, pushOut, sendOnce } from '../../api/production';
 import ProductionLayout, { colors } from '../../components/production/ProductionLayout';
 import type { BatchSummary, PushOutPreview, PushOutResult } from '../../types/production';
 import ActionResult from '../../components/production/ActionResult';
@@ -67,12 +67,48 @@ export function orderLine(preview: PushOutPreview): string {
   return `Named ${p.order_name} in Docket (item ${p.item_code})`;
 }
 
-export function resultText(result: PushOutResult): string {
+export function resultText(result: PushOutResult, batchNumber?: number): string {
   if (result.sent && result.docket_number) return `Pushed out and sent. Docket order ${result.docket_number} recorded on the batch.`;
   // Demo fix D1 (5 Dec 2026, L11): sending off reads in words, never the setting's name.
-  if (!result.sent && !result.docket_send_enabled) return RECORDED_NOT_SENT;
+  // Send once is sent with sending off: never "recorded, not sent".
+  if (!result.sent && !result.docket_send_enabled && !result.send_once) return RECORDED_NOT_SENT;
+  // Guardian 18 Dec 2026 15:10, item 6, and Clayton 18 Dec 22:49: a push
+  // (Send once or ordinary) whose answer never came back (a timeout) may or
+  // may not be in DocketManager; the person checks there first, and the page
+  // says neither "sent" nor "not sent". sent=true keeps "Sent, but …".
+  // Clayton's word, 22 Dec 2026 16:28 Central: a connection never made
+  // (the server's ``delivery`` not_sent) says nothing reached DocketManager;
+  // the reason stays on the line below (``resultReasonLine``).
+  if (result.delivery === 'not_sent' && !result.sent) {
+    return `Nothing reached DocketManager for ${batchNumber === undefined ? 'this batch' : `batch ${batchNumber}`}. A person needs to clear it before it can be sent again.`;
+  }
+  if (result.needs_human && !result.sent) {
+    return `DocketManager's answer didn't come back. Check DocketManager for ${batchNumber === undefined ? 'this batch' : `batch ${batchNumber}`} before doing anything else: it may or may not have arrived.`;
+  }
   if (result.needs_human) return `Sent, but DocketManager's answer needs a person: ${result.reason}`;
   return `Not sent: ${result.reason}`;
+}
+
+/** Guardian 22 Dec 2026 08:40, item 7 (Fable review 57, FLAG 2): under the
+ * "didn't come back" sentence (a refusal) or the "Nothing reached
+ * DocketManager" sentence (a connection never made), the reason is printed
+ * on a second line, in the server's own reason
+ * (the server's ``delivery``, backend #514). An answer that did not come back
+ * (``unknown``) gets no second line. */
+export function resultReasonLine(result: PushOutResult): string | null {
+  if (!result.needs_human || result.sent || !result.reason) return null;
+  return result.delivery === 'refused' || result.delivery === 'not_sent' ? result.reason : null;
+}
+
+/** Send once (Clayton 15 Dec 2026): the button stays off until the typed
+ * number is the batch's number; the server checks it again. */
+export function sendOnceMatches(typed: string, batchNumber: number): boolean {
+  const t = typed.trim();
+  return t !== '' && t === String(batchNumber);
+}
+
+export function sendOnceText(preview: Pick<PushOutPreview, 'batch_number' | 'docket_host'>): string {
+  return `Sending to DocketManager stays off for this shop. This sends batch ${preview.batch_number}, and only it, to DocketManager at ${preview.docket_host ?? 'the configured site'} now. Teaky cannot take it back once it is there.`;
 }
 
 export default function PushOutConfirmPage() {
@@ -84,6 +120,9 @@ export default function PushOutConfirmPage() {
   const [payloadRendered, setPayloadRendered] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PushOutResult | null>(null);
+  const [typedNumber, setTypedNumber] = useState('');
+  // A send in flight: set synchronously on the press, before React re-renders.
+  const inFlight = useRef(false);
 
   const loadFacts = useCallback(() => getBatchPage(unitId).then(setFacts).catch(() => setFacts(null)), [unitId]);
   const loadPreview = useCallback(() => {
@@ -113,15 +152,40 @@ export default function PushOutConfirmPage() {
   const refusedNow = preview && !preview.existing_docket_number ? preview.push_out_refusal?.trim() || null : null;
   const canConfirm = Boolean(preview && preview.payload_xml && payloadRendered && !preview.existing_docket_number && !alreadyPast && !refusedNow && !busy && !result);
   const batchHref = `/production/batches/${unitId}`;
+  // Send once: only when the server offers it, on the same page conditions
+  // as Push out, and once the typed number matches.
+  const sendOnceShown = Boolean(preview?.send_once_offered && !preview.docket_send_enabled && !result);
+  const canSendOnce = Boolean(
+    sendOnceShown && preview && preview.payload_xml && payloadRendered && !preview.existing_docket_number && !alreadyPast && !refusedNow && !busy && sendOnceMatches(typedNumber, preview.batch_number),
+  );
+
+  async function confirmSendOnce() {
+    // Fable review 57, FLAG 4: two presses inside one render both pass
+    // canSendOnce; the ref is set at once, so the second press is dropped.
+    if (!canSendOnce || !preview || inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      setResult(await sendOnce(unitId, Number(typedNumber.trim())));
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Send once was refused');
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
 
   async function confirm() {
-    if (!canConfirm) return;
+    if (!canConfirm || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     try {
       setResult(await pushOut(unitId));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'The push-out was refused');
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -207,8 +271,9 @@ export default function PushOutConfirmPage() {
           </div>
           {result ? (
             <ActionResult kind="done" testId="push-result">
-              <div style={{ fontWeight: 500, color: result.needs_human ? 'var(--sg-danger)' : undefined }}>{resultText(result)}</div>
-              {!result.sent && !result.docket_send_enabled ? <div data-testid="where-to-turn-on">{WHERE_TO_TURN_ON}</div> : null}
+              <div style={{ fontWeight: 500, color: result.needs_human ? 'var(--sg-danger)' : undefined }}>{resultText(result, preview.batch_number)}</div>
+              {resultReasonLine(result) ? <div data-testid="push-result-reason">{resultReasonLine(result)}</div> : null}
+              {!result.sent && !result.docket_send_enabled && !result.send_once ? <div data-testid="where-to-turn-on">{WHERE_TO_TURN_ON}</div> : null}
               <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
                 Payload sha256 <span style={mono}>{result.payload_sha256}</span> ·{' '}
                 <Link to={`${batchHref}#audit`} style={{ color: colors.stem }} data-testid="audit-link">
@@ -238,6 +303,29 @@ export default function PushOutConfirmPage() {
               <span style={{ fontSize: 13, color: 'var(--sg-muted)', alignSelf: 'flex-start' }}>{canConfirm ? 'Nothing moves until you press the button.' : alreadyPast || refusedNow ? null : 'The button stays off until the Docket order above has rendered.'}</span>
             </div>
           )}
+          {sendOnceShown ? (
+            <div style={{ ...card, borderColor: 'var(--sg-warn-line)' }} data-testid="send-once">
+              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>Send this batch once</h2>
+              <div style={{ fontSize: 14 }} data-testid="send-once-text">{sendOnceText(preview)}</div>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 }}>
+                Type the batch number, {preview.batch_number}, to send it
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={typedNumber}
+                  onChange={(e) => setTypedNumber(e.target.value)}
+                  data-testid="send-once-number"
+                  style={{ ...mono, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--sg-line-2)', maxWidth: 160, minHeight: 44 }}
+                />
+              </label>
+              <div>
+                <button type="button" onClick={confirmSendOnce} disabled={!canSendOnce} aria-disabled={!canSendOnce} data-testid="send-once-button" style={{ ...btn, ...(canSendOnce ? btnPrimary : { opacity: 0.5, cursor: 'not-allowed' }) }}>
+                  {busy ? 'Sending…' : `Send batch ${preview.batch_number} once`}
+                </button>
+              </div>
+            </div>
+          ) : null}
           {/* One home (overnight dispatch item 3; word 27 Nov 2026): proposals live on the batch page and the Batches page, not here. */}
         </>
       ) : !error ? (
