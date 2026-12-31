@@ -12,6 +12,10 @@ import { colors } from './ProductionLayout';
 /** Guardian 16 Dec 2026 (09:33 A): said before the person confirms, on every
  * screen that marks a batch done. */
 export const MARK_DONE_IRREVERSIBLE = "This can't be undone: it skips the batch's remaining steps and closes it.";
+/** Guardian 16 Dec 2026 (09:48): the order version, for approving an order's
+ * mark-done proposal. The backend has no undo: reopen-to-placement refuses a
+ * batch marked done (batch_closure.py reopen_refusal). */
+export const ORDER_MARK_DONE_IRREVERSIBLE = "This can't be undone: it skips the order's remaining steps and closes it.";
 
 export function markedDoneText(batchNumber: number, result: MarkDoneResult): string {
   const skipped = result.units[0]?.steps_skipped ?? 0;

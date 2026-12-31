@@ -12,6 +12,7 @@ import { serverOpen } from '../../../__tests__/fixtures/batchState';
  * says it cannot be undone, before the person presses Yes. */
 
 const SENTENCE = "This can't be undone: it skips the batch's remaining steps and closes it.";
+const ORDER_SENTENCE = "This can't be undone: it skips the order's remaining steps and closes it.";
 
 const markBatchDone = vi.fn();
 vi.mock('../../../api/production', async (importOriginal) => ({
@@ -29,8 +30,9 @@ const proposal: ActionProposal = {
   facts: facts(), status: 'proposed', proposed_by: 'u-dana', proposed_at: '2026-11-18T01:00:00Z', decided_by: null, decided_at: null, decision_note: '', result: null, failure: '', decision_context_id: null,
 };
 const approveProposal = vi.fn();
+const listProposals = vi.fn(() => Promise.resolve([proposal]));
 vi.mock('../../../api/proposals', () => ({
-  listProposals: vi.fn(() => Promise.resolve([proposal])),
+  listProposals: () => listProposals(),
   proposeAction: vi.fn(),
   approveProposal: (...a: unknown[]) => approveProposal(...a),
   declineProposal: vi.fn(),
@@ -50,6 +52,8 @@ function batch(): BatchSummary {
 beforeEach(() => {
   markBatchDone.mockReset();
   approveProposal.mockReset();
+  listProposals.mockReset();
+  listProposals.mockImplementation(() => Promise.resolve([proposal]));
 });
 
 describe("Mark done says it can't be undone before the person confirms", () => {
@@ -78,6 +82,27 @@ describe("Mark done says it can't be undone before the person confirms", () => {
     expect(within(dialog).getByTestId('mark-done-irreversible')).toHaveTextContent(SENTENCE);
     expect(within(dialog).getByText(SENTENCE)).toBeVisible();
     expect(within(dialog).getByRole('button', { name: /Yes, mark Batch 141 done/ })).toBeInTheDocument();
+    expect(within(dialog).getByTestId('approve-cancel')).toHaveTextContent('Not now');
+    expect(approveProposal).not.toHaveBeenCalled();
+  });
+
+  it("approving an order's mark-done proposal: the confirm modal carries the order version before Yes is pressed (Guardian 09:48)", async () => {
+    const orderProposal: ActionProposal = {
+      ...proposal, id: 'p3', target_kind: 'order', target_id: 'o1',
+      facts: facts({ target_kind: 'order', target_id: 'o1', reference: 'W7001234' }),
+    };
+    listProposals.mockImplementation(() => Promise.resolve([orderProposal]));
+    render(
+      <MemoryRouter>
+        <ProposalsPanel targets={[{ target_kind: 'order', target_id: 'o1', label: 'Order W7001234' }]} />
+      </MemoryRouter>,
+    );
+    const card = await screen.findByTestId('proposal-mark_done');
+    await userEvent.click(within(card).getByTestId('approve-first'));
+    const dialog = screen.getByRole('dialog', { name: /^Mark .* done\?$/ });
+    expect(within(dialog).getByTestId('mark-done-irreversible')).toHaveTextContent(ORDER_SENTENCE);
+    expect(within(dialog).getByText(ORDER_SENTENCE)).toBeVisible();
+    expect(within(dialog).queryByText(SENTENCE)).toBeNull();
     expect(within(dialog).getByTestId('approve-cancel')).toHaveTextContent('Not now');
     expect(approveProposal).not.toHaveBeenCalled();
   });

@@ -74,7 +74,10 @@ function FactRow({ row, onFetchNow, fetching, readOnly = false, onAnswered, onPo
       <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
         {row.clears} ·{' '}
         {/* h4ul (12 Dec 2026): a row no pull can fix (poolUpload, #475) offers Add art only; fetching it again cannot bring the file. */}
-        {readOnly ? null : row.taylorLineId && !row.poolUpload ? (
+        {/* 7u1s item 4 (15 Dec 2026): a line Taylor sent with no art link has nothing to fetch; Fetch now is always refused for it, so it is not offered. */}
+        {readOnly ? null : row.taylorNoArtUrl && !row.poolUpload ? (
+          <span data-testid="held-no-art-link">no art link in Taylor yet; a pull brings it once Taylor adds one</span>
+        ) : row.taylorLineId && !row.poolUpload ? (
           <button type="button" onClick={onFetchNow} disabled={fetching} style={{ all: 'unset', color: colors.vein, cursor: 'pointer', textDecoration: 'underline' }}>
             {fetching ? 'fetching…' : 'fetch now'}
           </button>
