@@ -43,7 +43,8 @@ export interface OrderRow {
   stock: string;
   status: string;
   /** 'loading' (16 Dec 2026): the batches have not answered yet, or could not be read. */
-  statusKind: 'placed' | 'unbatched' | 'held' | 'waiting' | 'released' | 'stopped' | 'loading';
+  /** 'not_known' (22 Dec 2026): the held queue could not be read, so whether the line is held is not known; its batch and stock still are. */
+  statusKind: 'placed' | 'unbatched' | 'held' | 'waiting' | 'released' | 'stopped' | 'loading' | 'not_known';
   batch: number | null;
   batchUnitId: string | null;
   /** The order the line belongs to (null for a raw Taylor line not yet written) — the whereabouts link's target. */
@@ -116,6 +117,7 @@ const STATUS_PILL: Record<OrderRow['statusKind'], { background: string; color: s
   // Backend #416: Taylor shows the PO cancelled or shipped; never written, neither waiting nor held.
   stopped: { background: 'var(--sg-pill)', color: 'var(--sg-muted-2)' },
   loading: { background: 'var(--sg-pill)', color: 'var(--sg-muted)' },
+  not_known: { background: 'var(--sg-pill)', color: 'var(--sg-muted)' },
 };
 
 /** The All Channel Orders lag (16 Dec 2026): the table shows as soon as the
@@ -126,6 +128,24 @@ export type BatchLoad = 'loading' | 'loaded' | 'failed';
 export const BATCH_STATUS_LOADING = 'Loading…';
 export const BATCH_STATUS_FAILED = 'Not known · batches could not be read';
 export const BATCHES_FAILED_TEXT = 'The batches could not be read, so the lines are shown without their batch, stock and status.';
+
+/** zolf (22 Dec 2026): the held queue and the Taylor pool fail the way the
+ * batches do — said in a line above the table, the affected cells and tile
+ * "not known" — never read as empty. */
+export const QUEUE_STATUS_FAILED = 'Not known · held queue could not be read';
+export const QUEUE_FAILED_TEXT =
+  'The held queue could not be read, so the lines are shown without whether they are held; their status and the count waiting for a batch are not known.';
+export const POOL_FAILED_TEXT =
+  'The Taylor pool could not be read, so Taylor lines not yet written to an order are not shown, and the count waiting for a batch is not known.';
+
+/** The "Waiting for a batch" tile's note when its count is not known; null when it is. */
+export function waitingNotKnownNote(batchLoad: BatchLoad, queueLoad: BatchLoad, poolLoad: BatchLoad): string | null {
+  if (batchLoad === 'failed') return 'batches could not be read';
+  if (batchLoad === 'loading') return 'loading the batches';
+  const unread = [queueLoad === 'failed' ? 'held queue' : null, poolLoad === 'failed' ? 'Taylor pool' : null].filter(Boolean);
+  if (unread.length) return `${unread.join(' and ')} could not be read`;
+  return null;
+}
 
 /** Demo fix D2 (5 Dec 2026): a row's channel is the order's own source
  * (orders.channel: standard, managed, taylor, pagedna, inspire), never assumed
@@ -195,6 +215,7 @@ export function rowsFromOrders(
   now: Date,
   held: { byLine: Map<string, string>; byOrder: Map<string, string> } = { byLine: new Map(), byOrder: new Map() },
   batchLoad: BatchLoad = 'loaded',
+  queueLoad: BatchLoad = 'loaded',
 ): OrderRow[] {
   // A line's batch is the production unit that lists it (the batches list carries the ids).
   const byLine = new Map<string, BatchSummary>();
@@ -218,6 +239,9 @@ export function rowsFromOrders(
       // Not yet known (16 Dec 2026): a stocked-goods line's status never
       // depends on the batches; every other line's waits for them.
       const unknown = !stocked && batchLoad !== 'loaded';
+      // zolf (22 Dec 2026): with the held queue unread, a line not released and
+      // not otherwise known to be held may be held; its status is not known.
+      const heldNotKnown = !stocked && !unknown && queueLoad === 'failed' && !released && !isHeld;
       const status = stocked
         ? 'Stocked goods · pick and pack'
         : released
@@ -244,8 +268,8 @@ export function rowsFromOrders(
         pack: li.pack_size ?? 1,
         slots: slotsFor(cards),
         stock: stocked ? '' : batch?.stock || stockByLine.get(li.id) || '',
-        status: unknown ? (batchLoad === 'failed' ? BATCH_STATUS_FAILED : BATCH_STATUS_LOADING) : status,
-        statusKind: unknown ? 'loading' : released ? 'released' : isHeld ? 'held' : batch == null ? 'unbatched' : !batch.full ? 'waiting' : 'placed',
+        status: unknown ? (batchLoad === 'failed' ? BATCH_STATUS_FAILED : BATCH_STATUS_LOADING) : heldNotKnown ? QUEUE_STATUS_FAILED : status,
+        statusKind: unknown ? 'loading' : heldNotKnown ? 'not_known' : released ? 'released' : isHeld ? 'held' : batch == null ? 'unbatched' : !batch.full ? 'waiting' : 'placed',
         batch: batch?.batch_number ?? production?.ordinal ?? null,
         batchUnitId: production?.id ?? null,
         orderId: order.id,
@@ -300,6 +324,8 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
   const [lastPull, setLastPull] = useState<TaylorPull | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [batchLoad, setBatchLoad] = useState<BatchLoad>('loading');
+  const [queueLoad, setQueueLoad] = useState<BatchLoad>('loading');
+  const [poolLoad, setPoolLoad] = useState<BatchLoad>('loading');
   const [noRole, setNoRole] = useState(false);
   const [sort, setSort] = useState<SortState<SortKey>>({ key: 'received', direction: 'desc' });
   const [channel, setChannel] = useState('All');
@@ -339,18 +365,41 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
     // The All Channel Orders lag (16 Dec 2026): the table renders from the
     // orders and the pool; the batches and the held queue fill in batch,
     // stock and status when they answer. Same calls, in a different order.
-    Promise.all([readOnly ? Promise.resolve([] as Order[]) : listPrinterOrders(), listTaylorPool().catch(() => [] as TaylorPoolLine[])])
+    // zolf (22 Dec 2026): a pool that could not be read is said so, never read as an empty pool.
+    setPoolLoad('loading');
+    const pool = Promise.resolve()
+      .then(() => listTaylorPool())
+      .then((t) => {
+        setPoolLoad('loaded');
+        return t;
+      })
+      .catch((e: unknown) => {
+        if (isNoFloorRole(e)) setNoRole(true);
+        setPoolLoad('failed');
+        return [] as TaylorPoolLine[];
+      });
+    Promise.all([readOnly ? Promise.resolve([] as Order[]) : listPrinterOrders(), pool])
       .then(([o, t]) => {
         setOrders(o);
         setTaylor(t);
       })
       .catch((e: unknown) => (isNoFloorRole(e) ? setNoRole(true) : setError(loadFailureText(e, 'Could not load the orders'))));
     setBatchLoad('loading');
+    setQueueLoad('loading');
     Promise.all([
       listBatches(),
+      // zolf (22 Dec 2026): a queue that could not be read is said so, never read as nothing held.
       Promise.resolve()
         .then(() => listHeldQueue())
-        .catch(() => [] as HeldQueueEntry[]),
+        .then((q) => {
+          setQueueLoad('loaded');
+          return q;
+        })
+        .catch((e: unknown) => {
+          if (isNoFloorRole(e)) setNoRole(true);
+          setQueueLoad('failed');
+          return [] as HeldQueueEntry[];
+        }),
     ])
       .then(([b, q]) => {
         setBatches(b);
@@ -379,11 +428,11 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
   // record is read only for the latency tile and for lines not yet written.
   const all = useMemo(() => {
     const diffs = taylorDiffsByLine(taylor);
-    const fromOrders = rowsFromOrders(orders, batches, now, heldLinesOf(queue), batchLoad).map((r) =>
+    const fromOrders = rowsFromOrders(orders, batches, now, heldLinesOf(queue), batchLoad, queueLoad).map((r) =>
       diffs.has(r.id) ? { ...r, taylorDiff: diffs.get(r.id) } : r,
     );
     return [...fromOrders, ...rowsFromTaylor(readOnly ? taylor : taylor.filter((l) => l.canonical_state !== 'written'), now)];
-  }, [orders, batches, taylor, now, readOnly, queue, batchLoad]);
+  }, [orders, batches, taylor, now, readOnly, queue, batchLoad, queueLoad]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return all.filter((r) => {
@@ -409,6 +458,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
   const linesHeld = heldCounts?.lines ?? null;
   const oldest = all.reduce((m, r) => Math.max(m, r.age), 0);
   const channels = new Set(all.map((r) => r.channel)).size;
+  const waitingNote = waitingNotKnownNote(batchLoad, queueLoad, poolLoad);
 
   return (
     <ProductionLayout readOnly={readOnly}>
@@ -417,6 +467,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
         <PageSentence page="orders" />
         <span style={{ color: 'var(--sg-muted)', fontSize: 14 }}>
           {all.length} lines · from {channels} channel{channels === 1 ? '' : 's'} · oldest {ageText(oldest)}
+          {poolLoad === 'failed' ? ' · Taylor lines not yet written: not known' : ''}
         </span>
         <span style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--sg-muted)' }} data-testid="arrival-sentence">
           {arrivalText(lastPull, shopTimezone)}
@@ -492,7 +543,11 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
         {batchLoad === 'loaded' ? (
           <>
-            <Tile label="Waiting for a batch" value={String(waiting)} note={`${waitingOld} older than 2 days`} />
+            {waitingNote == null ? (
+              <Tile label="Waiting for a batch" value={String(waiting)} note={`${waitingOld} older than 2 days`} />
+            ) : (
+              <Tile label="Waiting for a batch" value="not known" note={waitingNote} />
+            )}
             <Tile label="In open batches" value={String(inOpen)} note={`${openBatches.length} batches, ${openBatches.filter((b) => b.full).length} full`} />
           </>
         ) : (
@@ -508,6 +563,16 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
       {batchLoad === 'failed' && !noRole ? (
         <div data-testid="batches-failed">
           <ActionResult kind="refused">{BATCHES_FAILED_TEXT}</ActionResult>
+        </div>
+      ) : null}
+      {queueLoad === 'failed' && !noRole ? (
+        <div data-testid="queue-failed">
+          <ActionResult kind="refused">{QUEUE_FAILED_TEXT}</ActionResult>
+        </div>
+      ) : null}
+      {poolLoad === 'failed' && !noRole ? (
+        <div data-testid="pool-failed">
+          <ActionResult kind="refused">{POOL_FAILED_TEXT}</ActionResult>
         </div>
       ) : null}
       {noRole ? <NoFloorRole /> : null}
@@ -537,7 +602,7 @@ export default function AllChannelOrdersPage({ readOnly = isShadowReader() }: { 
             {rows.length === 0 ? (
               <tr>
                 <td style={{ ...tdStyle, color: 'var(--sg-muted)' }} colSpan={HEADERS.length} data-testid="no-rows">
-                  {search.trim() ? `No results for "${search.trim()}"` : 'Nothing to show.'}
+                  {search.trim() ? `No results for "${search.trim()}"` : poolLoad === 'failed' ? 'Nothing to show from what could be read.' : 'Nothing to show.'}
                 </td>
               </tr>
             ) : null}
