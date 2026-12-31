@@ -1,4 +1,4 @@
-import { RELEASE_LABELS } from './releaseCopy';
+import { RELEASE_LABELS, releaseLabel } from './releaseCopy';
 import { holdReasonWords } from './holds';
 import type { ReleaseState } from '../types/order';
 
@@ -23,9 +23,16 @@ export function orderStatusWords(status: string | null | undefined): string {
   return ORDER_STATUS_WORDS[status] ?? 'Status not known';
 }
 
-export function releaseStateWords(state: string | null | undefined): string {
+/** openReasons: the open holds' reasons, so a held state says what holds it
+ * (Clayton, 16 Dec 2026); without them a held state reads "Held", never
+ * "Held for proof". */
+export function releaseStateWords(
+  state: string | null | undefined,
+  openReasons: readonly string[] | null = null,
+): string {
   if (!state) return '';
-  return RELEASE_LABELS[state as ReleaseState] ?? 'Release state not known';
+  if (!(state in RELEASE_LABELS)) return 'Release state not known';
+  return releaseLabel(state as ReleaseState, openReasons);
 }
 
 export function unitKindWords(kind: string): string {

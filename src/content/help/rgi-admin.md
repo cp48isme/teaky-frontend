@@ -8,7 +8,7 @@ For RGI's administrator, signed in as the shop's **Printer Admin**: the portals,
 
 1. On the **Sign in** card type your **Email** and **Password** and press **Sign in**.
 2. You land on the floor's **Batches**. Press the mark at the top left, or **← Dashboard**, for the shop side; press **Production** in the shop side's menu to come back to the floor.
-3. **Dashboard** shows **Active Portals**, **Orders**, **Revenue**, **Pending Proofs** and **Held for proof** ("N approved — ready to release" when something waits for you).
+3. **Dashboard** shows **Active Portals**, **Orders**, **Revenue**, **Pending Proofs** and **Held** ("N approved — ready to release" when something waits for you).
 
 ## Your hotels: the portals
 
@@ -60,7 +60,7 @@ For RGI's administrator, signed in as the shop's **Printer Admin**: the portals,
 
 ## Reports
 
-1. **Dashboard**: **Active Portals**, **Orders**, **Revenue**, **Pending Proofs**, **Held for proof**; **View detailed analytics →**.
+1. **Dashboard**: **Active Portals**, **Orders**, **Revenue**, **Pending Proofs**, **Held**; **View detailed analytics →**.
 2. **Analytics**: pick the dates and the grain at the top right; the cards are **Total Revenue**, **Total Orders**, **Avg Order Value** and **Pending Proofs**, followed by revenue over time, orders over time, the top products by revenue and by quantity, portal performance per hotel, and fulfilment.
 3. **Settings** → **Audit Trail**: filter by **Action**, **Resource Type**, **Start Date**, **End Date**; **Export CSV** or **Export JSON**.
 4. The floor's **All Channel Orders** counts **Waiting for a batch**, **In open batches**, **Held** and **Order → received** across every channel, and **Where did … go** on any order shows its units, scans, lines and pushes to Docket.
