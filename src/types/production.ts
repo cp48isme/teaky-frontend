@@ -207,6 +207,12 @@ export interface PushOutPreview {
   /** Clayton, 11 Dec 2026: one sentence per line printing its earlier file
    * while its Taylor art is undecided; computed by the server when read. */
   art_warnings?: string[];
+  /** Guardian 15:24 A2 (31 Dec 2026; backend #575): what the shop's
+   * DocketManager setup lacks before sending can be turned on, one sentence
+   * each, in the server's words; empty when nothing is missing. With sending
+   * off the push-out is recorded whether or not this is empty. Optional as the
+   * schema has it (a default, so not required); absent on an older backend. */
+  setup_missing?: string[];
 }
 
 export interface PushOutResult {
@@ -219,6 +225,9 @@ export interface PushOutResult {
   reason: string | null;
   release_state: string | null;
   payload_sha256: string | null;
+  /** Guardian 15:24 A1 (31 Dec 2026; backend #575): with sending off, what
+   * the setup lacks before sending can be turned on; absent on an older backend. */
+  setup_missing?: string[];
 }
 
 /** What one run of the press-run placer did (POST /intake/taylor/place-pool). */

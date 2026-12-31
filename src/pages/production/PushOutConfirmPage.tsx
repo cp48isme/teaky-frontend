@@ -25,8 +25,9 @@ export function pastPushOutSentence(summary: Pick<BatchSummary, 'batch_number' |
 
 /** Push-out, one decision (ruling 26 Nov 2026; overnight dispatch item 2).
  * Board 2's rule stands: never push out without a confirmation that shows the
- * files, the blanks and the Docket order first, and the confirm button stays
- * off until the payload has rendered. The page reads top to bottom as the
+ * files, the blanks and the Docket order first, and with sending on the
+ * confirm button stays off until the payload has rendered (with sending off a
+ * missing setup never stops it: Guardian 15:24 A, 31 Dec 2026). The page reads top to bottom as the
  * decision does: the batch's facts → the switch, above the fold, saying
  * whether this push-out is recorded or sent → what goes with it → the Docket
  * order in one line, its XML behind "Show the Docket XML" → Push out / Not
@@ -59,6 +60,21 @@ export function missingText(preview: Pick<PushOutPreview, 'payload_missing' | 'p
   if (preview.payload_missing === 'item_code') return "The Docket item code for this batch's stock is not set up yet, so the Docket order cannot be built.";
   if (preview.payload_missing === 'docket_customer') return "The Docket customer (with its contact) for this batch's channel is not set up yet, so the Docket order cannot be built.";
   return 'The Docket order cannot be built yet: part of the shop\'s DocketManager setup is missing.';
+}
+
+/** Guardian 15:24 A (31 Dec 2026): with sending off, a missing setup never
+ * stops the push-out; it is recorded and nothing is sent. */
+export const SENDING_OFF_RECORDED = 'Sending is off, so this push-out is recorded on the batch and nothing is sent.';
+
+/** The lead above preview.setup_missing: the server's sentences are what must
+ * be set before sending can be turned on. */
+export function setupMissingLead(preview: Pick<PushOutPreview, 'docket_send_enabled'>): string {
+  return preview.docket_send_enabled ? "Missing from the shop's DocketManager setup:" : 'To be set before sending can be turned on:';
+}
+
+/** The result's payload sha256, or why there is none. */
+export function resultSha(result: Pick<PushOutResult, 'payload_sha256'>): string {
+  return result.payload_sha256 ?? 'none, the order could not be built';
 }
 
 export function orderLine(preview: PushOutPreview): string {
@@ -111,7 +127,13 @@ export default function PushOutConfirmPage() {
   // Backend #463 (Fable, 8 Dec 2026): what push-out would refuse now, in its own
   // words, once; a Docket number already says it in its own line above.
   const refusedNow = preview && !preview.existing_docket_number ? preview.push_out_refusal?.trim() || null : null;
-  const canConfirm = Boolean(preview && preview.payload_xml && payloadRendered && !preview.existing_docket_number && !alreadyPast && !refusedNow && !busy && !result);
+  // Guardian 15:24 A (31 Dec 2026): with sending on, the button stays off until
+  // the Docket order has rendered (Board 2). With sending off nothing is sent,
+  // so a payload that cannot be built (a missing setup) never stops the
+  // push-out; one that does build still renders before the button is on.
+  const payloadReady = preview ? (preview.docket_send_enabled ? Boolean(preview.payload_xml && payloadRendered) : !preview.payload_xml || payloadRendered) : false;
+  const canConfirm = Boolean(preview && payloadReady && !preview.existing_docket_number && !alreadyPast && !refusedNow && !busy && !result);
+  const setupMissing = preview?.setup_missing ?? [];
   const batchHref = `/production/batches/${unitId}`;
 
   async function confirm() {
@@ -185,8 +207,11 @@ export default function PushOutConfirmPage() {
                   <Link to="/settings/floor" style={{ color: 'inherit', textDecoration: 'underline' }} data-testid="payload-missing-link">
                     Production settings
                   </Link>
-                  . The button stays off until it is set.
+                  .{preview.docket_send_enabled ? ' The button stays off until it is set.' : null}
                 </span>
+                {!preview.docket_send_enabled ? (
+                  <span style={{ fontSize: 13 }} data-testid="payload-missing-recorded">{SENDING_OFF_RECORDED}</span>
+                ) : null}
               </div>
             ) : preview.payload && preview.payload_xml ? (
               <>
@@ -204,13 +229,35 @@ export default function PushOutConfirmPage() {
             ) : (
               <div style={{ color: 'var(--sg-muted)' }}>Rendering the Docket order…</div>
             )}
+            {/* Guardian 15:24 A2 (31 Dec 2026): the server's sentences, as given, for
+                what the setup lacks; shown also when the order builds (a missing site). */}
+            {setupMissing.length ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }} data-testid="setup-missing">
+                <span style={{ fontWeight: 500 }}>{setupMissingLead(preview)}</span>
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  {setupMissing.map((sentence) => (
+                    <li key={sentence} data-testid="setup-missing-item">{sentence}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
           {result ? (
             <ActionResult kind="done" testId="push-result">
               <div style={{ fontWeight: 500, color: result.needs_human ? 'var(--sg-danger)' : undefined }}>{resultText(result)}</div>
               {!result.sent && !result.docket_send_enabled ? <div data-testid="where-to-turn-on">{WHERE_TO_TURN_ON}</div> : null}
+              {(result.setup_missing ?? []).length ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }} data-testid="result-setup-missing">
+                  <span style={{ fontWeight: 500 }}>{setupMissingLead(result)}</span>
+                  <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    {(result.setup_missing ?? []).map((sentence) => (
+                      <li key={sentence}>{sentence}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <div style={{ fontSize: 13, color: 'var(--sg-muted)' }}>
-                Payload sha256 <span style={mono}>{result.payload_sha256}</span> ·{' '}
+                Payload sha256 <span style={mono} data-testid="result-sha">{resultSha(result)}</span> ·{' '}
                 <Link to={`${batchHref}#audit`} style={{ color: colors.stem }} data-testid="audit-link">
                   recorded on the batch's audit trail
                 </Link>
@@ -235,7 +282,7 @@ export default function PushOutConfirmPage() {
               <button type="button" onClick={() => navigate(batchHref)} style={{ ...btn, alignSelf: 'flex-start' }}>
                 Not now
               </button>
-              <span style={{ fontSize: 13, color: 'var(--sg-muted)', alignSelf: 'flex-start' }}>{canConfirm ? 'Nothing moves until you press the button.' : alreadyPast || refusedNow ? null : 'The button stays off until the Docket order above has rendered.'}</span>
+              <span style={{ fontSize: 13, color: 'var(--sg-muted)', alignSelf: 'flex-start' }}>{canConfirm ? 'Nothing moves until you press the button.' : alreadyPast || refusedNow || !preview.docket_send_enabled ? null : 'The button stays off until the Docket order above has rendered.'}</span>
             </div>
           )}
           {/* One home (overnight dispatch item 3; word 27 Nov 2026): proposals live on the batch page and the Batches page, not here. */}
