@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 fbfc8cd8656c8a6d3e235c02160bfd919f63a5bbebd73778cef6cb4fd3a560df · backend 5ba495c36931df598deff5c0e27af94d493542de.
+// Document sha256 2fb8a18da8e7f18e30e46aa146448f10b80cc04519a90b6a0bded50a68ccc200 · backend 8988545df6b8ff3ec53bcb5ce332d24264cca8cc.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -8169,38 +8169,13 @@ export interface components {
         };
         /**
          * AutoContext
-         * @description Escalation auto-context: bounded server-known fields + nested
-         *     HandoffPackage for the design-handoff flow + extra="allow" for arbitrary
-         *     FE pass-through (browser, viewport, etc.).
+         * @description An escalation's stored auto-context, as the server assembled it and as
+         *     a response returns it: bounded server-known fields + nested HandoffPackage
+         *     for the design-handoff flow + extra="allow" for the caller's pass-through
+         *     keys (browser, viewport, etc.). Never a request body: see
+         *     AutoContextRequest.
          */
-        "AutoContext-Input": {
-            /** Agent Context */
-            agent_context?: {
-                [key: string]: unknown;
-            } | null;
-            /** Agent Task Id */
-            agent_task_id?: string | null;
-            /** Assembled At */
-            assembled_at?: string | null;
-            handoff_package?: components["schemas"]["HandoffPackage-Input"] | null;
-            /** Order Details */
-            order_details?: {
-                [key: string]: unknown;
-            } | null;
-            /** Order Id */
-            order_id?: string | null;
-            /** Page Context */
-            page_context?: string | null;
-        } & {
-            [key: string]: unknown;
-        };
-        /**
-         * AutoContext
-         * @description Escalation auto-context: bounded server-known fields + nested
-         *     HandoffPackage for the design-handoff flow + extra="allow" for arbitrary
-         *     FE pass-through (browser, viewport, etc.).
-         */
-        "AutoContext-Output": {
+        AutoContext: {
             /** Agent Context */
             agent_context?: {
                 [key: string]: unknown;
@@ -8214,6 +8189,28 @@ export interface components {
             order_details?: {
                 [key: string]: unknown;
             } | null;
+            /** Order Id */
+            order_id?: string | null;
+            /** Page Context */
+            page_context?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * AutoContextRequest
+         * @description What a caller may send as an escalation's auto-context.
+         *
+         *     The ids are ids: a value that is not a UUID is refused here (422), before
+         *     any database call. ``order_details`` and ``agent_context`` are not fields
+         *     of this model, and because extra keys pass through (browser, viewport,
+         *     etc.) a body naming either is refused outright rather than stored as
+         *     pass-through: the recipient reads those blocks as the server's own lookup,
+         *     so they are never the sender's words.
+         */
+        AutoContextRequest: {
+            /** Agent Task Id */
+            agent_task_id?: string | null;
+            handoff_package?: components["schemas"]["HandoffPackage-Input"] | null;
             /** Order Id */
             order_id?: string | null;
             /** Page Context */
@@ -10075,7 +10072,7 @@ export interface components {
         };
         /** CreateEscalationRequest */
         CreateEscalationRequest: {
-            auto_context?: components["schemas"]["AutoContext-Input"] | null;
+            auto_context?: components["schemas"]["AutoContextRequest"] | null;
             issue_type: components["schemas"]["IssueType"];
             /** Message */
             message: string;
@@ -11210,7 +11207,7 @@ export interface components {
          * @description Full escalation record.
          */
         Escalation: {
-            auto_context?: components["schemas"]["AutoContext-Output"] | null;
+            auto_context?: components["schemas"]["AutoContext"] | null;
             /** Created At */
             created_at: string;
             /** From User Email */
@@ -16865,6 +16862,8 @@ export interface components {
             placer?: components["schemas"]["PlacePoolResult"] | null;
             /** Push Out Refusal */
             push_out_refusal?: string | null;
+            /** Setup Missing */
+            setup_missing?: string[];
             /**
              * Sheets Per Run
              * @default 250
@@ -16904,6 +16903,8 @@ export interface components {
             release_state?: string | null;
             /** Sent */
             sent: boolean;
+            /** Setup Missing */
+            setup_missing?: string[];
             /**
              * Unit Id
              * Format: uuid
