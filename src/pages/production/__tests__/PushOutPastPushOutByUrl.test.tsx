@@ -61,6 +61,8 @@ describe('the push-out page for a batch already past push-out', () => {
     expect(pastPushOutSentence(s({ path: { step: 'pushed_out', since: null, waiting_on: [] } }))).toBe('Batch 7 is already pushed out, so it is not pushed out again.');
     expect(pastPushOutSentence(s({ release_state: 'released' }))).toBe('Batch 7 is already in production, so it is not pushed out again.');
     expect(pastPushOutSentence(s({ path: { step: 'batched', since: null, waiting_on: [] } }))).toBeNull();
+    // Bead mnno: recorded with sending off, the confirm page still takes Record again.
+    expect(pastPushOutSentence(s({ path: { step: 'pushed_out', since: null, waiting_on: [], recorded_not_sent: true } }))).toBeNull();
     // A Docket number has its own line already ("Already in DocketManager as order #…").
     expect(pastPushOutSentence(s({ docket_number: '85999' }))).toBeNull();
     expect(pastPushOutSentence(null)).toBeNull();

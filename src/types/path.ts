@@ -16,6 +16,10 @@ export interface Path {
   step: PathStep;
   since: string | null;
   waiting_on: WaitingOn[];
+  /** Bead mnno (backend, 15 Dec 2026): the step is pushed out because a
+   * push-out was recorded with sending to DocketManager off, not reopened
+   * since; nothing reached DocketManager. Absent from an older server. */
+  recorded_not_sent?: boolean;
 }
 
 /** The six steps of the one path, in order; cancelled stands apart. */

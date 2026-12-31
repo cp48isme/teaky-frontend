@@ -9,6 +9,10 @@ import { colors } from './ProductionLayout';
  * The dialog makes the call; the page it sits on shows the result where the
  * button was. Nothing is written before "Yes". */
 
+/** Guardian 16 Dec 2026 (09:33 A): said before the person confirms, on every
+ * screen that marks a batch done. */
+export const MARK_DONE_IRREVERSIBLE = "This can't be undone: it skips the batch's remaining steps and closes it.";
+
 export function markedDoneText(batchNumber: number, result: MarkDoneResult): string {
   const skipped = result.units[0]?.steps_skipped ?? 0;
   return `Batch ${batchNumber} marked done; ${skipped} remaining step${skipped === 1 ? '' : 's'} skipped.`;
@@ -63,6 +67,9 @@ export default function MarkDoneDialog({
           </>
         ) : (
           <>
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--sg-danger)' }} data-testid="mark-done-irreversible">
+              {MARK_DONE_IRREVERSIBLE}
+            </div>
             <div style={{ fontSize: 14, color: 'var(--sg-danger)' }} data-testid="mark-done-note">
               Marking Batch {batch.batch_number} done skips every remaining route step by a person, with this reason kept. Nothing is printed by it.
             </div>

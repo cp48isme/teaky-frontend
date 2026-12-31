@@ -1,5 +1,5 @@
 // Generated from the backend's openapi.json by scripts/api-types.mjs — do not edit.
-// Document sha256 8edf3d94ef2659f916917cf53396c9b9ce25b6712dedb6ab8f99b3a32e40f9df · backend 0742c4f49ab1e327126e0bd1617ec03a60e1c98e.
+// Document sha256 fbfc8cd8656c8a6d3e235c02160bfd919f63a5bbebd73778cef6cb4fd3a560df · backend 5ba495c36931df598deff5c0e27af94d493542de.
 export interface paths {
     "/admin/agent-feedback/platform": {
         parameters: {
@@ -4020,7 +4020,8 @@ export interface paths {
          * Seed Press Run Config
          * @description Seed the caller's shop's press-run configuration from one handed in
          *     (ruling 11 Nov 2026). ``dry_run`` (the default) names the keys that would
-         *     change and writes nothing.
+         *     change and writes nothing; a real write that changes anything is audited
+         *     (``press_run_config_changed``: who, each changed key, old → new).
          */
         put: operations["seed_press_run_config_organizations_me_press_run_config_put"];
         post?: never;
@@ -6628,7 +6629,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Correct Stock */
+        /**
+         * Correct Stock
+         * @description A blank stock (after trimming) is refused with Clayton's sentence as
+         *     the whole detail (14 Dec 2026): "A stock can't be blank. Nothing was
+         *     changed."
+         */
         post: operations["correct_stock_spec_library__product_key__assert_post"];
         delete?: never;
         options?: never;
@@ -14418,6 +14424,11 @@ export interface components {
          *     from a flag with no timestamp).
          */
         Path: {
+            /**
+             * Recorded Not Sent
+             * @default false
+             */
+            recorded_not_sent: boolean;
             /** Since */
             since?: string | null;
             step: components["schemas"]["PathStep"];
@@ -16670,6 +16681,8 @@ export interface components {
              * Format: uuid
              */
             shipment_unit_id: string;
+            /** Stock */
+            stock?: string | null;
             /**
              * Unit Id
              * Format: uuid
@@ -16680,7 +16693,8 @@ export interface components {
          * PushAlonePlan
          * @description What Push alone would make for an order (Clayton, 8 Dec 2026, option
          *     2): its pool lines on a press-run lane with no open hold, one batch per
-         *     shipment. The route's plan and the proposal's are the same function.
+         *     shipment and stock. The route's plan and the proposal's are the same
+         *     function.
          */
         PushAlonePlan: {
             /** Batches */
@@ -16695,9 +16709,10 @@ export interface components {
         };
         /**
          * PushAlonePlanBatch
-         * @description One batch the plan would make: one shipment's pool lines. Its number
-         *     is the next free one when it is made, never promised, so the plan
-         *     carries none.
+         * @description One batch the plan would make: one shipment's pool lines of one stock
+         *     (Clayton, 14 Dec 2026: Push alone splits by stock, as it does by
+         *     shipment). Its number is the next free one when it is made, never
+         *     promised, so the plan carries none.
          */
         PushAlonePlanBatch: {
             /** Lines */
@@ -18602,7 +18617,11 @@ export interface components {
         };
         /**
          * SpecAssertRequest
-         * @description "Correct the stock": the value and, optionally, why.
+         * @description "Correct the stock": the value and, optionally, why. The value is
+         *     trimmed when it is written; one that is blank after trimming (empty
+         *     included) is refused by the service with ``spec_library.BLANK_STOCK``,
+         *     answered as the 422's whole detail so the screen shows the sentence as
+         *     written.
          */
         SpecAssertRequest: {
             /**
@@ -18753,16 +18772,16 @@ export interface components {
          * SpecLibraryRow
          * @description One product of the shop's spec library as the Products screen shows
          *     it (day 3, board 5): the value in force with its provenance, whether the
-         *     history agrees, and how used the product is.
+         *     history agrees, and how used the product is. A product waiting to go on
+         *     a sheet with no stock (the stock fix, 14 Dec 2026) is a row too: its
+         *     value is '' and it has no source and no assertion time, because nothing
+         *     has been asserted.
          */
         SpecLibraryRow: {
             /** Agrees */
             agrees?: boolean | null;
-            /**
-             * Asserted At
-             * Format: date-time
-             */
-            asserted_at: string;
+            /** Asserted At */
+            asserted_at?: string | null;
             /** Asserted By */
             asserted_by?: string | null;
             /** Asserted By Id */
@@ -18786,7 +18805,7 @@ export interface components {
              * @default
              */
             product_name: string;
-            source: components["schemas"]["SpecSource"];
+            source?: components["schemas"]["SpecSource"] | null;
             /** Value */
             value: string;
         };
